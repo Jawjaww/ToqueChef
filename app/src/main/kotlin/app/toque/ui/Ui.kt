@@ -205,11 +205,15 @@ object Ui {
     }
 
     /** Pastille d'information (icône + texte). */
-    fun chip(c: Context, label: String, icon: Icon.Kind? = null, color: Int = TEXT2, bg: Int = SURFACE2, size: Float = 16f): LinearLayout {
+    fun chip(c: Context, label: String, icon: Icon.Kind? = null, color: Int = TEXT2, bg: Int = SURFACE2, size: Float = 16f, flip: Boolean = false): LinearLayout {
         val row = horizontal(c, Gravity.CENTER_VERTICAL)
         row.setPadding(u(12), u(6), u(14), u(6))
         row.background = round(bg, 40f)
-        if (icon != null) row.addView(Icon(c, icon, color), LinearLayout.LayoutParams(u(size * 1.2f), u(size * 1.2f)).apply { rightMargin = u(6) })
+        if (icon != null) {
+            val view = Icon(c, icon, color)
+            view.flipX = flip
+            row.addView(view, LinearLayout.LayoutParams(u(size * 1.2f), u(size * 1.2f)).apply { rightMargin = u(6) })
+        }
         row.addView(text(c, label, size, color, MEDIUM))
         return row
     }

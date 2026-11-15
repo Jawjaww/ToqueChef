@@ -23,6 +23,17 @@ class Icon(context: Context, var kind: Kind, color: Int) : View(context) {
             invalidate()
         }
 
+    /**
+     * Miroir horizontal. Le sens inverse de rotation n'est pas un autre symbole : c'est le même,
+     * retourné. Un pictogramme différent obligeait à réapprendre le dessin d'un état à l'autre.
+     */
+    var flipX: Boolean = false
+        set(v) {
+            if (field == v) return
+            field = v
+            invalidate()
+        }
+
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
@@ -49,6 +60,7 @@ class Icon(context: Context, var kind: Kind, color: Int) : View(context) {
         canvas.save()
         canvas.translate((width - 24 * s) / 2f, (height - 24 * s) / 2f)
         canvas.scale(s, s)
+        if (flipX) canvas.scale(-1f, 1f, 12f, 12f)
         stroke.strokeWidth = 2f
         val p = path
         p.reset()

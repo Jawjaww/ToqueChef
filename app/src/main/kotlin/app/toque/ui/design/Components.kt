@@ -354,6 +354,8 @@ class ToggleRoundButton(
     private var on = false
     private var onKind = Icon.Kind.SYNC
     private var offKind = Icon.Kind.REVERSE
+    private var flipOn = false
+    private var flipOff = false
     private var onLabel = ""
     private var offLabel = ""
 
@@ -377,11 +379,20 @@ class ToggleRoundButton(
     }
 
     /** Libellés et icônes des deux états ; `on` désigne l'état alternatif. */
-    fun configure(onLabel: String, onKind: Icon.Kind, offLabel: String, offKind: Icon.Kind) {
+    fun configure(
+        onLabel: String,
+        onKind: Icon.Kind,
+        offLabel: String,
+        offKind: Icon.Kind,
+        flipOn: Boolean = false,
+        flipOff: Boolean = false,
+    ) {
         this.onLabel = onLabel
         this.onKind = onKind
         this.offLabel = offLabel
         this.offKind = offKind
+        this.flipOn = flipOn
+        this.flipOff = flipOff
         apply()
     }
 
@@ -402,6 +413,7 @@ class ToggleRoundButton(
 
     private fun apply() {
         icon.set(if (on) onKind else offKind)
+        icon.flipX = if (on) flipOn else flipOff
         caption.text = if (on) onLabel else offLabel
         circle.isSelected = on
         icon.color = if (on) T.SURFACE else T.ORANGE

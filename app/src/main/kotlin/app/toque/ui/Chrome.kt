@@ -184,7 +184,8 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
     private val chips = Ui.horizontal(a)
     private val speedChip = Ui.chip(a, "", Icon.Kind.SPEED, Ui.TEXT)
     private val tempChip = Ui.chip(a, "", Icon.Kind.THERMO, Ui.TEXT)
-    private val dirChip = Ui.chip(a, tr("Inverse"), Icon.Kind.REVERSE, Ui.COOL)
+    // Même pictogramme que la page, retourné : le sens inverse se lit partout de la même façon.
+    private val dirChip = Ui.chip(a, tr("Inverse"), Icon.Kind.SYNC, Ui.COOL, flip = true)
     private val pauseBtn: LinearLayout
     private val stopBtn: LinearLayout
     private val okBtn: LinearLayout

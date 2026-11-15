@@ -80,7 +80,12 @@ class ManualScreen(a: MainActivity, preset: app.toque.core.recipes.StepMachine? 
         tempDial = Dial(c, Icon.Kind.THERMO, size = DIAL)
 
         directionToggle = ToggleRoundButton(c, size = CONTROL) { setReverse(!reverse) }
-        directionToggle.configure(tr("Inverse"), Icon.Kind.REVERSE, tr("Sens normal"), Icon.Kind.SYNC)
+        // Même pictogramme retourné : le sens inverse se lit comme le sens normal, inversé.
+        directionToggle.configure(
+            tr("Inverse"), Icon.Kind.SYNC,
+            tr("Sens normal"), Icon.Kind.SYNC,
+            flipOn = true,
+        )
         accessoryToggle = ToggleRoundButton(c, size = CONTROL) {
             setAccessory(if (accessory == Accessory.BLADE) Accessory.WHISK else Accessory.BLADE)
         }
