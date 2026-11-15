@@ -175,6 +175,7 @@ class CookScreen(a: MainActivity, private val recipe: Recipe, startStep: Int) : 
             StepProgram.STEAM -> Icon.Kind.STEAM
             StepProgram.TOAST -> Icon.Kind.FLAME
             StepProgram.TURBO -> Icon.Kind.BOLT
+            StepProgram.REST -> Icon.Kind.CLOCK
             StepProgram.MANUAL -> Icon.Kind.POT
         }
         badge.addView(Icon(c, kindIcon, Ui.ACCENT), Ui.flp(Ui.u(28), Ui.u(28), Gravity.CENTER))
@@ -185,6 +186,7 @@ class CookScreen(a: MainActivity, private val recipe: Recipe, startStep: Int) : 
             StepProgram.STEAM -> JobKind.STEAM.label
             StepProgram.TOAST -> JobKind.TOAST.label
             StepProgram.TURBO -> JobKind.TURBO.label
+            StepProgram.REST -> tr("Repos")
         }, 22f, Ui.TEXT, Ui.MEDIUM))
         panel.addView(head)
 

@@ -36,6 +36,7 @@ enum class JobKind(private val fr: String) {
     KNEAD(trKey("Pétrir")),
     STEAM(trKey("Vapeur")),
     TOAST(trKey("Rissoler")),
+    REST(trKey("Repos")),
     TURBO(trKey("Turbo"));
 
     val label: String get() = tr(fr)
@@ -99,6 +100,7 @@ object SafetyPolicy {
             JobKind.STEAM -> Operation.STEAM
             JobKind.TOAST -> Operation.TOAST
             JobKind.TURBO -> Operation.TURBO
+            JobKind.REST -> Operation.STOP
         }
         if (setting.operation != expectedOp) v += Violation("operation", tr("Opération incohérente avec le programme"))
 
@@ -121,6 +123,7 @@ object SafetyPolicy {
             JobKind.STEAM -> {
                 if (setting.speed > 1) v += Violation("steam_speed", tr("Vapeur : vitesse 1 maximum"))
             }
+            JobKind.REST -> Unit
             JobKind.TURBO -> {
                 if (setting.speed != 10) v += Violation("turbo_speed", tr("Turbo = vitesse 10"))
                 if (setting.heated) v += Violation("turbo_heat", tr("Turbo sans chauffe uniquement"))
@@ -154,7 +157,8 @@ object SafetyPolicy {
     fun checkJob(spec: JobSpec, actualTemperatureC: Int?): List<Violation> {
         val v = ArrayList<Violation>()
         if (spec.phases.isEmpty()) v += Violation("no_phase", tr("Programme vide"))
-        if (spec.phases.all { it.setting.isRest }) v += Violation("only_rest", tr("Aucune phase active"))
+        if (spec.kind != JobKind.REST && spec.phases.all { it.setting.isRest })
+            v += Violation("only_rest", tr("Aucune phase active"))
         if (spec.totalMs < Limits.MIN_MS) v += Violation("too_short", tr("Durée trop courte"))
         val max = maxDurationMs(spec)
         if (spec.totalMs > max) v += Violation("too_long", tr("Durée maximale : %s", formatDuration(max)))
@@ -231,6 +235,18 @@ object Programs {
         ),
         totalMs = durationMs,
         cyclic = true,
+    )
+
+    /**
+     * Repos : la machine est à l'arrêt (moteur et chauffe coupés), le minuteur continue. Sert de
+     * phase finale à une cuisson par absorption, où l'on n'ouvre pas le couvercle.
+     */
+    fun rest(durationMs: Long = 10 * 60_000L) = JobSpec(
+        kind = JobKind.REST,
+        label = tr("Repos"),
+        phases = listOf(Phase(Setting.rest(CW), durationMs)),
+        totalMs = durationMs,
+        cyclic = false,
     )
 
     fun turboSetting() = Setting(Operation.TURBO, 10, 0, CW)

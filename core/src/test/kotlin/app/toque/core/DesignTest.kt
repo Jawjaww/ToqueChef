@@ -108,5 +108,20 @@ class DesignTest {
         }
         // Quatre photos : les deux cartes utilitaires portent une icône, faute de photo pertinente.
         assertTrue("Jeu de menus incomplet : " + menuImages.joinToString { it.name }, menuImages.isEmpty() || menuImages.size == 4)
+
+        // Photos des programmes automatiques : mêmes règles, budget propre.
+        val programs = File("../app/src/main/assets/programs")
+        val programImages = if (programs.isDirectory) {
+            programs.listFiles()!!.filter { it.isFile && it.extension.lowercase() in setOf("webp", "jpg", "jpeg", "png") }
+        } else {
+            emptyList()
+        }
+        val programBytes = programImages.sumOf { it.length() }
+        assertTrue("Budget programmes dépassé : " + programBytes + " octets", programBytes <= 240_000L)
+        for (image in programImages) {
+            assertTrue("Crédit manquant pour " + image.name, documentation.contains("programs/" + image.name))
+            assertTrue("Image trop lourde : " + image.name, image.length() <= 60_000L)
+        }
+        assertTrue("Jeu de programmes incomplet : " + programImages.joinToString { it.name }, programImages.isEmpty() || programImages.size == 4)
     }
 }

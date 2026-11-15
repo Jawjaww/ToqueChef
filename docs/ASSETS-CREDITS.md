@@ -49,3 +49,21 @@ propos (plaque de signalisation, appareil photo). Ces deux cartes portent une gr
 dans la même zone que les photos.
 
 Budget : `DesignTest.decorativeAssetBudgetAndCredits` impose 60 Ko par image et 260 Ko au total.
+
+## Photos des programmes automatiques
+
+Quatre photos illustrent les cartes de programmes, plus une pour la carte « Programmes » de
+l'accueil. Elles sont **fournies par le propriétaire du projet** et ont été **générées par IA**
+(Gemini pour la carte Programmes, Meta AI pour les quatre programmes). Elles ne proviennent donc
+d'aucune banque d'images et ne portent aucune licence tierce : aucun crédit externe n'est à porter.
+
+Toutes ont été ramenées à 512 × 512 en WebP ; la qualité a été réglée image par image pour rester
+sous 60 Ko.
+
+| Fichier | Sujet | Origine |
+|---|---|---|
+| `menus/programs.webp` | carte Programmes de l'accueil | Gemini, fournie par le propriétaire |
+| `programs/knead.webp` | Pétrir | Meta AI, fournie par le propriétaire |
+| `programs/steam.webp` | Cuisson vapeur | Meta AI, fournie par le propriétaire |
+| `programs/saute.webp` | Sauter | Meta AI, fournie par le propriétaire |
+| `programs/rice.webp` | Riz | Meta AI, fournie par le propriétaire |

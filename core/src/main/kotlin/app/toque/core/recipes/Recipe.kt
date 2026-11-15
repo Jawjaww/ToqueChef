@@ -36,6 +36,8 @@ data class IngredientGroup(val title: String = "", val items: List<Ingredient>)
 
 enum class StepProgram(val key: String, val kind: JobKind) {
     MANUAL("manuel", JobKind.MANUAL),
+    /** Repos : moteur et chauffe coupés, le minuteur continue. C'est la phase qui finit une cuisson. */
+    REST("repos", JobKind.MANUAL),
     KNEAD("petrir", JobKind.KNEAD),
     STEAM("vapeur", JobKind.STEAM),
     TOAST("rissoler", JobKind.TOAST),
@@ -65,6 +67,7 @@ data class StepMachine(
             StepProgram.KNEAD -> JobKind.KNEAD.label + " " + SafetyPolicy.formatDuration(seconds * 1000L)
             StepProgram.STEAM -> JobKind.STEAM.label + " " + SafetyPolicy.formatDuration(seconds * 1000L)
             StepProgram.TOAST -> JobKind.TOAST.label + " " + SafetyPolicy.formatDuration(seconds * 1000L)
+            StepProgram.REST -> tr("Repos") + " " + SafetyPolicy.formatDuration(seconds * 1000L)
             StepProgram.MANUAL -> buildString {
                 append(SafetyPolicy.formatDuration(seconds * 1000L))
                 if (tempC > 0) append(" · ").append(Mcc.celsiusForLevel(temperatureLevel)).append(" °C")
@@ -86,6 +89,7 @@ data class StepMachine(
             StepProgram.KNEAD -> Programs.knead(ms).copy(label = label)
             StepProgram.STEAM -> Programs.steam(ms).copy(label = label)
             StepProgram.TOAST -> Programs.toast(ms).copy(label = label)
+            StepProgram.REST -> Programs.rest(ms).copy(label = label)
             StepProgram.TURBO -> null
         }
     }
@@ -291,6 +295,7 @@ fun StepMachine.toSetting(): Setting = Setting(
         StepProgram.KNEAD -> Operation.KNEAD
         StepProgram.STEAM -> Operation.STEAM
         StepProgram.TOAST -> Operation.TOAST
+        StepProgram.REST -> Operation.STOP
         StepProgram.TURBO -> Operation.TURBO
     },
     speed, temperatureLevel, if (reverse) Direction.COUNTER_CLOCKWISE else Direction.CLOCKWISE,

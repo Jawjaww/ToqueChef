@@ -151,7 +151,8 @@ object Ui {
     fun button(c: Context, label: String, style: Style = Style.SECONDARY, icon: Icon.Kind? = null,
                height: Int = 64, textSize: Float = 20f, onClick: (View) -> Unit): LinearLayout {
         val (bg, fg) = when (style) {
-            Style.PRIMARY -> BRAND to SURFACE
+            // La pastille principale est devenue un gris chaud : une encre blanche y disparaissait.
+            Style.PRIMARY -> BRAND to T.ORANGE_INK
             Style.SECONDARY -> SURFACE3 to TEXT
             Style.DANGER -> DANGER to SURFACE
             Style.GHOST -> Color.TRANSPARENT to TEXT2
