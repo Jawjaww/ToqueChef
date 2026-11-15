@@ -106,10 +106,10 @@ internal object Knob {
     private val shadowCache = HashMap<Int, Bitmap>()
 
     /** Décalage de l'ombre : vers la gauche et surtout vers le bas. */
-    private const val SHADOW_OFF_X = -0.07f
-    private const val SHADOW_OFF_Y = 0.11f
+    private const val SHADOW_OFF_X = -0.085f
+    private const val SHADOW_OFF_Y = 0.13f
     /** Rayon de flou : c'est lui qui empêche l'ombre de lire comme un trait. */
-    private const val SHADOW_BLUR = 0.13f
+    private const val SHADOW_BLUR = 0.17f
 
     private fun buildShadow(side: Int, r: Float, room: Float): Bitmap {
         val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
@@ -137,7 +137,7 @@ internal object Knob {
                 // Fenêtre : l'ombre s'éteint avant le bord de la vue (aucune arête droite).
                 val window = 1f - smooth(0.75f, 1f, (dDial - rim) / room)
                 if (window <= 0f) continue
-                val a = (0.46f * body * window * 255f).toInt().coerceIn(0, 255)
+                val a = (0.66f * body * window * 255f).toInt().coerceIn(0, 255)
                 if (a > 0) pixels[y * side + x] = (a shl 24) or rgb
             }
         }
