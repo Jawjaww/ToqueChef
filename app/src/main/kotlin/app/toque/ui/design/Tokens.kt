@@ -21,6 +21,9 @@ object T {
     val BG_BOTTOM = 0xFFE9E9E5.toInt()
 
     /** Voile posé sous un texte en surimpression d'image : sombre en bas, transparent en haut. */
+    /** Blanc pur des cartes qui portent une photo : le fond des images s'y fond sans liseré. */
+    val CARD_WHITE = 0xFFFFFFFF.toInt()
+
     val SCRIM_START = 0xB3000000.toInt()
     val SCRIM_MID = 0x66000000
     val SCRIM_END = 0x00000000

@@ -68,7 +68,7 @@ class ProgrammeScreen(a: MainActivity, private val prog: Programme) : Screen(a) 
         // ---- panneau de gauche
         val panel = Ui.vertical(c)
         panel.setPadding(Ui.u(22), Ui.u(20), Ui.u(22), Ui.u(20))
-        panel.background = Ui.round(Ui.SURFACE, 26f, Ui.STROKE, 1.2f)
+        panel.background = Ui.round(app.toque.ui.design.T.CARD_WHITE, 26f, Ui.STROKE, 1.2f)
 
         val head = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
         head.addView(Icon(c, prog.icon, Ui.ACCENT), Ui.lp(Ui.u(30), Ui.u(30), r = 14))
@@ -89,7 +89,7 @@ class ProgrammeScreen(a: MainActivity, private val prog: Programme) : Screen(a) 
         image.scaleType = ImageView.ScaleType.CENTER_CROP
         image.setImageBitmap(DesignAssets.bitmap(c, prog.photo))
         image.clipToOutline = true
-        image.background = Ui.round(Ui.SURFACE3, 26f)
+        image.background = Ui.round(app.toque.ui.design.T.CARD_WHITE, 26f)
         frame.addView(image, android.widget.FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
 
         overlay = Ui.text(c, "", 17f, Ui.SURFACE, Ui.MEDIUM)

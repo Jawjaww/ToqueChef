@@ -83,7 +83,7 @@ class ProgramsScreen(a: MainActivity) : Screen(a) {
         for ((i, card) in cards.withIndex()) {
             val on = i == selected
             card.background = Ui.round(
-                Ui.SURFACE, 26f,
+                app.toque.ui.design.T.CARD_WHITE, 26f,
                 strokeColor = if (on) Ui.ACCENT else Ui.STROKE,
                 strokeWidth = if (on) 2.6f else 1.2f,
             )

@@ -85,7 +85,7 @@ class HomeScreen(a: MainActivity) : Screen(a) {
     ): Pair<LinearLayout, TextView> {
         val card = Ui.vertical(c)
         card.setPadding(Ui.u(12), Ui.u(12), Ui.u(12), Ui.u(14))
-        Ui.focusable(card, 26f, normal = Ui.SURFACE, pressed = Ui.SURFACE3)
+        Ui.focusable(card, 26f, normal = app.toque.ui.design.T.CARD_WHITE, pressed = Ui.SURFACE3)
 
         // Photo détourée quand elle existe ; sinon une grande icône, cadrée dans la même zone
         // pour que la bande reste alignée. Aucune photo trouvée ne veut dire « Favoris » ni
