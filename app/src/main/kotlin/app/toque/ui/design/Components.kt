@@ -17,6 +17,7 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
@@ -149,14 +150,24 @@ object ShadowLayer {
  * coupée net sur un carré. La vue réserve donc le débord, et ce Drawable dessine l'ombre, la face
  * et l'anneau de focus à partir de son état.
  */
+/** Éclaircit (delta > 0) ou assombrit (delta < 0) une couleur, composante par composante. */
+private fun shade(color: Int, delta: Int): Int = Color.rgb(
+    (Color.red(color) + delta).coerceIn(0, 255),
+    (Color.green(color) + delta).coerceIn(0, 255),
+    (Color.blue(color) + delta).coerceIn(0, 255),
+)
+
 class DiscBackground(
     private val spread: Int,
     private val alpha: Int,
     private val cast: Boolean = false,
     face: Int = T.BUTTON_FACE,
+    private val selectedFace: Int = T.BRAND,
+    private val plain: Boolean = false,
 ) : Drawable() {
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var state = intArrayOf()
 
     override fun isStateful(): Boolean = true
@@ -175,7 +186,10 @@ class DiscBackground(
         val side = bounds.width()
         if (side <= 0) return
         val spreadPx = Ui.u(spread)
-        val disc = (side - 2 * spreadPx).coerceAtLeast(1)
+        // Afficheur : la pastille occupe toute la vue. Commande : on garde une marge pour que le
+        // liseré ne touche jamais le bord de la vue.
+        val disc = if (plain) (side - 2 * spreadPx).coerceAtLeast(1)
+        else (side * 0.86f).toInt().coerceAtLeast(1)
         val radius = disc / 2f
         val cx = bounds.exactCenterX()
         val cy = bounds.exactCenterY()
@@ -183,20 +197,39 @@ class DiscBackground(
         val focused = state.contains(android.R.attr.state_focused)
         val selected = state.contains(android.R.attr.state_selected)
 
-        val shadow = if (cast) ShadowLayer.drop(disc, spreadPx, alpha) else ShadowLayer.contact(disc, spreadPx, alpha)
-        // Aucun décalage au placement : le bitmap occupe exactement la vue, et le moindre
-        // décalage ferait rogner son bas par la limite de la vue — d'où la ligne franche.
-        canvas.drawBitmap(shadow, cx - shadow.width / 2f, cy - shadow.height / 2f, null)
-
-        fill.color = when {
-            selected -> T.BRAND
+        val base = when {
+            selected -> selectedFace
             pressed -> T.SURFACE2
             else -> face
         }
+        if (plain) {
+            // Afficheur : aplat franc, sans relief — il ne doit pas se confondre avec les commandes.
+            fill.shader = null
+            fill.color = base
+            canvas.drawCircle(cx, cy, radius, fill)
+            ring.shader = null
+            ring.color = T.STROKE
+            ring.strokeWidth = Ui.uf(T.Line.HAIR)
+            canvas.drawCircle(cx, cy, radius - ring.strokeWidth / 2f, ring)
+            return
+        }
+
+        // Motif mécanique simple : une face au dégradé doux, éclairée par le haut, et un liseré
+        // fin qui la pose sur le fond.
+        fill.style = Paint.Style.FILL
+        fill.shader = LinearGradient(
+            cx, cy - radius, cx, cy + radius,
+            intArrayOf(shade(base, 10), base, shade(base, -14)),
+            floatArrayOf(0f, 0.55f, 1f),
+            Shader.TileMode.CLAMP,
+        )
         canvas.drawCircle(cx, cy, radius, fill)
-        // Filet discret : une pastille blanche posée sur un cadran blanc doit rester lisible.
-        ring.color = T.STROKE
-        ring.strokeWidth = Ui.uf(T.Line.HAIR)
+        fill.shader = null
+
+        ring.shader = null
+        ring.style = Paint.Style.STROKE
+        ring.strokeWidth = Ui.uf(1.2f)
+        ring.color = shade(base, -38)
         canvas.drawCircle(cx, cy, radius - ring.strokeWidth / 2f, ring)
         if (focused) {
             ring.color = if (selected) T.SURFACE else T.BRAND
@@ -218,13 +251,16 @@ class SoftCircle(
     cast: Boolean = false,
     face: Int = T.BUTTON_FACE,
     flat: Boolean = false,
+    selectedFace: Int = T.BRAND,
+    /** Afficheur et non commande : ni ombre portée, ni chanfrein — juste une pastille nette. */
+    plain: Boolean = false,
 ) : FrameLayout(context) {
     init {
-        isClickable = true
-        isFocusable = true
+        isClickable = !plain
+        isFocusable = !plain
         // Style plat de la référence : pas de disque blanc, seulement l'icône sur la surface.
         background = if (flat) Ui.pressable(Ui.round(0, T.Radius.CARD_SM), T.Radius.CARD_SM)
-        else DiscBackground(spread, alpha, cast, face)
+        else DiscBackground(spread, alpha, cast, face, selectedFace, plain)
     }
 }
 
@@ -248,7 +284,7 @@ class RoundButton(
     private val flat: Boolean = false,
     private val action: () -> Unit = {},
 ) : LinearLayout(context) {
-    private val spread = if (size < 64) 6 else 9
+    private val spread = if (size < 64) 8 else 13
 
     /** Taille réellement occupée : le disque plus la place de sa pénombre. */
     val outerSize: Int = size + 2 * spread
@@ -257,18 +293,27 @@ class RoundButton(
         spread = spread,
         alpha = shadowAlpha ?: 32,
         cast = castShadow,
-        face = if (castShadow) T.BUTTON_FACE else T.SURFACE,
+        // Face accordée à celle des molettes : les commandes appartiennent à la même famille.
+        face = T.DIAL_FACE,
         flat = flat,
     )
-    private val icon = Icon(context, iconKind, T.BRAND)
-    private val caption: TextView? = if (label.isNotEmpty()) Ui.text(context, label, T.Type.CAPTION, T.TEXT, Ui.MEDIUM) else null
+    private val icon = Icon(context, iconKind, T.ORANGE)
+    private val caption: TextView? = if (label.isNotEmpty()) Ui.text(context, label, T.Type.SMALL, T.TEXT, Ui.MEDIUM) else null
 
     init {
         orientation = VERTICAL
         gravity = Gravity.CENTER_HORIZONTAL
-        circle.addView(icon, Ui.flp(Ui.u(if (size < 64) 22 else 30), Ui.u(if (size < 64) 22 else 30), Gravity.CENTER))
+        // Icône proportionnelle au disque : sur la tablette du robot, une icône de 30 unités
+        // dans un disque de 100 était ridiculement petite.
+        val iconSize = (size * 0.52f).toInt()
+        circle.addView(icon, Ui.flp(Ui.u(iconSize), Ui.u(iconSize), Gravity.CENTER))
         circle.contentDescription = label
-        circle.setOnClickListener { if (isEnabled) action() }
+        circle.setOnClickListener {
+            if (isEnabled) {
+                circle.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                action()
+            }
+        }
         addView(circle, LinearLayout.LayoutParams(Ui.u(outerSize), Ui.u(outerSize)))
         caption?.let { addView(it, Ui.lp(Ui.WRAP, Ui.WRAP, t = 1)) }
         isFocusable = false
@@ -278,7 +323,7 @@ class RoundButton(
 
     fun select(selected: Boolean) {
         circle.isSelected = selected
-        icon.color = if (selected) T.SURFACE else T.BRAND
+        icon.color = if (selected) T.SURFACE else T.ORANGE
         invalidate()
         caption?.setTextColor(if (selected) T.BRAND else T.TEXT2)
     }
@@ -302,10 +347,10 @@ class ToggleRoundButton(
     private val flat: Boolean = false,
     private val action: () -> Unit = {},
 ) : LinearLayout(context) {
-    private val spread = 9
-    private val circle = SoftCircle(context, spread = spread, alpha = 58, flat = flat)
-    private val icon = Icon(context, Icon.Kind.SYNC, T.BRAND)
-    private val caption = Ui.text(context, "", T.Type.CAPTION, T.TEXT, Ui.MEDIUM)
+    private val spread = 13
+    private val circle = SoftCircle(context, spread = spread, alpha = 52, flat = flat, face = T.DIAL_FACE, selectedFace = T.ORANGE)
+    private val icon = Icon(context, Icon.Kind.SYNC, T.ORANGE)
+    private val caption = Ui.text(context, "", T.Type.SMALL, T.TEXT, Ui.MEDIUM)
     private var on = false
     private var onKind = Icon.Kind.SYNC
     private var offKind = Icon.Kind.REVERSE
@@ -315,9 +360,11 @@ class ToggleRoundButton(
     init {
         orientation = VERTICAL
         gravity = Gravity.CENTER_HORIZONTAL
-        circle.addView(icon, Ui.flp(Ui.u(if (flat) 44 else 30), Ui.u(if (flat) 44 else 30), Gravity.CENTER))
+        val iconSize = (size * 0.52f).toInt()
+        circle.addView(icon, Ui.flp(Ui.u(iconSize), Ui.u(iconSize), Gravity.CENTER))
         circle.setOnClickListener {
             if (isEnabled) {
+                circle.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
                 on = !on
                 action()
                 apply()
@@ -357,8 +404,8 @@ class ToggleRoundButton(
         icon.set(if (on) onKind else offKind)
         caption.text = if (on) onLabel else offLabel
         circle.isSelected = on
-        icon.color = if (on) T.SURFACE else T.BRAND
-        caption.setTextColor(if (on) T.BRAND else T.TEXT2)
+        icon.color = if (on) T.SURFACE else T.ORANGE
+        caption.setTextColor(if (on) T.ORANGE else T.TEXT2)
         circle.contentDescription = caption.text
     }
 }
@@ -368,10 +415,10 @@ class Dial(
     context: Context,
     private val topIcon: Icon.Kind,
     bottomIcon: Icon.Kind? = null,
-    val size: Int = SIZE,
+    private val size: Int = SIZE,
 ) : FrameLayout(context) {
     private val face = DialFace(context)
-    private val icon = Icon(context, topIcon, T.TEXT2)
+    private val icon = Icon(context, topIcon, T.ORANGE)
 
     var onSelect: () -> Unit = {}
     var onMinus: () -> Unit = {}
@@ -380,12 +427,15 @@ class Dial(
 
     init {
         addView(face, LayoutParams(Ui.u(size), Ui.u(size), Gravity.CENTER))
-        // Un seul pictogramme, au-dessus de la valeur ; il ne tourne pas avec le repère.
-        val iconSize = (size * DISC_RATIO * 0.20f).toInt()
+        // Un seul pictogramme, plus grand, posé dans la ZONE BASSE de la face et au-dessous des
+        // deux textes ; il ne tourne pas avec le repère. Le topMargin de FrameLayout décale le
+        // centre de sa valeur entière : 0,56 R = centre à 0,56 R sous le milieu de la face, ce qui
+        // le laisse juste en deçà de l'orbite du repère (0,78 R).
+        val iconSize = (size * DISC_RATIO * 0.33f).toInt()
         addView(
             icon,
             LayoutParams(Ui.u(iconSize), Ui.u(iconSize), Gravity.CENTER).apply {
-                topMargin = -Ui.u((size * DISC_RATIO * 0.55f).toInt())
+                topMargin = Ui.u((size * DISC_RATIO * 0.60f).toInt())
             },
         )
         face.onRotateStep = { direction -> if (direction > 0) onPlus() else onMinus() }
@@ -436,6 +486,9 @@ class Dial(
         private val mediumTypeface = T.typeface(T.TypefaceRole.MEDIUM)
         private val regularTypeface = T.typeface(T.TypefaceRole.REGULAR)
 
+        /** Cadrans sans bille : la durée n'a pas de repère de valeur sur le modèle. */
+        var showMarker = true
+
         var onRotateStep: ((Int) -> Unit)? = null
 
         private val animTick = object : Runnable {
@@ -468,14 +521,18 @@ class Dial(
                         if (delta > 180f) delta -= 360f
                         if (delta < -180f) delta += 360f
                         accumulated += delta
+                        var stepped = false
                         while (accumulated >= STEP_DEGREES) {
                             accumulated -= STEP_DEGREES
                             onRotateStep?.invoke(1)
+                            stepped = true
                         }
                         while (accumulated <= -STEP_DEGREES) {
                             accumulated += STEP_DEGREES
                             onRotateStep?.invoke(-1)
+                            stepped = true
                         }
+                        if (stepped) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                     }
                     lastAngle = angle
                     return true
@@ -510,7 +567,9 @@ class Dial(
             this.legend = legend
             this.progress = progress.coerceIn(0f, 1f)
             this.marker = marker?.coerceIn(0f, 1f)
-            pointerTarget = this.marker ?: this.progress
+            // La bille représente la VALEUR réglée : elle tourne avec le doigt, même quand la
+            // mesure réelle (marker) reste encore à zéro au démarrage du moteur.
+            pointerTarget = this.progress
             if (!animating && pointerPos != pointerTarget) {
                 animating = true
                 postOnAnimation(animTick)
@@ -531,195 +590,81 @@ class Dial(
             val cy = height / 2f
             val r = size * DISC_RATIO
 
-            // Ombre et matière sont cuites ensemble dans la couche : rien à calculer par image.
+            // Décor fixe : plat, rainure, arêtes et ombre de pose. Cuit une seule fois.
             canvas.drawBitmap(staticLayer ?: buildLayer(cx, cy, r).also { staticLayer = it }, 0f, 0f, null)
 
-            // Un seul anneau : piste et progression sur le chemin des graduations.
-            val ringRadius = r + Ui.uf(9f)
-            ringBounds.set(cx - ringRadius, cy - ringRadius, cx + ringRadius, cy + ringRadius)
-            ringPaint.strokeWidth = Ui.uf(2f)
-            ringPaint.color = if (isFocused || isSelected) withAlpha(T.BOTANICAL, 0x6A) else T.ARC_TRACK
-            canvas.drawArc(ringBounds, START_ANGLE, SWEEP_ANGLE, false, ringPaint)
-            ringPaint.color = T.BRAND
-            if (progress > 0f) canvas.drawArc(ringBounds, START_ANGLE, SWEEP_ANGLE * progress, false, ringPaint)
-
-            // Le repère appartient au disque : un ergot court, arrondi et vert sur sa tranche.
-            // Ce n'est ni un triangle extérieur, ni une encoche qui perce le corps du bouton.
-            val angle = Math.toRadians((START_ANGLE + SWEEP_ANGLE * pointerPos).toDouble())
-            val cos = Math.cos(angle).toFloat()
-            val sin = Math.sin(angle).toFloat()
-            ringPaint.strokeWidth = Ui.uf(5f)
-            ringPaint.color = T.BRAND
-            canvas.drawLine(
-                cx + cos * (r - Ui.uf(7f)), cy + sin * (r - Ui.uf(7f)),
-                cx + cos * (r + Ui.uf(3f)), cy + sin * (r + Ui.uf(3f)),
-                ringPaint,
-            )
-            // Petit centre ivoire dans l'ergot, fin comme une gravure plutôt qu'un bouton vert.
-            ringPaint.strokeWidth = Ui.uf(1.2f)
-            ringPaint.color = T.BUTTON_FACE
-            canvas.drawLine(
-                cx + cos * (r - Ui.uf(4f)), cy + sin * (r - Ui.uf(4f)),
-                cx + cos * (r - Ui.uf(1f)), cy + sin * (r - Ui.uf(1f)),
-                ringPaint,
-            )
+            // Couronne de crans : le tracé est fixe, seule la couleur de la partie parcourue change.
+            Knob.drawTicks(canvas, cx, cy, r, START_ANGLE, SWEEP_ANGLE, TICK_COUNT, progress)
+            // Ombre portée du bouton : par-dessus les graduations de gauche, qu'elle assombrit.
+            // Bornée par le disque inscrit dans la vue, sinon le clip carré la tranche net.
+            Knob.drawShadow(canvas, cx, cy, r, size / 2f)
+            if (isFocused) {
+                ringPaint.strokeWidth = Ui.uf(2f)
+                ringPaint.color = withAlpha(T.BRAND, 0x84)
+                canvas.drawCircle(cx, cy, r * Knob.TICK_OUTER + Ui.uf(3f), ringPaint)
+            }
+            // La bille tourne avec la valeur : elle suit le doigt pendant le geste. Elle ne
+            // s'affiche que si le cadran porte une valeur réglable (pas sur la durée fixe).
+            if (showMarker) Knob.drawMarker(canvas, cx, cy, r, START_ANGLE + SWEEP_ANGLE * pointerPos)
 
             drawReadout(canvas, cx, cy, r)
         }
+
 
         /**
          * Matière, double contour, graduations et leurs ombres sont composées une seule fois
          * dans ce bitmap, recyclé uniquement quand la taille change. Rien n'est recalculé
          * pendant l'animation : seuls la bague de progression et le repère sont redessinés.
          */
-        private fun buildLayer(cx: Float, cy: Float, r: Float): Bitmap {
-            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(bitmap)
-
-            // --- 0. Ombre portée du bouton sur le fond : c'est elle qui le décolle de la page.
-            //     Dessinée ici, et non dans onDraw, pour qu'elle soit cuite avec le reste.
-            val dropShadow = ShadowLayer.drop((2 * r).toInt(), Ui.u(18), 78)
-            canvas.drawBitmap(dropShadow, cx - dropShadow.width / 2f, cy + Ui.uf(7f) - dropShadow.height / 2f, null)
-
-            // --- 1. Le bouton est fait de DEUX cylindres concentriques séparés par une
-            //     rainure en V. Le rayon extérieur est celui de la vue ; chaque anneau a
-            //     sa propre lumière, ce qui fait lire le double contour même de loin.
-
-            // 1a. Anneau extérieur : dégradé diagonal, lumière en haut-gauche, ombre en bas-droite.
-            bandPaint.style = Paint.Style.FILL
-            bandPaint.shader = LinearGradient(
-                cx - r * 0.7f, cy - r, cx + r * 0.7f, cy + r,
-                intArrayOf(BAND_TOP, BAND_MID, BAND_BOTTOM),
-                floatArrayOf(0f, 0.45f, 1f),
-                Shader.TileMode.CLAMP,
-            )
-            canvas.drawCircle(cx, cy, r, bandPaint)
-            bandPaint.shader = null
-
-            // 1b. Arête externe fine et sombre : le bord du métal.
-            edgePaint.color = withAlpha(EDGE_DARK, 0xC0)
-            edgePaint.strokeWidth = Ui.uf(1f)
-            canvas.drawCircle(cx, cy, r - Ui.uf(0.5f), edgePaint)
-
-            // 2. Rainure : un anneau NETTEMENT plus sombre que les deux anneaux, puisque
-            //    c'est le creux entre eux. C'est le contraste, pas la couleur, qui la fait lire.
-            val grooveOuter = r - Ui.uf(BAND_WIDTH)
-            bandPaint.color = GROOVE
-            canvas.drawCircle(cx, cy, grooveOuter, bandPaint)
-            // Fond de la rainure encore plus sombre sur 40 % de sa largeur : donne le V.
-            bandPaint.color = GROOVE_DEEP
-            canvas.drawCircle(cx, cy, grooveOuter - Ui.uf(GAP_WIDTH * 0.3f), bandPaint)
-            // Lèvre intérieure de la rainure : lumière rasante sur le cylindre intérieur.
-            edgePaint.color = withAlpha(GLOW, 0xA0)
-            edgePaint.strokeWidth = Ui.uf(0.9f)
-            canvas.drawCircle(cx, cy, grooveOuter - Ui.uf(GAP_WIDTH), edgePaint)
-
-            // --- 3. La face : une calotte légèrement enfoncée, éclairée d'en haut.
-            //     Le dégradé est LINÉAIRE et continu du bord haut au bord bas, sans pic au
-            //     milieu : c'est ce qui distingue une surface courbe d'un aplat dégradé.
-            val faceR = grooveOuter - Ui.uf(GAP_WIDTH)
-            facePaint.shader = LinearGradient(
-                cx, cy - faceR, cx, cy + faceR,
-                intArrayOf(FACE_EDGE_TOP, FACE_TOP, FACE_BOTTOM, FACE_EDGE_BOTTOM),
-                floatArrayOf(0f, 0.30f, 0.72f, 1f),
-                Shader.TileMode.CLAMP,
-            )
-            canvas.drawCircle(cx, cy, faceR, facePaint)
-            facePaint.shader = null
-
-            // --- 3b. Rebord du creux : l'ombre du bord haut et la lumière du bord bas,
-            //     portées par un anneau dégradé. C'est ce qui « enfonce » la face.
-            edgePaint.strokeWidth = Ui.uf(3f)
-            edgePaint.shader = LinearGradient(
-                cx, cy - faceR, cx, cy + faceR,
-                intArrayOf(withAlpha(CUP_DARK, 0x70), withAlpha(CUP_DARK, 0x00),
-                    withAlpha(CUP_LIGHT, 0x00), withAlpha(CUP_LIGHT, 0x80)),
-                floatArrayOf(0f, 0.40f, 0.62f, 1f),
-                Shader.TileMode.CLAMP,
-            )
-            canvas.drawCircle(cx, cy, faceR - Ui.uf(1.5f), edgePaint)
-            edgePaint.shader = null
-            facePaint.shader = null
-
-            // --- 4. Creux 3D : le disque est légèrement enfoncé. L'ombre tombe du côté
-            //     haut-gauche, la lumière remonte en bas-droite, comme une coupelle éclairée.
-            facePaint.shader = LinearGradient(
-                cx - faceR * 0.7f, cy - faceR, cx + faceR * 0.7f, cy + faceR,
-                intArrayOf(withAlpha(SHADE, 0x4A), 0x00000000, withAlpha(GLOW, 0x66)),
-                floatArrayOf(0f, 0.55f, 1f),
-                Shader.TileMode.CLAMP,
-            )
-            canvas.drawCircle(cx, cy, faceR, facePaint)
-            facePaint.shader = null
-
-            // --- 5. Arête du creux : ombre en haut, lumière en bas, comme une cuvette.
-            edgePaint.strokeWidth = Ui.uf(1.4f)
-            edgePaint.shader = LinearGradient(
-                cx, cy - faceR, cx, cy + faceR,
-                intArrayOf(withAlpha(SHADE, 0x62), withAlpha(SHADE, 0x00), withAlpha(GLOW, 0x8C)),
-                floatArrayOf(0f, 0.5f, 1f),
-                Shader.TileMode.CLAMP,
-            )
-            canvas.drawCircle(cx, cy, faceR - Ui.uf(0.7f), edgePaint)
-            edgePaint.shader = null
-
-            // --- 6. Graduations : chacune porte son ombre vers le bas-droit avant le trait.
-            val tickCount = 54
-            for (i in 0..tickCount) {
-                val angle = Math.toRadians((START_ANGLE + SWEEP_ANGLE * i / tickCount.toFloat()).toDouble())
-                val cos = Math.cos(angle).toFloat()
-                val sin = Math.sin(angle).toFloat()
-                val inner = r + Ui.uf(TICK_START)
-                val outer = r + Ui.uf(TICK_END)
-                val major = i % 9 == 0
-
-                tickShadow.strokeWidth = Ui.uf(if (major) 1.8f else 1.4f)
-                tickShadow.color = withAlpha(SHADE, if (major) 0x74 else 0x58)
-                canvas.drawLine(
-                    cx + inner * cos + Ui.uf(1.1f), cy + inner * sin + Ui.uf(1.6f),
-                    cx + outer * cos + Ui.uf(1.1f), cy + outer * sin + Ui.uf(1.6f),
-                    tickShadow,
-                )
-
-                tickPaint.strokeWidth = Ui.uf(if (major) 1.6f else 1.1f)
-                tickPaint.color = withAlpha(TICK_COLOR, if (major) 0xC8 else 0x8E)
-                canvas.drawLine(
-                    cx + inner * cos, cy + inner * sin,
-                    cx + outer * cos, cy + outer * sin,
-                    tickPaint,
-                )
-            }
-            return bitmap
-        }
+        private fun buildLayer(cx: Float, cy: Float, r: Float): Bitmap =
+            Knob.render(cx, cy, r, width, height)
 
         /** Hiérarchie fixe : icône au sommet, valeur au centre, légende dessous. */
         private fun drawReadout(canvas: Canvas, cx: Float, cy: Float, r: Float) {
-            valuePaint.color = T.TEXT
+            // Valeur en gris : le noir franc tranchait trop avec le reste de la molette.
+            valuePaint.color = T.DIAL_TEXT
             valuePaint.typeface = mediumTypeface
-            var valueSize = r * 0.48f
-            valuePaint.textSize = Ui.uf(valueSize)
-            val available = r * 1.48f
-            while (valuePaint.measureText(value) > available && valueSize > r * 0.30f) {
-                valueSize -= 1f
-                valuePaint.textSize = Ui.uf(valueSize)
-            }
-            unitPaint.color = T.TEXT2
+            unitPaint.color = T.DIAL_LEGEND
             unitPaint.typeface = regularTypeface
-            unitPaint.textSize = Ui.uf(r * 0.19f)
-            val unitWidth = unitPaint.measureText(unit)
-            val valueWidth = valuePaint.measureText(value)
-            val gap = if (unit.isEmpty()) 0f else Ui.uf(4f)
-            val baseline = cy + r * 0.12f
+            // La limite porte sur l'ENSEMBLE « valeur + unité » : borner la seule valeur laissait
+            // « 37 °C » déborder sous le repère. Le plancher de police doit rester bas, sinon la
+            // boucle s'arrête avant que le texte ne tienne (« 23:00 » mesurait 1,37 r à 0,30 r).
+            val maxTotal = r * 1.00f
+            var valueSize = r * 0.48f
+            var unitSize = r * 0.17f
+            var valueWidth: Float
+            var unitWidth: Float
+            var gap = 0f
+            while (true) {
+                valuePaint.textSize = Ui.uf(valueSize)
+                unitPaint.textSize = Ui.uf(unitSize)
+                valueWidth = valuePaint.measureText(value)
+                unitWidth = unitPaint.measureText(unit)
+                gap = if (unit.isEmpty()) 0f else Ui.uf(4f)
+                if (valueWidth + gap + unitWidth <= maxTotal || valueSize <= r * 0.20f) break
+                valueSize -= 1f
+                unitSize = valueSize * 0.35f
+            }
+            // Centrage sur l'ENCRE des chiffres : les chiffres n'ont pas de descendante, donc
+            // centrer la boîte de la police les fait remonter. Et comme ce calcul suit la taille
+            // de police, un nombre rétréci pour tenir dans la largeur reste au même niveau que
+            // celui d'un autre cadran.
+            val capHeight = valuePaint.textSize * 0.72f
+            // Centre de l'encre placé à −0,06 r : un peu au-dessus du milieu de la face, ce qui
+            // laisse la place à la légende et au pictogramme en dessous.
+            val baseline = cy - r * 0.06f + capHeight / 2f
             var start = cx - (valueWidth + gap + unitWidth) / 2f
             canvas.drawText(value, start, baseline, valuePaint)
             if (unit.isNotEmpty()) canvas.drawText(unit, start + valueWidth + gap, baseline, unitPaint)
 
             if (legend.isEmpty()) return
-            legendPaint.color = T.TEXT2
+            legendPaint.color = T.DIAL_LEGEND
             legendPaint.typeface = regularTypeface
-            legendPaint.textSize = Ui.uf(r * 0.145f)
-            val line = fit(legend, r * 1.45f, legendPaint)
-            canvas.drawText(line, cx, cy + r * 0.47f, legendPaint)
+            legendPaint.textSize = Ui.uf(r * 0.098f)
+            // Légende compacte, juste sous la valeur : les deux textes passent au-dessus du
+            // pictogramme. Plus courte que l'orbite du repère, elle ne peut pas être traversée.
+            val line = fit(legend, r * 1.10f, legendPaint)
+            canvas.drawText(line, cx, cy + r * 0.38f, legendPaint)
         }
 
         private fun fit(text: String, maxWidth: Float, paint: Paint): String {
@@ -734,7 +679,9 @@ class Dial(
         private fun withAlpha(color: Int, alpha: Int): Int = (color and 0x00FFFFFF) or (alpha shl 24)
 
         private companion object {
-            // Relief du bouton, en unités de la grille 1024×600.
+            /** Nombre de crans de la couronne, comme sur le modèle du robot. */
+            const val TICK_COUNT = 30
+            // Ancienne matière du bouton, conservée pour les constantes partagées.
             const val BAND_WIDTH = 7.0f
             const val GAP_WIDTH = 2.6f
             const val TICK_START = 5.0f
@@ -773,29 +720,47 @@ class Dial(
 
 /** Contrôle principal tactile : dégradé statique, libellé large, focus explicite. */
 /** Bouton de lecture circulaire, comme sur la référence : anneau vert et triangle. */
-class PlayButton(context: Context, private val action: () -> Unit) : FrameLayout(context) {
-    private val ring = SoftCircle(context, spread = 8, alpha = 30)
-    private val icon = Icon(context, Icon.Kind.PLAY, T.BRAND)
+ /**
+ * Bouton de lancement : une pastille **aplatie en haut et en bas** — même forme que le bouton
+ * Stop de la barre machine (rayon = demi-hauteur) — mais en orange et portant son libellé.
+ * Le libellé suit l'état : « Démarrer » ou « Reprendre ».
+ */
+class PlayButton(context: Context, private val action: () -> Unit) : LinearLayout(context) {
+    private val icon = Icon(context, Icon.Kind.PLAY, T.ORANGE_INK)
+    private val label = Ui.text(context, tr("Démarrer"), T.Type.H3, T.ORANGE_INK, Ui.MEDIUM)
 
     init {
-        // Le disque ne doit pas capter le toucher : c'est le bouton entier qui le reçoit.
-        ring.isClickable = false
-        ring.isFocusable = false
-        ring.addView(icon, Ui.flp(Ui.u(38), Ui.u(38), Gravity.CENTER))
-        ring.background = GradientDrawable().apply {
-            shape = GradientDrawable.OVAL
-            setColor(T.SURFACE)
-            setStroke(Ui.u(T.Line.FOCUS), T.BRAND)
-        }
-        addView(ring, LayoutParams(Ui.u(96), Ui.u(96)))
+        orientation = HORIZONTAL
+        gravity = Gravity.CENTER
+        minimumHeight = Ui.u(START_HEIGHT)
+        setPadding(Ui.u(26), Ui.u(2), Ui.u(30), Ui.u(2))
+        addView(icon, Ui.lp(Ui.u(28), Ui.u(28), r = 14))
+        addView(label, Ui.lp(Ui.WRAP, Ui.WRAP, l = 12))
+        // Même pastille mécanique que les boutons de la barre machine : une seule famille.
+        background = Pills.primary()
         isClickable = true
         isFocusable = true
-        setOnClickListener { if (isEnabled) action() }
+        setOnClickListener {
+            if (isEnabled) {
+                performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                action()
+            }
+        }
     }
 
     fun setEnabledState(enabled: Boolean) {
         isEnabled = enabled
         alpha = if (enabled) 1f else T.DISABLED_ALPHA
+    }
+
+    fun setLabel(text: String) {
+        label.text = text
+        contentDescription = text
+    }
+
+    private companion object {
+        /** Hauteur de la pastille, en unités : c'est aussi le double du rayon des coins. */
+        const val START_HEIGHT = 64f
     }
 }
 
@@ -804,8 +769,8 @@ class PrimaryButton(
     label: String,
     private val action: () -> Unit,
 ) : LinearLayout(context) {
-    private val icon = Icon(context, Icon.Kind.PLAY, T.SURFACE)
-    private val title = Ui.text(context, label, T.Type.H3, T.SURFACE, Ui.MEDIUM)
+    private val icon = Icon(context, Icon.Kind.PLAY, T.ON_ORANGE)
+    private val title = Ui.text(context, label, T.Type.H3, T.ON_ORANGE, Ui.MEDIUM)
 
     init {
         orientation = HORIZONTAL
@@ -836,25 +801,28 @@ class HoldRoundButton(
     private val onDown: () -> Unit,
     private val onUp: () -> Unit,
     private val flat: Boolean = false,
+    size: Int = 67,
 ) : LinearLayout(context) {
-    private val spread = 9
-    private val circle = SoftCircle(context, spread = spread, alpha = 58, flat = flat)
-    private val icon = Icon(context, Icon.Kind.BOLT, T.BRAND)
-    private val caption = Ui.text(context, label, T.Type.CAPTION, T.TEXT, Ui.MEDIUM)
+    private val spread = 13
+    private val circle = SoftCircle(context, spread = spread, alpha = 52, flat = flat, face = T.DIAL_FACE)
+    private val icon = Icon(context, Icon.Kind.BOLT, T.ORANGE)
+    private val caption = Ui.text(context, label, T.Type.SMALL, T.TEXT, Ui.MEDIUM)
     private var held = false
 
     init {
         orientation = VERTICAL
         gravity = Gravity.CENTER_HORIZONTAL
-        circle.addView(icon, Ui.flp(Ui.u(if (flat) 44 else 30), Ui.u(if (flat) 44 else 30), Gravity.CENTER))
+        val iconSize = (size * 0.52f).toInt()
+        circle.addView(icon, Ui.flp(Ui.u(iconSize), Ui.u(iconSize), Gravity.CENTER))
         circle.setOnTouchListener { view, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     if (!held && isEnabled) {
+                        view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
                         held = true
+                        // On laisse le fond du disque tel quel : DiscBackground gère déjà l'état
+                        // « pressé ». Remplacer le fond ici le laissait rouge à jamais.
                         view.isPressed = true
-                        circle.background = Ui.round(T.WARN, 31f, T.WARN, T.Line.HAIR)
-                        icon.color = T.TEXT
                         onDown()
                     }
                 }
@@ -862,7 +830,6 @@ class HoldRoundButton(
                     if (held) {
                         held = false
                         view.isPressed = false
-                        icon.color = T.BRAND
                         onUp()
                     }
                 }
@@ -870,7 +837,7 @@ class HoldRoundButton(
             true
         }
         circle.setOnClickListener { /* Turbo est volontairement une action maintenue. */ }
-        addView(circle, LinearLayout.LayoutParams(Ui.u(67 + 2 * spread), Ui.u(67 + 2 * spread)))
+        addView(circle, LinearLayout.LayoutParams(Ui.u(size + 2 * spread), Ui.u(size + 2 * spread)))
         addView(caption, Ui.lp(Ui.WRAP, Ui.WRAP, t = 1))
         isFocusable = false
     }
@@ -903,7 +870,7 @@ class WeightBadge(context: Context) : LinearLayout(context) {
         row.addView(value)
         row.addView(unit, Ui.lp(Ui.WRAP, Ui.WRAP, l = 4, b = 6))
         addView(row, Ui.lp(Ui.WRAP, Ui.WRAP, t = 2))
-        underline.setBackgroundColor(T.BOTANICAL)
+        underline.setBackgroundColor(T.ORANGE)
         addView(underline, Ui.lp(Ui.u(72), Ui.u(3), t = 4))
         addView(status, Ui.lp(Ui.WRAP, Ui.WRAP, t = 4))
     }
@@ -927,30 +894,38 @@ class MiniCircle(
     private val showBar: Boolean = false,
     private val size: Int = 100,
 ) : FrameLayout(context) {
-    private val face = SoftCircle(context, spread = 5, alpha = 36)
-    private val icon = Icon(context, iconKind, T.TEXT2)
-    private val value = Ui.text(context, "—", T.Type.MICRO, T.TEXT, Ui.MEDIUM)
-    private val bar = View(context).apply { setBackgroundColor(T.BOTANICAL) }
+    // Ce sont des afficheurs, pas des commandes : même famille de gris que les molettes, mais
+    // sans chanfrein ni état pressé — sinon ils s'annoncent comme cliquables.
+    private val face = SoftCircle(context, spread = 5, alpha = 30, face = T.DIAL_FACE, plain = true)
+    private val icon = Icon(context, iconKind, T.ORANGE)
+    private val value = Ui.text(context, "—", T.Type.MICRO, T.DIAL_TEXT, Ui.MEDIUM)
+    private val bar = View(context).apply { setBackgroundColor(T.ORANGE) }
 
     init {
-        val iconSize = (size * 0.34f).toInt()
+        // Contenu resserré : le disque doit respirer autour de l'icône et du chiffre.
+        val iconSize = (size * 0.30f).toInt()
         val barWidth = (size * 0.42f).toInt()
         val column = Ui.vertical(context, Gravity.CENTER_HORIZONTAL)
         column.addView(icon, Ui.lp(Ui.u(iconSize), Ui.u(iconSize)))
         // Une seule ligne : sans largeur bornée, « 22 °C » se repliait hors du disque.
-        value.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.uf(size * 0.24f))
+        value.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.uf(size * 0.21f))
         value.isSingleLine = true
         value.gravity = Gravity.CENTER
         column.addView(value, Ui.lp(Ui.u((size * 0.94f).toInt()), Ui.WRAP, t = 1))
         if (showBar) column.addView(bar, Ui.lp(Ui.u(barWidth), Ui.u(3), t = 2))
         face.addView(column, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.CENTER))
+        // Aucune interaction : ni clic, ni focus, donc aucun retour d'appui.
+        isClickable = false
+        isFocusable = false
+        face.isClickable = false
+        face.isFocusable = false
         addView(face, FrameLayout.LayoutParams(Ui.u(size), Ui.u(size)))
     }
 
     fun set(text: String, active: Boolean) {
         value.text = text
-        value.setTextColor(if (active) T.TEXT else T.TEXT3)
-        icon.color = if (active) T.BRAND else T.TEXT2
+        value.setTextColor(if (active) T.DIAL_TEXT else T.DIAL_LEGEND)
+        icon.alpha = if (active) 1f else 0.55f
         if (showBar) bar.visibility = if (active) View.VISIBLE else View.INVISIBLE
     }
 }

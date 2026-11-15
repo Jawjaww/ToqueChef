@@ -19,6 +19,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import app.toque.ui.design.T
 import app.toque.ui.design.Focusable
+import app.toque.ui.design.Pills
 
 /** Façade de compatibilité Ui : les écrans existants consomment les nouveaux tokens. */
 object Ui {
@@ -34,7 +35,6 @@ object Ui {
     val ACCENT = T.BRAND
     val ACCENT_DIM = T.WASH_BRAND
     val BRAND = T.BRAND
-    val BOTANICAL = T.BOTANICAL
     val WASH_BRAND = T.WASH_BRAND
     val COOL = T.COOL
     val OK = T.OK
@@ -160,15 +160,20 @@ object Ui {
         val row = horizontal(c, Gravity.CENTER)
         row.minimumHeight = u(height)
         row.setPadding(u(22), 0, u(22), 0)
-        val base = if (style == Style.GHOST) Color.TRANSPARENT else bg
-        Focusable.states(
-            row,
-            height / 2f,
-            normal = base,
-            pressed = if (style == Style.PRIMARY) T.BRAND_PRESSED else SURFACE3,
-            focusStroke = if (style == Style.PRIMARY) SURFACE else BRAND,
-        )
-        row.background = RippleDrawable(ColorStateList.valueOf(T.RIPPLE), row.background, round(SURFACE, height / 2f))
+        // Même pastille mécanique que le bouton Démarrer de la page : face galbée, chanfrein et
+        // ombre jetée à gauche. Les boutons de la barre machine et ceux de la page se répondent.
+        row.background = when (style) {
+            Style.GHOST -> run {
+                Focusable.states(row, height / 2f, normal = Color.TRANSPARENT, pressed = SURFACE3)
+                RippleDrawable(
+                    ColorStateList.valueOf(T.RIPPLE), row.background, round(SURFACE, height / 2f),
+                )
+            }
+            Style.PRIMARY -> Pills.primary()
+            Style.DANGER -> Pills.danger()
+            Style.COOL -> Pills.cool()
+            Style.SECONDARY -> Pills.secondary()
+        }
         if (icon != null) {
             row.addView(Icon(c, icon, fg), LinearLayout.LayoutParams(u(textSize * 1.3f), u(textSize * 1.3f)).apply {
                 if (label.isNotEmpty()) rightMargin = u(10)

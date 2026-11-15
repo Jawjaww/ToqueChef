@@ -11,18 +11,16 @@ object Palette {
     val TEXT = 0xFF172D2C.toInt()
     val TEXT2 = 0xFF566056.toInt()
     val TEXT3 = 0xFF5A6359.toInt()
-    val BRAND = 0xFF37562E.toInt()
-    val BRAND_PRESSED = 0xFF2C4525.toInt()
-    val BOTANICAL = 0xFF559514.toInt()
-    /** Piste de l'arc des cadrans et graduations intérieures. */
-    val ARC_TRACK = 0xFFDED8CE.toInt()
-    val TICK = 0xFFCFC7BC.toInt()
-    /** Dégradé du bouton principal, du vert jaune au vert forêt. */
-    val START_TOP = 0xFF5A9620.toInt()
-    val START_BOTTOM = 0xFF2D5E3E.toInt()
-    val START_TOP_PRESSED = 0xFF4C8019.toInt()
-    val START_BOTTOM_PRESSED = 0xFF244C32.toInt()
-    val WASH_BRAND = 0xFFE7EDDD.toInt()
+    val BRAND = 0xFFB4702A.toInt()
+    val BRAND_PRESSED = 0xFF96581A.toInt()
+    /** Dégradé du bouton principal, du clair en haut au profond en bas. */
+    val START_TOP = 0xFFE9B177.toInt()
+    val START_BOTTOM = 0xFFD08F42.toInt()
+    val START_TOP_PRESSED = 0xFFD08F42.toInt()
+    val START_BOTTOM_PRESSED = 0xFFBE7A30.toInt()
+    /** Encre posée sur l'orange : un brun chaud. Du blanc aurait exigé un orange sombre. */
+    val ON_ORANGE = 0xFF3E2408.toInt()
+    val WASH_BRAND = 0xFFFBEFDF.toInt()
     val OK = 0xFF2E6B3E.toInt()
     val WARN = 0xFF8A5A00.toInt()
     val DANGER = 0xFFA8322A.toInt()

@@ -30,7 +30,7 @@ import app.toque.core.machine.Snapshot
 import app.toque.core.machine.Verdict
 import app.toque.recipes.LidlSync
 import app.toque.recipes.SyncService
-import app.toque.ui.design.Decor
+import app.toque.ui.design.T
 import app.toque.ui.screens.HomeScreen
 import app.toque.ui.screens.SettingsScreen
 import java.text.SimpleDateFormat
@@ -65,11 +65,16 @@ class MainActivity : Activity() {
         val dm = resources.displayMetrics
         Ui.init(dm.widthPixels, dm.heightPixels)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Ui.BG))
+        // Fond gris très clair en dégradé vertical : plus neutre que l'ivoire, il s'accorde
+        // avec la face des molettes et laisse la lumière venir du haut.
+        val backdrop = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(T.BG_TOP, T.BG_BOTTOM),
+        )
+        window.setBackgroundDrawable(backdrop)
 
         root = FrameLayout(this)
-        // Décor : ivoire immédiat, photos composées hors thread principal puis appliquées.
-        Decor.install(root)
+        root.background = backdrop.constantState?.newDrawable()?.mutate()
         // API 26+ : le focus blanc natif est remplacé par nos anneaux explicites.
         if (Build.VERSION.SDK_INT >= 26) root.defaultFocusHighlightEnabled = false
         val column = Ui.vertical(this)

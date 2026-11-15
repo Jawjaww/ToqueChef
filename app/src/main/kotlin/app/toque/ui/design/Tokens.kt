@@ -14,11 +14,43 @@ object T {
     val TEXT = Palette.TEXT
     val TEXT2 = Palette.TEXT2
     val TEXT3 = Palette.TEXT3
+    /** Gris de la face des molettes : repris pour les commandes, qui doivent s'y accorder. */
+    val DIAL_FACE = 0xFFDFDFDC.toInt()
+    /** Fond gris très clair, en dégradé vertical : plus neutre que l'ivoire d'origine. */
+    val BG_TOP = 0xFFF2F2EF.toInt()
+    val BG_BOTTOM = 0xFFE9E9E5.toInt()
+
+    /**
+     * Orange d'accent de la page Cuisson manuelle : les molettes et leurs commandes. Remplace le
+     * vert de marque à cet endroit, pour une page plus chaleureuse et moins « logicielle ».
+     */
+    /**
+     * Bulle de verre : la face est translucide, plus lumineuse au centre qu'au bord, et le cerne
+     * est un orange très doux. C'est ce qui donne la sensation de paroi de verre plutôt que
+     * d'un aplat de couleur.
+     */
+    val GLASS_HI = 0x8CFFFFFF.toInt()
+    val GLASS_MID = 0x2EFFFFFF.toInt()
+    val GLASS_TINT = 0x4DE3C09A.toInt()
+    val GLASS_RIM = 0x99D9A06B.toInt()
+    /** Cerne d'une commande active : l'orange se resserre, le verre reste net. */
+    val GLASS_RIM_ACTIVE = 0xCCB4702A.toInt()
+
+    val ORANGE = 0xFFD9954A.toInt()
+    /** Orange clair du haut de la pastille Démarrer (dégradé de relief). */
+    val ON_ORANGE = Palette.ON_ORANGE
+    /** Encre orange posée sur le gris de la pastille Démarrer : 3,08:1, le plus doux qui reste lisible. */
+    val ORANGE_INK = 0xFFAC6E2A.toInt()
+    val ORANGE_HI = 0xFFEFBD85.toInt()
+    /** Orange sombre du contour de la pastille. */
+    val ORANGE_LO = 0xFFBE7A30.toInt()
+    /** Gris doux des valeurs de cadran : nettement moins contrasté que le texte courant. */
+    val DIAL_TEXT = 0xFF98A094.toInt()
+    /** Gris de la légende des cadrans : encore plus doux que la valeur. */
+    val DIAL_LEGEND = 0xFFA3AA9D.toInt()
+
     val BRAND = Palette.BRAND
     val BRAND_PRESSED = Palette.BRAND_PRESSED
-    val BOTANICAL = Palette.BOTANICAL
-    val ARC_TRACK = Palette.ARC_TRACK
-    val TICK = Palette.TICK
     val START_TOP = Palette.START_TOP
     val START_BOTTOM = Palette.START_BOTTOM
     val START_TOP_PRESSED = Palette.START_TOP_PRESSED
@@ -79,7 +111,9 @@ object T {
     }
 
     /** Un seul traitement du désactivé pour tout le système. */
-    const val DISABLED_ALPHA = 0.38f
+    /** Commandes inactives : assez effacées pour se distinguer, assez lisibles pour ne pas
+     *  donner l'impression d'avoir disparu. */
+    const val DISABLED_ALPHA = 0.55f
 
     enum class TypefaceRole { DISPLAY, LIGHT, REGULAR, MEDIUM, BOLD }
 

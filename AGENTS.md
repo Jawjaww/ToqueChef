@@ -186,3 +186,10 @@ check that every interface text has an English translation in `app/src/main/asse
 and `gradlew :app:assembleRelease`. Interface texts are written in French and wrapped in `tr(...)`.
 Motor safety rules live in `core/.../machine/Safety.kt` and are enforced by `MachineController`:
 keep them strict, and add a test in `ControllerTest` for any behaviour change.
+
+Colours live only in `app/src/main/kotlin/app/toque/ui/design/` — `DesignTest.noLiteralColorsOutsideDesignPackage`
+fails the build on any `0xRRGGBB`/`#RRGGBB` literal anywhere else. When a change seems to need a
+colour outside that package, do not add the literal: name it in the design package, and tell the
+person first — they want to be warned and to decide, because the palette has to follow the project's
+design. Same when an existing token no longer matches the design: propose the change, do not
+silently retune a shared colour.

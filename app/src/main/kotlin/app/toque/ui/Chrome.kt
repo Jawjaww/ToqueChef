@@ -59,7 +59,8 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         orientation = HORIZONTAL
         setGravity(Gravity.CENTER_VERTICAL)
         setPadding(Ui.u(12), 0, Ui.u(12), 0)
-        setBackgroundColor(T.BAR)
+        // Transparent : le dégradé de fond de l'activité passe dessous, sans bande ivoire.
+        setBackgroundColor(android.graphics.Color.TRANSPARENT)
 
         back.setPadding(Ui.u(10), Ui.u(10), Ui.u(10), Ui.u(10))
         Ui.focusable(back, 30f, normal = Ui.BG, pressed = Ui.SURFACE3)

@@ -49,7 +49,7 @@ class ManualScreen(a: MainActivity, preset: app.toque.core.recipes.StepMachine? 
     private lateinit var turbo: HoldRoundButton
     private lateinit var weightMini: MiniCircle
     private lateinit var tempMini: MiniCircle
-    private var dialSize = Dial.SIZE
+    private lateinit var dialGroup: LinearLayout
 
     private var live = false
     private var wasLive = false
@@ -61,92 +61,97 @@ class ManualScreen(a: MainActivity, preset: app.toque.core.recipes.StepMachine? 
     private val pushLive = Runnable { sendAdjust() }
 
     override fun build(): View {
-        // La hauteur est le facteur limitant : 530 unités, dont 112 pour la rangée de commandes
-        // et 56 pour Démarrer. D'où 320 pour les cadrans, le maximum vérifié.
-        val button = 96
-        val gap = 6
-        // Le plus grand bouton qui laisse intactes les mini-cadrans et la rangée de commandes.
-        dialSize = 340
-        val groupWidth = 3 * dialSize + 2 * gap
-        val controlsTop = dialSize + 4
-
         val dash = FrameLayout(c)
-        dash.setPadding(Ui.u(16), Ui.u(8), Ui.u(16), Ui.u(8))
+        dash.setPadding(Ui.u(SIDE_PAD), Ui.u(V_PAD), Ui.u(SIDE_PAD), Ui.u(V_PAD))
 
-        // --- Coins hauts : poids à gauche, température à droite.
-        weightMini = MiniCircle(c, Icon.Kind.SCALE, showBar = true, size = 112)
-        dash.addView(weightMini, FrameLayout.LayoutParams(Ui.u(112), Ui.u(112), Gravity.TOP or Gravity.START))
-        tempMini = MiniCircle(c, Icon.Kind.THERMO, size = 112)
-        dash.addView(
-            tempMini,
-            FrameLayout.LayoutParams(Ui.u(112), Ui.u(112), Gravity.TOP or Gravity.END).apply {
-                rightMargin = Ui.u(16)
-            },
-        )
+        // --- Coins hauts : poids à gauche, température à droite. Pastilles calées sur la marge
+        // du contenu, et assez petites pour rester en dehors des couronnes de crans.
+        weightMini = MiniCircle(c, Icon.Kind.SCALE, showBar = true, size = BADGE)
+        tempMini = MiniCircle(c, Icon.Kind.THERMO, size = BADGE)
 
-        // --- Les trois cadrans, centrés.
-        timeDial = Dial(c, Icon.Kind.CLOCK, size = dialSize)
-        speedDial = Dial(c, Icon.Kind.SPEED, Icon.Kind.SPEED, size = dialSize)
-        tempDial = Dial(c, Icon.Kind.THERMO, size = dialSize)
-        val all = listOf(timeDial, speedDial, tempDial)
-        val group = FrameLayout(c)
-        for ((index, dial) in all.withIndex()) {
-            dial.onSelect = { selected = index; refresh() }
-            dial.onMinus = { change(index, -1) }
-            dial.onPlus = { change(index, 1) }
-            group.addView(
-                dial,
-                FrameLayout.LayoutParams(Ui.u(dialSize), Ui.WRAP).apply {
-                    leftMargin = Ui.u(index * (dialSize + gap))
-                },
-            )
-        }
-        dash.addView(
-            group,
-            FrameLayout.LayoutParams(Ui.u(groupWidth), Ui.WRAP, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
-                topMargin = Ui.u(24)
-            },
-        )
+        // --- Les trois cadrans, à taille et à position FIXES. La hauteur retenue est celle du cas
+        // le plus contraint (barre machine affichée) : rien ne bouge plus quand un programme
+        // démarre, sauf le bouton Démarrer qui s'efface.
+        timeDial = Dial(c, Icon.Kind.CLOCK, size = DIAL)
+        speedDial = Dial(c, Icon.Kind.SPEED, Icon.Kind.SPEED, size = DIAL)
+        tempDial = Dial(c, Icon.Kind.THERMO, size = DIAL)
 
-        directionToggle = ToggleRoundButton(c, flat = true) { setReverse(!reverse) }
+        directionToggle = ToggleRoundButton(c, size = CONTROL) { setReverse(!reverse) }
         directionToggle.configure(tr("Inverse"), Icon.Kind.REVERSE, tr("Sens normal"), Icon.Kind.SYNC)
-        accessoryToggle = ToggleRoundButton(c, flat = true) {
+        accessoryToggle = ToggleRoundButton(c, size = CONTROL) {
             setAccessory(if (accessory == Accessory.BLADE) Accessory.WHISK else Accessory.BLADE)
         }
         accessoryToggle.configure(tr("Fouet"), Icon.Kind.WHISK, tr("Lame"), Icon.Kind.BLADE)
         turbo = HoldRoundButton(c, tr("Turbo"), onDown = {
             a.machine.turboDown(accessory) { verdict -> if (!verdict.ok) a.refusal(verdict) }
-        }, onUp = { a.machine.turboUp() }, flat = true)
-        val weigh = RoundButton(c, Icon.Kind.SCALE, tr("Peser"), flat = true) { a.push(ScaleScreen(a)) }
+        }, onUp = { a.machine.turboUp() }, size = CONTROL)
+        val weigh = RoundButton(c, Icon.Kind.SCALE, tr("Peser"), size = CONTROL) { a.push(ScaleScreen(a)) }
 
-        // --- Peser et Turbo vont jusqu'aux bords de l'écran ; les deux bascules restent dans
-        // les creux entre les cadrans. Elles vivent toutes sous la ligne des − / +.
-        // Rangée régulière en bas : quatre commandes à égale distance, comme la référence.
-        val controlsRow = Ui.horizontal(c)
-        for (control in listOf(weigh, directionToggle, accessoryToggle, turbo)) {
-            val cell = FrameLayout(c)
-            cell.addView(control, FrameLayout.LayoutParams(Ui.u(button), Ui.WRAP, Gravity.CENTER_HORIZONTAL))
-            controlsRow.addView(cell, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        // --- Trois cadrans resserrés, centrés : ils n'ont plus besoin d'échancrures larges,
+        // puisque les commandes sont positionnées indépendamment, dans la bande basse.
+        val contentW = Ui.widthUnits - 2 * SIDE_PAD
+        val rowWidth = 3 * DIAL + 2 * GROUP_GAP
+        val rowLeft = (contentW - rowWidth) / 2f
+        val c1 = rowLeft + DIAL / 2f
+        val c2 = c1 + DIAL + GROUP_GAP
+        val c3 = c2 + DIAL + GROUP_GAP
+
+        val all = listOf(timeDial, speedDial, tempDial)
+        dialGroup = Ui.horizontal(c, Gravity.CENTER_HORIZONTAL)
+        for ((index, dial) in all.withIndex()) {
+            dial.onSelect = { selected = index; refresh() }
+            dial.onMinus = { change(index, -1) }
+            dial.onPlus = { change(index, 1) }
+            dialGroup.addView(
+                dial,
+                LinearLayout.LayoutParams(Ui.u(DIAL), Ui.MATCH).apply {
+                    if (index > 0) leftMargin = Ui.u(GROUP_GAP)
+                },
+            )
         }
         dash.addView(
-            controlsRow,
-            FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP, Gravity.BOTTOM).apply {
-                bottomMargin = Ui.u(4)
-            },
+            dialGroup,
+            FrameLayout.LayoutParams(Ui.MATCH, Ui.u(DIAL), Gravity.TOP).apply { topMargin = Ui.u(DIAL_TOP) },
         )
 
-        // --- Démarrer, dans l'angle bas-droit.
+        // --- Les quatre commandes, toutes sur la MÊME ligne basse : deux à l'extérieur des cadrans
+        // extérieurs, deux dans les échancrures. Elles débordent donc légèrement sous les molettes,
+        // ce qui donne la symétrie haute/basse que la bande unique ne permettait pas.
+        // La largeur doit couvrir le disque ET sa pénombre (spread = 13), sinon l'ombre est rognée.
+        val buttonWidth = CONTROL + 2 * 13
+        val bandTop = DIAL_TOP + DIAL / 2 + BAND_DY
+        val placed = listOf(
+            weigh to 0f,
+            directionToggle to ((c1 + c2) / 2f - buttonWidth / 2f),
+            turbo to ((c2 + c3) / 2f - buttonWidth / 2f),
+            accessoryToggle to (contentW - buttonWidth),
+        )
+        for ((control, x) in placed) {
+            dash.addView(
+                control,
+                FrameLayout.LayoutParams(Ui.u(buttonWidth), Ui.WRAP, Gravity.TOP or Gravity.START).apply {
+                    leftMargin = Ui.u(x)
+                    topMargin = Ui.u(bandTop)
+                },
+            )
+        }
+
+        // --- Démarrer : seul élément mobile, dans l'angle bas-droit.
         startButton = PlayButton(c) { start() }
-        val play = FrameLayout(c)
-        play.addView(startButton, FrameLayout.LayoutParams(Ui.u(96), Ui.u(96), Gravity.CENTER))
         dash.addView(
-            play,
-            FrameLayout.LayoutParams(Ui.MATCH, Ui.u(96), Gravity.CENTER_HORIZONTAL).apply {
-                topMargin = Ui.u(24 + dialSize)
+            startButton,
+            FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.BOTTOM or Gravity.END).apply {
+                rightMargin = Ui.u(10)
+                bottomMargin = Ui.u(8)
             },
         )
 
-        // Message d'aide dans la bande haute, entre les deux mini-cadrans.
+        // Pastilles d'angle.
+        dash.addView(weightMini, FrameLayout.LayoutParams(Ui.u(BADGE), Ui.u(BADGE), Gravity.TOP or Gravity.START))
+        dash.addView(tempMini, FrameLayout.LayoutParams(Ui.u(BADGE), Ui.u(BADGE), Gravity.TOP or Gravity.END))
+
+        // Message d'aide : superposé dans la bande libre du haut, entre les deux pastilles. Il ne
+        // participe à aucune mesure, donc il ne peut rien déplacer quand il apparaît.
         hint = Ui.text(c, "", T.Type.SMALL, T.WARN).apply {
             gravity = Gravity.CENTER
             setLineSpacing(0f, 1.05f)
@@ -154,10 +159,10 @@ class ManualScreen(a: MainActivity, preset: app.toque.core.recipes.StepMachine? 
         }
         dash.addView(
             hint,
-            FrameLayout.LayoutParams(Ui.MATCH, Ui.u(90), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
-                leftMargin = Ui.u(150)
-                rightMargin = Ui.u(150)
-                topMargin = Ui.u(24)
+            FrameLayout.LayoutParams(Ui.MATCH, Ui.u(44), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
+                leftMargin = Ui.u(BADGE + 20)
+                rightMargin = Ui.u(BADGE + 20)
+                topMargin = Ui.u(2)
             },
         )
 
@@ -178,6 +183,36 @@ class ManualScreen(a: MainActivity, preset: app.toque.core.recipes.StepMachine? 
         const val DIAL_TIME = 0
         const val DIAL_SPEED = 1
         const val DIAL_TEMP = 2
+
+        /** Marges et gouttières de la grille, en unités. */
+        const val SIDE_PAD = 10f
+        const val V_PAD = 8f
+        /** Diamètre des pastilles d'angle (≤ ~20 % du diamètre des molettes). */
+        const val BADGE = 140
+        /**
+         * Diamètre des molettes, fixe. Contenu le plus court = 600 − 70 (barre haute) − 88 (barre
+         * machine) = 442 unités ; moins les marges, la place disponible en hauteur est 426.
+         */
+        const val DIAL = 360
+        /** Position verticale des molettes, fixe elle aussi : rien ne bouge au démarrage. */
+        const val DIAL_TOP = 60f
+        /** Écart entre deux cadrans : les commandes ne dépendent plus de cette valeur. */
+        const val GROUP_GAP = 32f
+        /** Hauteur de la ligne de commandes, mesurée depuis le centre des molettes. */
+        const val BAND_DY = 56f
+        /** Diamètre des disques de commande. */
+        const val CONTROL = 100
+    }
+
+    /**
+     * Compteur du cadran, toujours en `mm:ss`. [Ui.clock] ajoute un troisième groupe au-delà
+     * d'une heure (« 1:23:00 »), ce qui rendait le nombre trop large : il entrait dans l'orbite du
+     * repère et se faisait traverser par lui. Le maximum utile est 99 min, donc deux groupes
+     * suffisent toujours.
+     */
+    private fun dialClock(totalSeconds: Int): String {
+        val s = totalSeconds.coerceIn(0, 99 * 60 + 59)
+        return String.format(java.util.Locale.US, "%02d:%02d", s / 60, s % 60)
     }
 
     private fun nextSeconds(s: Int, dir: Int): Int {
@@ -300,10 +335,13 @@ class ManualScreen(a: MainActivity, preset: app.toque.core.recipes.StepMachine? 
 
     private fun tempValue(): String = if (tempLevel > 0) Mcc.celsiusForLevel(tempLevel).toString() else "0"
 
-    private fun tempLegend(): String {
-        val measured = if (hasSample) tr("Mesurée : %d °C", actualTemp) else tr("Mesure indisponible")
-        return tempQuality() + " · " + measured
-    }
+    /**
+     * Légende de la molette de température : la qualité seule (« Sans chauffe », « Cuisson »…).
+     * La température mesurée y était accolée, mais le texte devenait trop long et se faisait
+     * tronquer (« No heat · Me… »). Elle reste visible dans la pastille du coin haut-droit et
+     * dans la barre machine : la molette n'a pas besoin de la répéter.
+     */
+    private fun tempLegend(): String = tempQuality()
 
     private fun tempProgress(): Float =
         if (tempLevel > 0) (Mcc.celsiusForLevel(tempLevel) / 130f).coerceIn(0f, 1f) else 0f
@@ -320,7 +358,7 @@ class ManualScreen(a: MainActivity, preset: app.toque.core.recipes.StepMachine? 
 
     private fun refresh() {
         val timeLegend = if (live) tr("restant") else if (speed > 6) "max 15 min" else "max 99 min"
-        timeDial.set(Ui.clock(seconds * 1000L), "", timeLegend, (seconds / 5940f).coerceIn(0f, 1f))
+        timeDial.set(dialClock(seconds), "", timeLegend, (seconds / 5940f).coerceIn(0f, 1f))
 
         tempDial.set(tempValue(), "°C", tempLegend(), tempProgress(), measuredMarker())
         speedDial.set(speed.toString(), "", speedLegend(), speed / 10f,
@@ -364,7 +402,7 @@ class ManualScreen(a: MainActivity, preset: app.toque.core.recipes.StepMachine? 
             val remaining = ((s.remainingMs + 999) / 1000).toInt().coerceAtLeast(1)
             if (remaining != seconds) {
                 seconds = remaining
-                timeDial.set(Ui.clock(seconds * 1000L), "", tr("restant"), (seconds / 5940f).coerceIn(0f, 1f))
+                timeDial.set(dialClock(seconds), "", tr("restant"), (seconds / 5940f).coerceIn(0f, 1f))
             }
         }
         if (wasLive && !live && !manualJob) {
@@ -377,8 +415,7 @@ class ManualScreen(a: MainActivity, preset: app.toque.core.recipes.StepMachine? 
         // La barre machine a son propre bouton de reprise : Démarrer laisse la place entière
         // à la zone basse dès qu'un programme est actif.
         startButton.visibility = if (s.jobActive || s.turboActive || s.hasFault) View.GONE else View.VISIBLE
-        startButton.contentDescription =
-            if (s.state == JobState.PAUSED && manualJob) tr("Reprendre") else tr("Démarrer")
+        startButton.setLabel(if (s.state == JobState.PAUSED && manualJob) tr("Reprendre") else tr("Démarrer"))
         turbo.setButtonEnabled(!busy || s.turboActive)
         if (live) setHint(tr("Réglages appliqués en direct"))
         else if (!busy) refreshHintOnly()
