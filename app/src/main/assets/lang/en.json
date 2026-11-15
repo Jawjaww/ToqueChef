@@ -420,11 +420,7 @@
   "Repos : la machine s'arrête, laissez le couvercle fermé 10 minutes.": "Rest: the machine stops, leave the lid closed for 10 minutes.",
   "Égrenez délicatement à la spatule. Ne mixez pas, ne remuez pas.": "Fluff gently with a spatula. Do not blend, do not stir.",
   "Variété de riz": "Rice variety",
-  "Riz pesé": "Weighed rice",
-  "Cuisson 100 °C, vitesse 1, puis repos 10 min couvercle fermé. Ne mixez pas.": "Cook at 100 °C, speed 1, then rest 10 min with the lid closed. Do not blend.",
   "Lancer le guide": "Start the guide",
-  "Eau : %d g": "Water: %d g",
-  "soit %.2f fois le poids du riz · cuisson %d min · repos 10 min": "%.2f times the rice weight · %d min cooking · 10 min rest",
   "Cuisson vapeur": "Steam cooking",
   "Sauter": "Sauté",
   "Riz": "Rice",
@@ -433,5 +429,11 @@
   "Basmati": "Basmati",
   "Long grain": "Long grain",
   "Riz à sushi": "Sushi rice",
-  "Configurer": "Configure"
+  "Choisir un programme": "Choose a programme",
+  "Tournez la molette pour changer, appuyez pour ouvrir.": "Turn the knob to change, press to open.",
+  "Quantité": "Quantity",
+  "Eau : %d g · cuisson %d min · repos 10 min. Couvercle fermé, ne mixez pas.": "Water: %d g · %d min cooking · 10 min rest. Lid closed, do not blend.",
+  "Pas de chauffe en pétrissage. Vitesse 4 maximum.": "No heat when kneading. Speed 4 maximum.",
+  "Au moins 500 g d'eau dans le bol. La lame reste immobile.": "At least 500 g of water in the bowl. The blade stays still.",
+  "Rissoler se fait en sens inverse, vitesse 1 maximum.": "Searing is done in reverse, speed 1 maximum."
 }

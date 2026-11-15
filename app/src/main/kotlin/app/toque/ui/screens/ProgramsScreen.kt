@@ -13,10 +13,13 @@ import app.toque.ui.Ui
 import app.toque.ui.design.DesignAssets
 
 /**
- * Barre des programmes automatiques : quatre cartes photo qui défilent horizontalement.
+ * Choix du programme : une barre horizontale de cartes, comme l'accueil.
  *
- * On ne démarre **pas** ici. Une carte choisit un programme, l'écran de détail s'ouvre ensuite :
- * c'est lui qui porte les réglages, la durée et le départ, et pour le riz le pipeline guidé.
+ * Le défilement horizontal est le geste de la maison ; on ne le remplace pas par une liste. Chaque
+ * carte montre le **bol** du programme — le haut de la photo, fait de blanc et d'accessoire, est
+ * retiré pour que la vignette parle de la cuisson et non du matériel.
+ *
+ * Toucher une carte ouvre sa configuration : il n'y a pas de départ ici, et pas de bouton.
  */
 class ProgramsScreen(a: MainActivity) : Screen(a) {
     override val title = tr("Programmes")
@@ -27,7 +30,7 @@ class ProgramsScreen(a: MainActivity) : Screen(a) {
 
     override fun build(): View {
         val root = Ui.vertical(c)
-        root.setPadding(Ui.u(24), Ui.u(10), Ui.u(20), Ui.u(20))
+        root.setPadding(Ui.u(24), Ui.u(12), Ui.u(20), Ui.u(20))
 
         val strip = Ui.horizontal(c)
         val cardWidth = Ui.u(352)
@@ -55,29 +58,20 @@ class ProgramsScreen(a: MainActivity) : Screen(a) {
     private fun card(prog: Programme, index: Int): LinearLayout {
         val card = Ui.vertical(c)
         card.setPadding(Ui.u(10), Ui.u(10), Ui.u(10), Ui.u(16))
-        // Les coins de la carte sont arrondis : sans ça, la photo carrée débordait en angle droit.
         card.clipToOutline = true
 
-        // Photo carrée : les images fournies le sont, elle se montrent donc entières, sans recadrage.
+        // Le bol seul : recadré une fois par image et mis en cache.
         val photo = ImageView(c)
         photo.scaleType = ImageView.ScaleType.FIT_CENTER
-        photo.setImageBitmap(DesignAssets.bitmap(c, prog.photo))
-        card.addView(photo, LinearLayout.LayoutParams(Ui.MATCH, Ui.u(310)))
+        photo.setImageBitmap(DesignAssets.bowl(c, prog.photo))
+        card.addView(photo, LinearLayout.LayoutParams(Ui.MATCH, Ui.u(300)))
 
         val titleRow = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
         titleRow.addView(Icon(c, prog.icon, Ui.ACCENT), Ui.lp(Ui.u(24), Ui.u(24), r = 10))
         titleRow.addView(Ui.text(c, prog.title, 22f, Ui.TEXT, Ui.MEDIUM))
         card.addView(titleRow, Ui.lp(t = 16))
         card.addView(Ui.ellipsize(Ui.text(c, prog.description, 15f, Ui.TEXT2), 2), Ui.lp(t = 6))
-        // Le texte suit la photo, le vide reste en bas : une description collée au bas de la carte
-        // flottait loin de son titre.
         card.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 0, 1f))
-
-        // Pied de carte : il dit ce qui se passe au toucher et remplit le bas, qui restait vide.
-        val footer = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
-        footer.addView(Ui.text(c, tr("Configurer"), 16f, Ui.ACCENT, Ui.MEDIUM))
-        footer.addView(Icon(c, Icon.Kind.CHEVRON, Ui.ACCENT), Ui.lp(Ui.u(18), Ui.u(18), l = 8))
-        card.addView(footer)
 
         card.isClickable = true
         card.setOnClickListener { a.push(ProgrammeScreen(a, prog)) }
@@ -86,8 +80,7 @@ class ProgramsScreen(a: MainActivity) : Screen(a) {
     }
 
     private fun refresh() {
-        // La carte choisie se marque d'un liseré, pas d'un aplat : un fond de couleur passait
-        // sous la photo et rendait le titre illisible.
+        // La carte choisie se marque d'un liseré, pas d'un aplat.
         for ((i, card) in cards.withIndex()) {
             val on = i == selected
             card.background = Ui.round(
@@ -99,12 +92,9 @@ class ProgramsScreen(a: MainActivity) : Screen(a) {
         }
     }
 
-    override fun onShow() = refresh()
-
     override fun onKnob(delta: Int): Boolean {
         selected = (selected + delta).coerceIn(0, Programme.values().size - 1)
         refresh()
-        // La carte choisie vient à l'écran : sans ça, la molette sélectionnait une carte invisible.
         cards.getOrNull(selected)?.let { target ->
             scroller.smoothScrollTo(target.left - Ui.u(24), 0)
         }

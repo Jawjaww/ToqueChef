@@ -20,21 +20,10 @@ object T {
     val BG_TOP = 0xFFF2F2EF.toInt()
     val BG_BOTTOM = 0xFFE9E9E5.toInt()
 
-    /**
-     * Orange d'accent de la page Cuisson manuelle : les molettes et leurs commandes. Remplace le
-     * vert de marque à cet endroit, pour une page plus chaleureuse et moins « logicielle ».
-     */
-    /**
-     * Bulle de verre : la face est translucide, plus lumineuse au centre qu'au bord, et le cerne
-     * est un orange très doux. C'est ce qui donne la sensation de paroi de verre plutôt que
-     * d'un aplat de couleur.
-     */
-    val GLASS_HI = 0x8CFFFFFF.toInt()
-    val GLASS_MID = 0x2EFFFFFF.toInt()
-    val GLASS_TINT = 0x4DE3C09A.toInt()
-    val GLASS_RIM = 0x99D9A06B.toInt()
-    /** Cerne d'une commande active : l'orange se resserre, le verre reste net. */
-    val GLASS_RIM_ACTIVE = 0xCCB4702A.toInt()
+    /** Voile posé sous un texte en surimpression d'image : sombre en bas, transparent en haut. */
+    val SCRIM_START = 0xB3000000.toInt()
+    val SCRIM_MID = 0x66000000
+    val SCRIM_END = 0x00000000
 
     val ORANGE = 0xFFD29A60.toInt()
     /** Orange clair du haut de la pastille Démarrer (dégradé de relief). */
