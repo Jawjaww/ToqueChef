@@ -106,6 +106,7 @@ class DesignTest {
             assertTrue("Crédit manquant pour " + image.name, documentation.contains("menus/" + image.name))
             assertTrue("Image trop lourde : " + image.name, image.length() <= 60_000L)
         }
-        assertTrue("Jeu de menus incomplet : " + menuImages.joinToString { it.name }, menuImages.isEmpty() || menuImages.size == 6)
+        // Quatre photos : les deux cartes utilitaires portent une icône, faute de photo pertinente.
+        assertTrue("Jeu de menus incomplet : " + menuImages.joinToString { it.name }, menuImages.isEmpty() || menuImages.size == 4)
     }
 }

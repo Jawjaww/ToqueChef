@@ -29,20 +29,23 @@ elliptique cuit dans le fichier, conversion WebP méthode 6. Les photographies �
 
 ## Images des menus de l'accueil
 
-Six photographies **détourées** (fond transparent) illustrent les cartes du carrousel d'accueil.
-Elles sont conservées en WebP avec canal alpha, redimensionnées dans un carré de 512 px.
+Quatre photographies **détourées** (fond transparent) illustrent les cartes du carrelage d'accueil.
+Elles sont conservées en WebP avec canal alpha, dans un carré de 512 px.
 
-| Fichier | Sujet de la carte | Source | Licence |
+| Fichier | Carte | Source | Licence |
 |---|---|---|---|
 | `menus/recipes.webp` | Recettes | [5aday salad.png](https://commons.wikimedia.org/wiki/File:5aday_salad.png) — National Cancer Institute | Domaine public |
 | `menus/manual.webp` | Cuisson manuelle | [Bataattivuoka.png](https://commons.wikimedia.org/wiki/File:Bataattivuoka.png) | CC BY-SA 4.0 |
 | `menus/programs.webp` | Programmes | [Apricot pie.png](https://commons.wikimedia.org/wiki/File:Apricot_pie.png) | CC BY 4.0 |
-| `menus/scale.webp` | Balance | [Bell pepper.png](https://commons.wikimedia.org/wiki/File:Bell_pepper.png) | CC BY-SA 4.0 |
-| `menus/favorites.webp` | Favoris | [Avocado.png](https://commons.wikimedia.org/wiki/File:Avocado.png) | CC BY-SA 4.0 |
-| `menus/settings.webp` | Réglages | [Basil.png](https://commons.wikimedia.org/wiki/File:Basil.png) | CC BY-SA 3.0 |
+| `menus/scale.webp` | Balance | « alessi kitchen scales », Openverse/Flickr | CC BY |
 
-Aucune image ne provient de Lidl. La transformation appliquée est un simple recadrage sur le sujet,
-une réduction et un ré-encodage WebP : les détourages sont ceux des fichiers d'origine.
+Aucune image ne provient de Lidl. La photo de la balance a été détourée ici (le fond blanc a été
+retiré par propagation depuis les bords) ; les trois autres sont des PNG déjà détourés, seulement
+recadrés et ré-encodés.
 
-Budget : `DesignTest.decorativeAssetBudgetAndCredits` impose 60 Ko par image et 260 Ko pour le jeu
-complet de six.
+**Favoris et Réglages n'ont pas de photo**, volontairement : aucune photographie libre détourée ne
+peut signifier « Favoris » ni « Réglages » — les recherches ne renvoyaient que des sujets hors
+propos (plaque de signalisation, appareil photo). Ces deux cartes portent une grande icône, cadrée
+dans la même zone que les photos.
+
+Budget : `DesignTest.decorativeAssetBudgetAndCredits` impose 60 Ko par image et 260 Ko au total.
