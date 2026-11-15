@@ -36,14 +36,14 @@ object T {
     /** Cerne d'une commande active : l'orange se resserre, le verre reste net. */
     val GLASS_RIM_ACTIVE = 0xCCB4702A.toInt()
 
-    val ORANGE = 0xFFE4A873.toInt()
+    val ORANGE = 0xFFE4BE88.toInt()
     /** Orange clair du haut de la pastille Démarrer (dégradé de relief). */
     val ON_ORANGE = Palette.ON_ORANGE
     /** Encre orange posée sur le gris de la pastille Démarrer : 3,08:1, le plus doux qui reste lisible. */
-    val ORANGE_INK = 0xFFD99557.toInt()
-    val ORANGE_HI = 0xFFF4CB9E.toInt()
+    val ORANGE_INK = 0xFFC99A5C.toInt()
+    val ORANGE_HI = 0xFFF0D3A6.toInt()
     /** Orange sombre du contour de la pastille. */
-    val ORANGE_LO = 0xFFCC9463.toInt()
+    val ORANGE_LO = 0xFFD0A469.toInt()
     /** Gris doux des valeurs de cadran : nettement moins contrasté que le texte courant. */
     val DIAL_TEXT = 0xFF98A094.toInt()
     /** Gris de la légende des cadrans : encore plus doux que la valeur. */
