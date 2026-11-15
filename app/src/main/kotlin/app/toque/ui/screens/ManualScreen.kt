@@ -436,10 +436,9 @@ class ManualScreen(a: MainActivity, preset: app.toque.core.recipes.StepMachine? 
     }
 
     override fun onKnob(delta: Int): Boolean {
-        // Rotation seule, sans appui : la couronne se soulève aussi, puis retombe peu après.
-        liftSelected(true)
-        view.removeCallbacks(dropLift)
-        view.postDelayed(dropLift, 700)
+        // La rotation seule ne soulève pas la couronne : c'est le rôle de l'appui. En revanche
+        // elle garantit la couleur du cadran actif, même si l'appui n'a pas été vu.
+        updateSelection()
         change(selected, delta)
         return true
     }
@@ -448,20 +447,25 @@ class ManualScreen(a: MainActivity, preset: app.toque.core.recipes.StepMachine? 
      * Le clic de la molette mécanique passe d'un cadran à l'autre. Le robot a son propre bouton
      * pour démarrer : ici, le clic ne sert qu'à choisir sur quel cadran la rotation agit.
      */
+    // Deux pipelines distincts, dans cet ordre et sans rien d'autre entre eux.
+    //
+    // APPUI  : l'icône passe à l'orange et le clic sonne. C'est la première chose faite, avant
+    //          tout recalcul : rien ne doit retarder la couleur sous le doigt.
+    // RELÂCHE : la couronne redescend.
     override fun onKnobPress(): Boolean {
         selected = (selected + 1) % 3
         held = true
-        Click.play()
-        // La sélection se met à jour AVANT le rafraîchissement complet : l'icône passe à l'orange
-        // et la couronne se soulève tout de suite, sans attendre le recalcul des valeurs.
         updateSelection()
+        Click.play()
+        // En dernier, et seulement après la couleur et le son : la couronne se lève tant que
+        // l'appui dure, et redescend au relâchement.
         liftSelected(true)
-        refresh()
         return true
     }
 
     override fun onKnobRelease(): Boolean {
         held = false
+        // Le relâchement ne touche ni à la couleur ni au son : seulement la couronne.
         liftSelected(false)
         return true
     }
