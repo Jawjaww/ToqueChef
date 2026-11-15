@@ -439,6 +439,7 @@ class Dial(
             },
         )
         face.onRotateStep = { direction -> if (direction > 0) onPlus() else onMinus() }
+        face.onSelectPressed = { onSelect() }
         face.isFocusable = true
         face.isClickable = true
         face.setOnClickListener { onSelect() }
@@ -479,6 +480,7 @@ class Dial(
         private var marker: Float? = null
         private var staticLayer: Bitmap? = null
         var ticksLifted = false
+        var onSelectPressed: (() -> Unit)? = null
         private var lastAngle = Float.NaN
         private var accumulated = 0f
         private var pointerPos = 0f
@@ -526,6 +528,13 @@ class Dial(
                     lastAngle = angleOf(event)
                     accumulated = 0f
                     isPressed = true
+                    // Appui : le cadran devient actif TOUT DE SUITE (icône orange) et la note sonne.
+                    // Attendre ACTION_UP faisait passer la couleur au relâchement, ce qui donnait
+                    // l'impression que le doigt n'était pas reconnu.
+                    onSelectPressed?.invoke()
+                    Click.play(context)
+                    ticksLifted = true
+                    invalidate()
                     return true
                 }
                 MotionEvent.ACTION_MOVE -> {
@@ -554,12 +563,18 @@ class Dial(
                 MotionEvent.ACTION_UP -> {
                     isPressed = false
                     lastAngle = Float.NaN
+                    // Relâchement : la couronne reprend sa taille. C'est le seul effet ici — ni
+                    // couleur ni son, la sélection et la note ont eu lieu à l'appui.
+                    ticksLifted = false
+                    invalidate()
                     performClick()
                     return true
                 }
                 MotionEvent.ACTION_CANCEL -> {
                     isPressed = false
                     lastAngle = Float.NaN
+                    ticksLifted = false
+                    invalidate()
                     return true
                 }
             }

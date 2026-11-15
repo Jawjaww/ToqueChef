@@ -456,7 +456,7 @@ class ManualScreen(a: MainActivity, preset: app.toque.core.recipes.StepMachine? 
         selected = (selected + 1) % 3
         held = true
         updateSelection()
-        Click.play()
+        Click.play(c)
         // En dernier, et seulement après la couleur et le son : la couronne se lève tant que
         // l'appui dure, et redescend au relâchement.
         liftSelected(true)
