@@ -790,14 +790,16 @@ class Dial(
  */
 class PlayButton(context: Context, private val action: () -> Unit) : LinearLayout(context) {
     private val icon = Icon(context, Icon.Kind.PLAY, T.ORANGE_INK)
-    private val label = Ui.text(context, tr("Démarrer"), T.Type.H3, T.ORANGE_INK, Ui.MEDIUM)
+    // Plus grand plutôt que plus sombre : assombrir l'encre pour gagner du contraste la faisait
+    // virer au marron, ce qui salissait le bouton.
+    private val label = Ui.text(context, tr("Démarrer"), 36f, T.ORANGE_INK, Ui.MEDIUM)
 
     init {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER
         minimumHeight = Ui.u(START_HEIGHT)
         setPadding(Ui.u(26), Ui.u(2), Ui.u(30), Ui.u(2))
-        addView(icon, Ui.lp(Ui.u(28), Ui.u(28), r = 14))
+        addView(icon, Ui.lp(Ui.u(34), Ui.u(34), r = 14))
         addView(label, Ui.lp(Ui.WRAP, Ui.WRAP, l = 12))
         // Même pastille mécanique que les boutons de la barre machine : une seule famille.
         background = Pills.primary()
