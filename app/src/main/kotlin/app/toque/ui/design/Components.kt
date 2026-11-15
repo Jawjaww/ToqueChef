@@ -440,6 +440,7 @@ class Dial(
         )
         face.onRotateStep = { direction -> if (direction > 0) onPlus() else onMinus() }
         face.onSelectPressed = { onSelect() }
+        face.onLifted = { up -> liftIcon(up) }
         face.isFocusable = true
         face.isClickable = true
         face.setOnClickListener { onSelect() }
@@ -467,7 +468,22 @@ class Dial(
     fun lift(up: Boolean) {
         if (face.ticksLifted == up) return
         face.ticksLifted = up
+        liftIcon(up)
         face.invalidate()
+    }
+
+    /**
+     * Le pictogramme grossit pendant la manipulation. Sans ça, seul le contour des crans bougeait
+     * et l'appui restait peu lisible : l'élément que l'œil suit vraiment, c'est l'icône.
+     */
+    private fun liftIcon(up: Boolean) {
+        val target = if (up) ICON_LIFT else 1f
+        icon.animate().cancel()
+        icon.animate()
+            .scaleX(target)
+            .scaleY(target)
+            .setDuration(if (up) 90L else 150L)
+            .start()
     }
 
     fun focusControl(): View = face
@@ -481,6 +497,7 @@ class Dial(
         private var staticLayer: Bitmap? = null
         var ticksLifted = false
         var onSelectPressed: (() -> Unit)? = null
+        var onLifted: ((Boolean) -> Unit)? = null
         private var lastAngle = Float.NaN
         private var accumulated = 0f
         private var pointerPos = 0f
@@ -534,6 +551,7 @@ class Dial(
                     onSelectPressed?.invoke()
                     Click.play(context)
                     ticksLifted = true
+                    onLifted?.invoke(true)
                     invalidate()
                     return true
                 }
@@ -566,6 +584,7 @@ class Dial(
                     // Relâchement : la couronne reprend sa taille. C'est le seul effet ici — ni
                     // couleur ni son, la sélection et la note ont eu lieu à l'appui.
                     ticksLifted = false
+                    onLifted?.invoke(false)
                     invalidate()
                     performClick()
                     return true
@@ -574,6 +593,7 @@ class Dial(
                     isPressed = false
                     lastAngle = Float.NaN
                     ticksLifted = false
+                    onLifted?.invoke(false)
                     invalidate()
                     return true
                 }
@@ -742,6 +762,8 @@ class Dial(
     companion object {
         /** Diamètre utile : 80 % de la vue, la couronne ne rogne plus le bouton. */
         const val DISC_RATIO = 0.40f
+        /** Grossissement du pictogramme quand la molette est tenue. */
+        const val ICON_LIFT = 1.16f
         /** Taille de repli du cadran, en unités de la grille 1024×600. */
         const val SIZE = 258
     }
