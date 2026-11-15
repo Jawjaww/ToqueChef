@@ -32,7 +32,9 @@ object Ui {
     val TEXT = T.TEXT
     val TEXT2 = T.TEXT2
     val TEXT3 = T.TEXT3
-    val ACCENT = T.BRAND
+    /** Accent visible : le vert vif. Palette.BRAND reste plus sombre pour les anneaux de focus,
+     *  qui doivent tenir 3:1 sur tous les fonds. */
+    val ACCENT = T.ACCENT
     val ACCENT_DIM = T.WASH_BRAND
     val BRAND = T.BRAND
     val WASH_BRAND = T.WASH_BRAND

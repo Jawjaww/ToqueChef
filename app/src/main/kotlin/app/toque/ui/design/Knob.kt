@@ -35,7 +35,7 @@ internal object Knob {
     const val TICK_OUTER = 1.165f
 
     /** Face : 223 de luminance, uniforme. */
-    private val face = rgb(0xDF, 0xDF, 0xDC)
+    private val face = rgb(0xFF, 0xFF, 0xFF)
 
     /**
      * Écart maximal du dégradé de face, en niveaux de luminance. La face gauche monte de cette
@@ -58,9 +58,9 @@ internal object Knob {
     // Couleurs du cadran, volontairement locales : rien de la palette d'origine n'est modifié.
     private const val SHADE = 0xFF4B483F.toInt()
     /** Crans inactifs : gris clair, volontairement peu appuyé. */
-    private const val TICK_IDLE = 0xFFB9B3A8.toInt()
+    private const val TICK_IDLE = 0xFFC7D0C9.toInt()
     /** Crans parcourus : ambre doux, sans le contraste franc de l'ancienne teinte. */
-    private const val TICK_DONE = 0xFFE4C08A.toInt()
+    private const val TICK_DONE = 0xFFA9D8B8.toInt()
     private const val CAP = 0xFFDCD9D4.toInt()
 
     private val tickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {

@@ -55,7 +55,6 @@ class ProgrammeScreen(a: MainActivity, private val prog: Programme) : Screen(a) 
     private var grams = 300
 
     private lateinit var durationLabel: TextView
-    private lateinit var overlay: TextView
     private lateinit var gramsLabel: TextView
     private val varietyRows = ArrayList<LinearLayout>()
     private val varietyLabels = ArrayList<TextView>()
@@ -92,22 +91,6 @@ class ProgrammeScreen(a: MainActivity, private val prog: Programme) : Screen(a) 
         image.background = Ui.round(app.toque.ui.design.T.CARD_WHITE, 26f)
         frame.addView(image, android.widget.FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
 
-        overlay = Ui.text(c, "", 22f, Ui.SURFACE, Ui.MEDIUM)
-        overlay.setPadding(Ui.u(20), Ui.u(16), Ui.u(20), Ui.u(18))
-        overlay.background = android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP,
-            intArrayOf(
-                app.toque.ui.design.T.SCRIM_START,
-                app.toque.ui.design.T.SCRIM_MID,
-                app.toque.ui.design.T.SCRIM_END,
-            ),
-        )
-        frame.addView(
-            overlay,
-            android.widget.FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP, Gravity.BOTTOM).apply {
-                marginStart = Ui.u(14); marginEnd = Ui.u(14); bottomMargin = Ui.u(14)
-            },
-        )
         root.addView(frame, LinearLayout.LayoutParams(0, Ui.MATCH, 0.56f))
 
         refresh()
@@ -192,19 +175,9 @@ class ProgrammeScreen(a: MainActivity, private val prog: Programme) : Screen(a) 
                 varietyLabels[i].setTextColor(if (on) Ui.SURFACE else Ui.TEXT)
             }
             // La consigne vit sur la photo : eau calculée, cuisson, repos.
-            overlay.text = tr(
-                "Eau : %d g · cuisson %d min · repos 10 min. Couvercle fermé, ne mixez pas.",
-                plan.waterGrams, plan.cookSeconds / 60,
-            )
             return
         }
         durationLabel.text = Ui.duration(seconds)
-        overlay.text = when (prog) {
-            Programme.KNEAD -> tr("Pas de chauffe en pétrissage. Vitesse 4 maximum.")
-            Programme.STEAM -> tr("Au moins 500 g d'eau dans le bol. La lame reste immobile.")
-            Programme.SAUTE -> tr("Rissoler se fait en sens inverse, vitesse 1 maximum.")
-            Programme.RICE -> ""
-        }
     }
 
     override fun onSnapshot(s: Snapshot) {

@@ -15,7 +15,7 @@ object T {
     val TEXT2 = Palette.TEXT2
     val TEXT3 = Palette.TEXT3
     /** Gris de la face des molettes : repris pour les commandes, qui doivent s'y accorder. */
-    val DIAL_FACE = 0xFFDFDFDC.toInt()
+    val DIAL_FACE = 0xFFFFFFFF.toInt()
     /** Fond gris très clair, en dégradé vertical : plus neutre que l'ivoire d'origine. */
     val BG_TOP = 0xFFFFFFFF.toInt()
     val BG_BOTTOM = 0xFFF4F7F3.toInt()
@@ -28,14 +28,14 @@ object T {
     val SCRIM_MID = 0x66000000
     val SCRIM_END = 0x00000000
 
-    val ACCENT = 0xFF4F7D5A.toInt()
+    val ACCENT = 0xFF2FA95E.toInt()
     /** Orange clair du haut de la pastille Démarrer (dégradé de relief). */
     val ON_ACCENT = Palette.ON_PRIMARY
     /** Encre orange posée sur le gris de la pastille Démarrer : 3,08:1, le plus doux qui reste lisible. */
-    val ACCENT_INK = 0xFF4F7D5A.toInt()
-    val ACCENT_HI = 0xFF6E9C77.toInt()
+    val ACCENT_INK = 0xFF22884A.toInt()
+    val ACCENT_HI = 0xFF63C98F.toInt()
     /** Orange sombre du contour de la pastille. */
-    val ACCENT_LO = 0xFF3B6146.toInt()
+    val ACCENT_LO = 0xFF22884A.toInt()
     /** Gris doux des valeurs de cadran : nettement moins contrasté que le texte courant. */
     val DIAL_TEXT = 0xFF98A094.toInt()
     /** Gris de la légende des cadrans : encore plus doux que la valeur. */
