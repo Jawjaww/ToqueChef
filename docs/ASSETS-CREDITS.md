@@ -26,3 +26,23 @@ Transformation qui avait été appliquée : recadrage centré au format de la zo
 redimensionnement à 480 px de large, flou gaussien de rayon 14 cuit dans le fichier, fondu alpha
 elliptique cuit dans le fichier, conversion WebP méthode 6. Les photographies étaient dessinées à
 65 % d'opacité sous un voile ivoire en dégradé radial.
+
+## Images des menus de l'accueil
+
+Six photographies **détourées** (fond transparent) illustrent les cartes du carrousel d'accueil.
+Elles sont conservées en WebP avec canal alpha, redimensionnées dans un carré de 512 px.
+
+| Fichier | Sujet de la carte | Source | Licence |
+|---|---|---|---|
+| `menus/recipes.webp` | Recettes | [5aday salad.png](https://commons.wikimedia.org/wiki/File:5aday_salad.png) — National Cancer Institute | Domaine public |
+| `menus/manual.webp` | Cuisson manuelle | [Bataattivuoka.png](https://commons.wikimedia.org/wiki/File:Bataattivuoka.png) | CC BY-SA 4.0 |
+| `menus/programs.webp` | Programmes | [Apricot pie.png](https://commons.wikimedia.org/wiki/File:Apricot_pie.png) | CC BY 4.0 |
+| `menus/scale.webp` | Balance | [Bell pepper.png](https://commons.wikimedia.org/wiki/File:Bell_pepper.png) | CC BY-SA 4.0 |
+| `menus/favorites.webp` | Favoris | [Avocado.png](https://commons.wikimedia.org/wiki/File:Avocado.png) | CC BY-SA 4.0 |
+| `menus/settings.webp` | Réglages | [Basil.png](https://commons.wikimedia.org/wiki/File:Basil.png) | CC BY-SA 3.0 |
+
+Aucune image ne provient de Lidl. La transformation appliquée est un simple recadrage sur le sujet,
+une réduction et un ré-encodage WebP : les détourages sont ceux des fichiers d'origine.
+
+Budget : `DesignTest.decorativeAssetBudgetAndCredits` impose 60 Ko par image et 260 Ko pour le jeu
+complet de six.

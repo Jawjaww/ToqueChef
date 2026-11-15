@@ -12,6 +12,7 @@ import app.toque.ui.Icon
 import app.toque.ui.MainActivity
 import app.toque.ui.Screen
 import app.toque.ui.Ui
+import app.toque.ui.design.DesignAssets
 import java.text.SimpleDateFormat
 import java.util.Date
 
@@ -68,44 +69,61 @@ class HomeScreen(a: MainActivity) : Screen(a) {
         left.addView(resumeCard, Ui.lp(Ui.MATCH, Ui.WRAP, t = 16))
         root.addView(left, LinearLayout.LayoutParams(0, Ui.MATCH, 0.42f).apply { rightMargin = Ui.u(28) })
 
-        val grid = Ui.vertical(c)
-        val row1 = Ui.horizontal(c)
-        val row2 = Ui.horizontal(c)
-        val (t1, s1) = tile(Icon.Kind.BOOK, tr("Recettes")) { a.push(RecipesScreen(a)) }
+        // Menus en carrousel horizontal : on fait glisser la bande pour parcourir les six
+        // entrées. Une image détourée par carte occupe la moitié haute, le texte suit.
+        val strip = Ui.horizontal(c)
+        strip.setPadding(0, 0, Ui.u(4), 0)
+
+        val cardWidth = Ui.u(214)
+        val (t1, s1) = menuCard("recipes", tr("Recettes"), "") { a.push(RecipesScreen(a)) }
         recipesSub = s1
-        row1.addView(t1, tileLp(true))
-        row1.addView(tile(Icon.Kind.POT, tr("Cuisson\nmanuelle"), tr("Temps, chaleur, vitesse")) { a.push(ManualScreen(a)) }.first, tileLp(true))
-        row1.addView(tile(Icon.Kind.KNEAD, tr("Programmes"), tr("Pétrir, vapeur, rissoler")) { a.push(ProgramsScreen(a)) }.first, tileLp(false))
-        row2.addView(tile(Icon.Kind.SCALE, tr("Balance"), tr("Peser au gramme")) { a.push(ScaleScreen(a)) }.first, tileLp(true))
-        val (t5, s5) = tile(Icon.Kind.STAR, tr("Favoris")) { a.push(RecipesScreen(a, favorites = true)) }
+        strip.addView(t1, cardLp(cardWidth))
+        strip.addView(menuCard("manual", tr("Cuisson\nmanuelle"), tr("Temps, chaleur, vitesse")) { a.push(ManualScreen(a)) }.first, cardLp(cardWidth))
+        strip.addView(menuCard("programs", tr("Programmes"), tr("Pétrir, vapeur, rissoler")) { a.push(ProgramsScreen(a)) }.first, cardLp(cardWidth))
+        strip.addView(menuCard("scale", tr("Balance"), tr("Peser au gramme")) { a.push(ScaleScreen(a)) }.first, cardLp(cardWidth))
+        val (t5, s5) = menuCard("favorites", tr("Favoris"), "") { a.push(RecipesScreen(a, favorites = true)) }
         favSub = s5
-        row2.addView(t5, tileLp(true))
-        val (t6, s6) = tile(Icon.Kind.SETTINGS, tr("Réglages")) { a.push(SettingsScreen(a)) }
+        strip.addView(t5, cardLp(cardWidth))
+        val (t6, s6) = menuCard("settings", tr("Réglages"), "") { a.push(SettingsScreen(a)) }
         settingsSub = s6
-        row2.addView(t6, tileLp(false))
-        grid.addView(row1, LinearLayout.LayoutParams(Ui.MATCH, 0, 1f).apply { bottomMargin = Ui.u(16) })
-        grid.addView(row2, LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
-        root.addView(grid, LinearLayout.LayoutParams(0, Ui.MATCH, 0.58f))
+        strip.addView(t6, cardLp(cardWidth, last = true))
+
+        val scroller = android.widget.HorizontalScrollView(c).apply {
+            isHorizontalScrollBarEnabled = false
+            // Le défilement doit rester franc au doigt : on ne laisse pas la vue avaler le geste.
+            overScrollMode = View.OVER_SCROLL_NEVER
+            addView(strip, android.widget.FrameLayout.LayoutParams(Ui.WRAP, Ui.MATCH))
+        }
+        // Hauteur bornée : une carte de la hauteur de l'écran laissait un grand vide entre
+        // l'image et son titre. Ajustée sur l'image, la carte se lit d'un seul regard.
+        root.addView(
+            scroller,
+            LinearLayout.LayoutParams(0, Ui.u(402), 0.58f).apply { gravity = Gravity.CENTER_VERTICAL },
+        )
         return root
     }
 
-    private fun tileLp(gap: Boolean) = LinearLayout.LayoutParams(0, Ui.MATCH, 1f).apply { if (gap) rightMargin = Ui.u(16) }
+    private fun cardLp(width: Int, last: Boolean = false) = LinearLayout.LayoutParams(width, Ui.MATCH).apply {
+        if (!last) rightMargin = Ui.u(14)
+    }
 
-    private fun tile(icon: Icon.Kind, title: String, sub: String = "", onClick: () -> Unit): Pair<LinearLayout, TextView> {
-        val t = Ui.vertical(c)
-        t.setPadding(Ui.u(20), Ui.u(20), Ui.u(18), Ui.u(18))
-        Ui.focusable(t, 26f, normal = Ui.SURFACE, pressed = Ui.SURFACE3)
-        val badge = android.widget.FrameLayout(c)
-        badge.background = Ui.round(Ui.ACCENT_DIM, 26f)
-        badge.addView(Icon(c, icon, Ui.ACCENT), Ui.flp(Ui.u(28), Ui.u(28), Gravity.CENTER))
-        t.addView(badge, LinearLayout.LayoutParams(Ui.u(52), Ui.u(52)))
-        t.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 0, 1f))
-        t.addView(Ui.text(c, title, 23f, Ui.TEXT, Ui.MEDIUM).apply { setLineSpacing(0f, 1.05f) })
-        val s = Ui.ellipsize(Ui.text(c, sub, 16f, Ui.TEXT2), 2)
-        t.addView(s, Ui.lp(t = 6))
-        t.isClickable = true
-        t.setOnClickListener { onClick() }
-        return t to s
+    /** Une carte du carrousel : image détourée, titre, sous-titre. */
+    private fun menuCard(asset: String, title: String, sub: String, onClick: () -> Unit): Pair<LinearLayout, TextView> {
+        val card = Ui.vertical(c)
+        card.setPadding(Ui.u(12), Ui.u(12), Ui.u(12), Ui.u(14))
+        Ui.focusable(card, 26f, normal = Ui.SURFACE, pressed = Ui.SURFACE3)
+
+        val photo = android.widget.ImageView(c)
+        photo.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+        photo.setImageBitmap(DesignAssets.bitmap(c, "menus/$asset.webp"))
+        card.addView(photo, LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
+
+        card.addView(Ui.text(c, title, 21f, Ui.TEXT, Ui.MEDIUM).apply { setLineSpacing(0f, 1.02f) }, Ui.lp(t = 8))
+        val s = Ui.ellipsize(Ui.text(c, sub, 15f, Ui.TEXT2), 2)
+        card.addView(s, Ui.lp(t = 3))
+        card.isClickable = true
+        card.setOnClickListener { onClick() }
+        return card to s
     }
 
     private fun refreshClock() {

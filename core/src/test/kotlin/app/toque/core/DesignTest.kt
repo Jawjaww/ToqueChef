@@ -90,7 +90,22 @@ class DesignTest {
             assertTrue("Crédit manquant pour " + image.name, documentation.contains(image.name))
             assertTrue("Image trop lourde : " + image.name, image.length() <= 60_000L)
         }
-        // Un jeu partiel n'a pas de sens : les trois zones du décor ou aucune.
+        // Un jeu partiel n'a pas de sens : les trois zones du décor, ou aucune.
         assertTrue("Jeu de décor incomplet : " + images.joinToString { it.name }, images.isEmpty() || images.size == 3)
+
+        // Les six images du carrousel d'accueil suivent les mêmes règles, avec leur propre budget.
+        val menus = File("../app/src/main/assets/menus")
+        val menuImages = if (menus.isDirectory) {
+            menus.listFiles()!!.filter { it.isFile && it.extension.lowercase() in setOf("webp", "jpg", "jpeg", "png") }
+        } else {
+            emptyList()
+        }
+        val menuBytes = menuImages.sumOf { it.length() }
+        assertTrue("Budget menus dépassé : " + menuBytes + " octets", menuBytes <= 260_000L)
+        for (image in menuImages) {
+            assertTrue("Crédit manquant pour " + image.name, documentation.contains("menus/" + image.name))
+            assertTrue("Image trop lourde : " + image.name, image.length() <= 60_000L)
+        }
+        assertTrue("Jeu de menus incomplet : " + menuImages.joinToString { it.name }, menuImages.isEmpty() || menuImages.size == 6)
     }
 }
