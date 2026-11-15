@@ -202,7 +202,7 @@ class ManualScreen(a: MainActivity, preset: app.toque.core.recipes.StepMachine? 
         /** Écart entre deux cadrans : les commandes ne dépendent plus de cette valeur. */
         const val GROUP_GAP = 32f
         /** Hauteur de la ligne de commandes, mesurée depuis le centre des molettes. */
-        const val BAND_DY = 56f
+        const val BAND_DY = 76f
         /** Diamètre des disques de commande. */
         const val CONTROL = 100
     }
