@@ -6,8 +6,6 @@ import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import app.toque.core.i18n.tr
-import app.toque.core.machine.Snapshot
-import app.toque.ui.HoldButton
 import app.toque.ui.Icon
 import app.toque.ui.MainActivity
 import app.toque.ui.Screen
@@ -32,7 +30,7 @@ class ProgramsScreen(a: MainActivity) : Screen(a) {
         root.setPadding(Ui.u(24), Ui.u(10), Ui.u(20), Ui.u(20))
 
         val strip = Ui.horizontal(c)
-        val cardWidth = Ui.u(330)
+        val cardWidth = Ui.u(352)
         for ((i, prog) in Programme.values().withIndex()) {
             val card = card(prog, i)
             cards += card
@@ -50,37 +48,36 @@ class ProgramsScreen(a: MainActivity) : Screen(a) {
         }
         root.addView(scroller, LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
 
-        val bottom = Ui.horizontal(c)
-        bottom.addView(
-            Ui.text(c, tr("Turbo : impulsions à vitesse maximale, sans chauffe, 3 s maximum par appui."), 17f, Ui.TEXT2),
-            LinearLayout.LayoutParams(0, Ui.WRAP, 1f),
-        )
-        turbo = HoldButton(c, tr("Maintenir pour Turbo"), onDown = {
-            a.machine.turboDown(app.toque.core.machine.Accessory.BLADE) { v -> if (!v.ok) a.refusal(v) }
-        }, onUp = { a.machine.turboUp() })
-        bottom.addView(turbo, Ui.lp(Ui.WRAP, Ui.u(64)))
-        root.addView(bottom, Ui.lp(t = 16))
         refresh()
         return root
     }
 
-    private lateinit var turbo: HoldButton
-
     private fun card(prog: Programme, index: Int): LinearLayout {
         val card = Ui.vertical(c)
-        card.setPadding(Ui.u(12), Ui.u(12), Ui.u(12), Ui.u(14))
-        Ui.focusable(card, 26f, normal = Ui.SURFACE, pressed = Ui.SURFACE3, selected = Ui.BRAND)
+        card.setPadding(Ui.u(10), Ui.u(10), Ui.u(10), Ui.u(16))
+        // Les coins de la carte sont arrondis : sans ça, la photo carrée débordait en angle droit.
+        card.clipToOutline = true
 
+        // Photo carrée : les images fournies le sont, elle se montrent donc entières, sans recadrage.
         val photo = ImageView(c)
-        photo.scaleType = ImageView.ScaleType.CENTER_CROP
+        photo.scaleType = ImageView.ScaleType.FIT_CENTER
         photo.setImageBitmap(DesignAssets.bitmap(c, prog.photo))
-        card.addView(photo, LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
+        card.addView(photo, LinearLayout.LayoutParams(Ui.MATCH, Ui.u(310)))
 
         val titleRow = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
-        titleRow.addView(Icon(c, prog.icon, Ui.ACCENT), Ui.lp(Ui.u(26), Ui.u(26), r = 10))
-        titleRow.addView(Ui.text(c, prog.title, 22f, Ui.TEXT, Ui.MEDIUM), Ui.lp(t = 0))
-        card.addView(titleRow, Ui.lp(t = 12))
-        card.addView(Ui.ellipsize(Ui.text(c, prog.description, 15f, Ui.TEXT2), 3), Ui.lp(t = 6))
+        titleRow.addView(Icon(c, prog.icon, Ui.ACCENT), Ui.lp(Ui.u(24), Ui.u(24), r = 10))
+        titleRow.addView(Ui.text(c, prog.title, 22f, Ui.TEXT, Ui.MEDIUM))
+        card.addView(titleRow, Ui.lp(t = 16))
+        card.addView(Ui.ellipsize(Ui.text(c, prog.description, 15f, Ui.TEXT2), 2), Ui.lp(t = 6))
+        // Le texte suit la photo, le vide reste en bas : une description collée au bas de la carte
+        // flottait loin de son titre.
+        card.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 0, 1f))
+
+        // Pied de carte : il dit ce qui se passe au toucher et remplit le bas, qui restait vide.
+        val footer = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
+        footer.addView(Ui.text(c, tr("Configurer"), 16f, Ui.ACCENT, Ui.MEDIUM))
+        footer.addView(Icon(c, Icon.Kind.CHEVRON, Ui.ACCENT), Ui.lp(Ui.u(18), Ui.u(18), l = 8))
+        card.addView(footer)
 
         card.isClickable = true
         card.setOnClickListener { a.push(ProgrammeScreen(a, prog)) }
@@ -89,18 +86,20 @@ class ProgramsScreen(a: MainActivity) : Screen(a) {
     }
 
     private fun refresh() {
+        // La carte choisie se marque d'un liseré, pas d'un aplat : un fond de couleur passait
+        // sous la photo et rendait le titre illisible.
         for ((i, card) in cards.withIndex()) {
-            card.isSelected = i == selected
-            Ui.focusable(card, 26f, normal = Ui.SURFACE, pressed = Ui.SURFACE3, selected = Ui.BRAND)
+            val on = i == selected
+            card.background = Ui.round(
+                Ui.SURFACE, 26f,
+                strokeColor = if (on) Ui.ACCENT else Ui.STROKE,
+                strokeWidth = if (on) 2.6f else 1.2f,
+            )
+            card.isSelected = on
         }
     }
 
     override fun onShow() = refresh()
-
-    override fun onSnapshot(s: Snapshot) {
-        turbo.isEnabled = !s.busy || s.turboActive
-        turbo.alpha = if (turbo.isEnabled) 1f else 0.35f
-    }
 
     override fun onKnob(delta: Int): Boolean {
         selected = (selected + delta).coerceIn(0, Programme.values().size - 1)
