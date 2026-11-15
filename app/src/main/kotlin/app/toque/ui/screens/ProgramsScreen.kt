@@ -60,11 +60,10 @@ class ProgramsScreen(a: MainActivity) : Screen(a) {
         card.setPadding(Ui.u(10), Ui.u(10), Ui.u(10), Ui.u(16))
         card.clipToOutline = true
 
-        // Le bol seul : recadré une fois par image et mis en cache.
         val photo = ImageView(c)
         photo.scaleType = ImageView.ScaleType.FIT_CENTER
-        photo.setImageBitmap(DesignAssets.bowl(c, prog.photo))
-        card.addView(photo, LinearLayout.LayoutParams(Ui.MATCH, Ui.u(300)))
+        photo.setImageBitmap(DesignAssets.bitmap(c, prog.photo))
+        card.addView(photo, LinearLayout.LayoutParams(Ui.MATCH, Ui.u(280)))
 
         val titleRow = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
         titleRow.addView(Icon(c, prog.icon, Ui.ACCENT), Ui.lp(Ui.u(24), Ui.u(24), r = 10))
