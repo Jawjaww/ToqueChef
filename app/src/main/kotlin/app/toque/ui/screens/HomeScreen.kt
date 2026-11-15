@@ -30,7 +30,9 @@ class HomeScreen(a: MainActivity) : Screen(a) {
         // sert à choisir où aller, rien d'autre — une horloge y prenait un tiers de la largeur
         // pour une information que la barre du haut affiche déjà.
         val root = Ui.vertical(c)
-        root.setPadding(Ui.u(26), Ui.u(24), Ui.u(20), Ui.u(24))
+        // Pas de padding horizontal ici : le defilement doit atteindre le bord de l'ecran,
+        // sinon une carte a moitie visible est coupee par la marge et laisse une bande blanche.
+        root.setPadding(0, Ui.u(24), 0, Ui.u(24))
 
         resumeCard = Ui.horizontal(c)
         resumeCard.setPadding(Ui.u(22), Ui.u(16), Ui.u(18), Ui.u(16))
@@ -48,6 +50,8 @@ class HomeScreen(a: MainActivity) : Screen(a) {
 
         // Menus en carrousel horizontal, toute la largeur disponible.
         val strip = Ui.horizontal(c)
+        // La marge vit dans la bande : premiere carte en retrait, mais coupure au bord ecran.
+        strip.setPadding(Ui.u(26), 0, Ui.u(20), 0)
         val cardWidth = Ui.u(300)
         val (t1, s1) = menuCard(asset = "recipes", title = tr("Recettes"), sub = "") { a.push(RecipesScreen(a)) }
         recipesSub = s1

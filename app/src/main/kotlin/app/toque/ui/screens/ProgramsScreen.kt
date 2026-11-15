@@ -30,9 +30,11 @@ class ProgramsScreen(a: MainActivity) : Screen(a) {
 
     override fun build(): View {
         val root = Ui.vertical(c)
-        root.setPadding(Ui.u(24), Ui.u(12), Ui.u(20), Ui.u(20))
+        // Idem a l'accueil : la bande coupe au bord de l'ecran, pas sur une marge.
+        root.setPadding(0, Ui.u(12), 0, Ui.u(20))
 
         val strip = Ui.horizontal(c)
+        strip.setPadding(Ui.u(24), 0, Ui.u(20), 0)
         val cardWidth = Ui.u(352)
         for ((i, prog) in Programme.values().withIndex()) {
             val card = card(prog, i)
