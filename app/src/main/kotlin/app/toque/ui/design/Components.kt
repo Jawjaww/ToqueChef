@@ -451,8 +451,14 @@ class Dial(
         face.contentDescription = listOf(value, unit, legend).filter { it.isNotBlank() }.joinToString(" ")
     }
 
+    /**
+     * Molette active : son pictogramme passe à l'orange. Inactive : il reste gris. C'est le seul
+     * repère qui dit au doigt ou à la molette mécanique sur quel cadran on agit — la couleur doit
+     * donc suivre la sélection, pas rester décorative.
+     */
     fun select(selected: Boolean) {
         face.isSelected = selected
+        icon.color = if (selected) T.ORANGE else T.DIAL_LEGEND
         face.invalidate()
     }
 

@@ -439,12 +439,13 @@ class ManualScreen(a: MainActivity, preset: app.toque.core.recipes.StepMachine? 
         return true
     }
 
+    /**
+     * Le clic de la molette mécanique passe d'un cadran à l'autre. Le robot a son propre bouton
+     * pour démarrer : ici, le clic ne sert qu'à choisir sur quel cadran la rotation agit.
+     */
     override fun onKnobPress(): Boolean {
-        val snapshot = a.snapshot
-        when {
-            snapshot.state == JobState.RUNNING -> a.machine.pause { a.refusal(it) }
-            else -> start()
-        }
+        selected = (selected + 1) % 3
+        refresh()
         return true
     }
 }
