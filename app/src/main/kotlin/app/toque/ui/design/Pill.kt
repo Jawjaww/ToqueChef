@@ -101,9 +101,9 @@ object Pills {
      * par le haut. Le bouton ne se distingue que par son encre orange.
      */
     fun primary(): PillBackground = PillBackground(
-        faceTop = 0xFFE7E4DE.toInt(),
-        faceBottom = 0xFFD8D4CC.toInt(),
-        border = 0xFFC3BCB1.toInt(),
+        faceTop = 0xFFF4F0E9.toInt(),
+        faceBottom = 0xFFE7E2D8.toInt(),
+        border = 0xFFCFC7BA.toInt(),
     )
 
     fun secondary(): PillBackground = PillBackground(
