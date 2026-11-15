@@ -72,9 +72,9 @@ class ProgrammeScreen(a: MainActivity, private val prog: Programme) : Screen(a) 
 
         val head = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
         head.addView(Icon(c, prog.icon, Ui.ACCENT), Ui.lp(Ui.u(30), Ui.u(30), r = 14))
-        head.addView(Ui.text(c, prog.title, 30f, Ui.TEXT, Ui.MEDIUM))
+        head.addView(Ui.text(c, prog.title, 36f, Ui.TEXT, Ui.MEDIUM))
         panel.addView(head)
-        panel.addView(Ui.text(c, prog.description, 15f, Ui.TEXT2).apply { setLineSpacing(0f, 1.15f) }, Ui.lp(t = 6))
+        panel.addView(Ui.text(c, prog.description, 19f, Ui.TEXT2).apply { setLineSpacing(0f, 1.15f) }, Ui.lp(t = 6))
 
         if (prog == Programme.RICE) buildRice(panel) else buildSimple(panel)
 
@@ -92,7 +92,7 @@ class ProgrammeScreen(a: MainActivity, private val prog: Programme) : Screen(a) 
         image.background = Ui.round(app.toque.ui.design.T.CARD_WHITE, 26f)
         frame.addView(image, android.widget.FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
 
-        overlay = Ui.text(c, "", 17f, Ui.SURFACE, Ui.MEDIUM)
+        overlay = Ui.text(c, "", 20f, Ui.SURFACE, Ui.MEDIUM)
         overlay.setPadding(Ui.u(20), Ui.u(16), Ui.u(20), Ui.u(18))
         overlay.background = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP,
@@ -117,17 +117,17 @@ class ProgrammeScreen(a: MainActivity, private val prog: Programme) : Screen(a) 
     // ------------------------------------------------------------------ programmes simples
 
     private fun buildSimple(panel: LinearLayout) {
-        panel.addView(Ui.text(c, tr("Durée"), 15f, Ui.TEXT3, Ui.MEDIUM), Ui.lp(t = 22))
+        panel.addView(Ui.text(c, tr("Durée"), 19f, Ui.TEXT3, Ui.MEDIUM), Ui.lp(t = 22))
         val row = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
         row.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.MINUS, height = 60) { bump(-1) }, Ui.lp(Ui.u(66), Ui.WRAP))
-        durationLabel = Ui.text(c, "", 42f, Ui.TEXT, Ui.LIGHT).apply { gravity = Gravity.CENTER }
+        durationLabel = Ui.text(c, "", 46f, Ui.TEXT, Ui.LIGHT).apply { gravity = Gravity.CENTER }
         row.addView(durationLabel, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         row.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.PLUS, height = 60) { bump(1) }, Ui.lp(Ui.u(66), Ui.WRAP))
         panel.addView(row, Ui.lp(Ui.MATCH, Ui.WRAP, t = 6))
 
         // Le vide respire entre les réglages et l'action, qui reste ancrée en bas du panneau.
         panel.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 0, 1f))
-        action = Ui.button(c, tr("Démarrer"), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 70) {
+        action = Ui.button(c, tr("Démarrer"), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 74, textSize = 22f) {
             a.startJob(job())
         }
         panel.addView(action, Ui.lp(Ui.WRAP, Ui.WRAP))
@@ -148,11 +148,11 @@ class ProgrammeScreen(a: MainActivity, private val prog: Programme) : Screen(a) 
     // ------------------------------------------------------------------ pipeline du riz
 
     private fun buildRice(panel: LinearLayout) {
-        panel.addView(Ui.text(c, tr("Variété de riz"), 15f, Ui.TEXT3, Ui.MEDIUM), Ui.lp(t = 22))
+        panel.addView(Ui.text(c, tr("Variété de riz"), 19f, Ui.TEXT3, Ui.MEDIUM), Ui.lp(t = 22))
         for (v in RiceVariety.values()) {
             val row = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
             row.setPadding(Ui.u(14), Ui.u(10), Ui.u(14), Ui.u(10))
-            val label = Ui.text(c, v.label, 19f, Ui.TEXT, Ui.MEDIUM)
+            val label = Ui.text(c, v.label, 22f, Ui.TEXT, Ui.MEDIUM)
             row.addView(label)
             row.isClickable = true
             row.setOnClickListener { variety = v; refresh() }
@@ -161,12 +161,12 @@ class ProgrammeScreen(a: MainActivity, private val prog: Programme) : Screen(a) 
             panel.addView(row, Ui.lp(Ui.MATCH, Ui.WRAP, t = 6))
         }
 
-        panel.addView(Ui.text(c, tr("Quantité"), 15f, Ui.TEXT3, Ui.MEDIUM), Ui.lp(t = 14))
+        panel.addView(Ui.text(c, tr("Quantité"), 19f, Ui.TEXT3, Ui.MEDIUM), Ui.lp(t = 14))
         val gramsRow = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
         gramsRow.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.MINUS, height = 56) {
             grams = (grams - RicePilot.STEP_GRAMS).coerceAtLeast(RicePilot.MIN_GRAMS); refresh()
         }, Ui.lp(Ui.u(62), Ui.WRAP))
-        gramsLabel = Ui.text(c, "", 34f, Ui.TEXT, Ui.LIGHT).apply { gravity = Gravity.CENTER }
+        gramsLabel = Ui.text(c, "", 40f, Ui.TEXT, Ui.LIGHT).apply { gravity = Gravity.CENTER }
         gramsRow.addView(gramsLabel, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         gramsRow.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.PLUS, height = 56) {
             grams = (grams + RicePilot.STEP_GRAMS).coerceAtMost(RicePilot.MAX_GRAMS); refresh()
@@ -174,7 +174,7 @@ class ProgrammeScreen(a: MainActivity, private val prog: Programme) : Screen(a) 
         panel.addView(gramsRow, Ui.lp(Ui.MATCH, Ui.WRAP, t = 4))
 
         panel.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 0, 1f))
-        action = Ui.button(c, tr("Lancer le guide"), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 70) {
+        action = Ui.button(c, tr("Lancer le guide"), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 74, textSize = 22f) {
             a.push(CookScreen(a, RicePilot.recipe(variety, grams), 0))
         }
         panel.addView(action, Ui.lp(Ui.WRAP, Ui.WRAP))

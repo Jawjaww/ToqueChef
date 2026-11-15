@@ -67,9 +67,9 @@ class ProgramsScreen(a: MainActivity) : Screen(a) {
 
         val titleRow = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
         titleRow.addView(Icon(c, prog.icon, Ui.ACCENT), Ui.lp(Ui.u(24), Ui.u(24), r = 10))
-        titleRow.addView(Ui.text(c, prog.title, 22f, Ui.TEXT, Ui.MEDIUM))
+        titleRow.addView(Ui.text(c, prog.title, 27f, Ui.TEXT, Ui.MEDIUM))
         card.addView(titleRow, Ui.lp(t = 16))
-        card.addView(Ui.ellipsize(Ui.text(c, prog.description, 15f, Ui.TEXT2), 2), Ui.lp(t = 6))
+        card.addView(Ui.ellipsize(Ui.text(c, prog.description, 18f, Ui.TEXT2), 3), Ui.lp(t = 6))
         card.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 0, 1f))
 
         card.isClickable = true
