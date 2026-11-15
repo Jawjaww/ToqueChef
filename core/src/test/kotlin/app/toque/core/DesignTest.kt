@@ -54,7 +54,7 @@ class DesignTest {
         for (background in listOf(Palette.START_TOP, Palette.START_BOTTOM, Palette.START_TOP_PRESSED, Palette.START_BOTTOM_PRESSED)) {
             assertTrue(
                 "Libellé illisible sur le dégradé : " + background.toString(16),
-                Palette.contrast(Palette.ON_ORANGE, background) >= 3.0,
+                Palette.contrast(Palette.ON_PRIMARY, background) >= 3.0,
             )
         }
     }

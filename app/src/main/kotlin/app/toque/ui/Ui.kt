@@ -152,7 +152,7 @@ object Ui {
                height: Int = 64, textSize: Float = 20f, onClick: (View) -> Unit): LinearLayout {
         val (bg, fg) = when (style) {
             // La pastille principale est devenue un gris chaud : une encre blanche y disparaissait.
-            Style.PRIMARY -> BRAND to T.ORANGE_INK
+            Style.PRIMARY -> BRAND to T.ACCENT_INK
             Style.SECONDARY -> SURFACE3 to TEXT
             Style.DANGER -> DANGER to SURFACE
             Style.GHOST -> Color.TRANSPARENT to TEXT2

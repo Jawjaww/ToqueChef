@@ -61,9 +61,9 @@ class ProgramsScreen(a: MainActivity) : Screen(a) {
         card.clipToOutline = true
 
         val photo = ImageView(c)
-        photo.scaleType = ImageView.ScaleType.FIT_CENTER
+        photo.scaleType = ImageView.ScaleType.CENTER_CROP
         photo.setImageBitmap(DesignAssets.bitmap(c, prog.photo))
-        card.addView(photo, LinearLayout.LayoutParams(Ui.MATCH, Ui.u(280)))
+        card.addView(photo, LinearLayout.LayoutParams(Ui.MATCH, Ui.u(320)))
 
         val titleRow = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
         titleRow.addView(Icon(c, prog.icon, Ui.ACCENT), Ui.lp(Ui.u(24), Ui.u(24), r = 10))

@@ -17,8 +17,8 @@ object T {
     /** Gris de la face des molettes : repris pour les commandes, qui doivent s'y accorder. */
     val DIAL_FACE = 0xFFDFDFDC.toInt()
     /** Fond gris très clair, en dégradé vertical : plus neutre que l'ivoire d'origine. */
-    val BG_TOP = 0xFFF2F2EF.toInt()
-    val BG_BOTTOM = 0xFFE9E9E5.toInt()
+    val BG_TOP = 0xFFFFFFFF.toInt()
+    val BG_BOTTOM = 0xFFF4F7F3.toInt()
 
     /** Voile posé sous un texte en surimpression d'image : sombre en bas, transparent en haut. */
     /** Blanc pur des cartes qui portent une photo : le fond des images s'y fond sans liseré. */
@@ -28,14 +28,14 @@ object T {
     val SCRIM_MID = 0x66000000
     val SCRIM_END = 0x00000000
 
-    val ORANGE = 0xFFD29A60.toInt()
+    val ACCENT = 0xFF4F7D5A.toInt()
     /** Orange clair du haut de la pastille Démarrer (dégradé de relief). */
-    val ON_ORANGE = Palette.ON_ORANGE
+    val ON_ACCENT = Palette.ON_PRIMARY
     /** Encre orange posée sur le gris de la pastille Démarrer : 3,08:1, le plus doux qui reste lisible. */
-    val ORANGE_INK = 0xFFC68F4E.toInt()
-    val ORANGE_HI = 0xFFE8BB85.toInt()
+    val ACCENT_INK = 0xFF4F7D5A.toInt()
+    val ACCENT_HI = 0xFF6E9C77.toInt()
     /** Orange sombre du contour de la pastille. */
-    val ORANGE_LO = 0xFFB9864F.toInt()
+    val ACCENT_LO = 0xFF3B6146.toInt()
     /** Gris doux des valeurs de cadran : nettement moins contrasté que le texte courant. */
     val DIAL_TEXT = 0xFF98A094.toInt()
     /** Gris de la légende des cadrans : encore plus doux que la valeur. */

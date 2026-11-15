@@ -297,7 +297,7 @@ class RoundButton(
         face = T.DIAL_FACE,
         flat = flat,
     )
-    private val icon = Icon(context, iconKind, T.ORANGE)
+    private val icon = Icon(context, iconKind, T.ACCENT)
     private val caption: TextView? = if (label.isNotEmpty()) Ui.text(context, label, T.Type.SMALL, T.TEXT, Ui.MEDIUM) else null
 
     init {
@@ -323,7 +323,7 @@ class RoundButton(
 
     fun select(selected: Boolean) {
         circle.isSelected = selected
-        icon.color = if (selected) T.SURFACE else T.ORANGE
+        icon.color = if (selected) T.SURFACE else T.ACCENT
         invalidate()
         caption?.setTextColor(if (selected) T.BRAND else T.TEXT2)
     }
@@ -348,8 +348,8 @@ class ToggleRoundButton(
     private val action: () -> Unit = {},
 ) : LinearLayout(context) {
     private val spread = 13
-    private val circle = SoftCircle(context, spread = spread, alpha = 52, flat = flat, face = T.DIAL_FACE, selectedFace = T.ORANGE)
-    private val icon = Icon(context, Icon.Kind.SYNC, T.ORANGE)
+    private val circle = SoftCircle(context, spread = spread, alpha = 52, flat = flat, face = T.DIAL_FACE, selectedFace = T.ACCENT)
+    private val icon = Icon(context, Icon.Kind.SYNC, T.ACCENT)
     private val caption = Ui.text(context, "", T.Type.SMALL, T.TEXT, Ui.MEDIUM)
     private var on = false
     private var onKind = Icon.Kind.SYNC
@@ -416,8 +416,8 @@ class ToggleRoundButton(
         icon.flipX = if (on) flipOn else flipOff
         caption.text = if (on) onLabel else offLabel
         circle.isSelected = on
-        icon.color = if (on) T.SURFACE else T.ORANGE
-        caption.setTextColor(if (on) T.ORANGE else T.TEXT2)
+        icon.color = if (on) T.SURFACE else T.ACCENT
+        caption.setTextColor(if (on) T.ACCENT else T.TEXT2)
         circle.contentDescription = caption.text
     }
 }
@@ -430,7 +430,7 @@ class Dial(
     private val size: Int = SIZE,
 ) : FrameLayout(context) {
     private val face = DialFace(context)
-    private val icon = Icon(context, topIcon, T.ORANGE)
+    private val icon = Icon(context, topIcon, T.ACCENT)
 
     var onSelect: () -> Unit = {}
     var onMinus: () -> Unit = {}
@@ -472,7 +472,7 @@ class Dial(
      */
     fun select(selected: Boolean) {
         face.isSelected = selected
-        icon.color = if (selected) T.ORANGE else T.DIAL_LEGEND
+        icon.color = if (selected) T.ACCENT else T.DIAL_LEGEND
         face.invalidate()
     }
 
@@ -789,10 +789,10 @@ class Dial(
  * Le libellé suit l'état : « Démarrer » ou « Reprendre ».
  */
 class PlayButton(context: Context, private val action: () -> Unit) : LinearLayout(context) {
-    private val icon = Icon(context, Icon.Kind.PLAY, T.ORANGE_INK)
+    private val icon = Icon(context, Icon.Kind.PLAY, T.ACCENT_INK)
     // Plus grand plutôt que plus sombre : assombrir l'encre pour gagner du contraste la faisait
     // virer au marron, ce qui salissait le bouton.
-    private val label = Ui.text(context, tr("Démarrer"), 36f, T.ORANGE_INK, Ui.MEDIUM)
+    private val label = Ui.text(context, tr("Démarrer"), 36f, T.ACCENT_INK, Ui.MEDIUM)
 
     init {
         orientation = HORIZONTAL
@@ -834,8 +834,8 @@ class PrimaryButton(
     label: String,
     private val action: () -> Unit,
 ) : LinearLayout(context) {
-    private val icon = Icon(context, Icon.Kind.PLAY, T.ON_ORANGE)
-    private val title = Ui.text(context, label, T.Type.H3, T.ON_ORANGE, Ui.MEDIUM)
+    private val icon = Icon(context, Icon.Kind.PLAY, T.ON_ACCENT)
+    private val title = Ui.text(context, label, T.Type.H3, T.ON_ACCENT, Ui.MEDIUM)
 
     init {
         orientation = HORIZONTAL
@@ -870,7 +870,7 @@ class HoldRoundButton(
 ) : LinearLayout(context) {
     private val spread = 13
     private val circle = SoftCircle(context, spread = spread, alpha = 52, flat = flat, face = T.DIAL_FACE)
-    private val icon = Icon(context, Icon.Kind.BOLT, T.ORANGE)
+    private val icon = Icon(context, Icon.Kind.BOLT, T.ACCENT)
     private val caption = Ui.text(context, label, T.Type.SMALL, T.TEXT, Ui.MEDIUM)
     private var held = false
 
@@ -935,7 +935,7 @@ class WeightBadge(context: Context) : LinearLayout(context) {
         row.addView(value)
         row.addView(unit, Ui.lp(Ui.WRAP, Ui.WRAP, l = 4, b = 6))
         addView(row, Ui.lp(Ui.WRAP, Ui.WRAP, t = 2))
-        underline.setBackgroundColor(T.ORANGE)
+        underline.setBackgroundColor(T.ACCENT)
         addView(underline, Ui.lp(Ui.u(72), Ui.u(3), t = 4))
         addView(status, Ui.lp(Ui.WRAP, Ui.WRAP, t = 4))
     }
@@ -962,9 +962,9 @@ class MiniCircle(
     // Ce sont des afficheurs, pas des commandes : même famille de gris que les molettes, mais
     // sans chanfrein ni état pressé — sinon ils s'annoncent comme cliquables.
     private val face = SoftCircle(context, spread = 5, alpha = 30, face = T.DIAL_FACE, plain = true)
-    private val icon = Icon(context, iconKind, T.ORANGE)
+    private val icon = Icon(context, iconKind, T.ACCENT)
     private val value = Ui.text(context, "—", T.Type.MICRO, T.DIAL_TEXT, Ui.MEDIUM)
-    private val bar = View(context).apply { setBackgroundColor(T.ORANGE) }
+    private val bar = View(context).apply { setBackgroundColor(T.ACCENT) }
 
     init {
         // Contenu resserré : le disque doit respirer autour de l'icône et du chiffre.

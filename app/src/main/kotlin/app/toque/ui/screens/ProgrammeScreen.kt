@@ -86,7 +86,7 @@ class ProgrammeScreen(a: MainActivity, private val prog: Programme) : Screen(a) 
         // ---- photo de droite, entière, avec la consigne posée dessus
         val frame = android.widget.FrameLayout(c)
         val image = ImageView(c)
-        image.scaleType = ImageView.ScaleType.CENTER_CROP
+        image.scaleType = ImageView.ScaleType.FIT_CENTER
         image.setImageBitmap(DesignAssets.bitmap(c, prog.photo))
         image.clipToOutline = true
         image.background = Ui.round(app.toque.ui.design.T.CARD_WHITE, 26f)
