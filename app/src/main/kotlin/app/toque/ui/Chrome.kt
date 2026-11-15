@@ -40,7 +40,7 @@ abstract class Screen(val a: MainActivity) {
 /** Barre supérieure : retour, titre, état de la base, heure. */
 class TopBar(private val a: MainActivity) : LinearLayout(a) {
     private val back = Icon(a, Icon.Kind.BACK, Ui.TEXT)
-    private val titleView = Ui.ellipsize(Ui.text(a, "", 24f, Ui.TEXT, Ui.MEDIUM))
+    private val titleView = Ui.ellipsize(Ui.text(a, "", 28f, Ui.TEXT, Ui.MEDIUM))
     private val lid = Ui.chip(a, tr("Couvercle ouvert"), Icon.Kind.LID, Ui.WARN, Ui.WARN_WASH)
     private val temp = Ui.chip(a, "", Icon.Kind.THERMO, Ui.TEXT2, Ui.SURFACE)
     private val link = Ui.chip(a, "", Icon.Kind.LINK, Ui.TEXT2, Ui.SURFACE)
@@ -64,22 +64,22 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         // Transparent : le dégradé de fond de l'activité passe dessous, sans bande ivoire.
         setBackgroundColor(android.graphics.Color.TRANSPARENT)
 
-        back.setPadding(Ui.u(10), Ui.u(10), Ui.u(10), Ui.u(10))
-        Ui.focusable(back, 30f, normal = Ui.BG, pressed = Ui.SURFACE3)
+        // Conteneur large et dessiné : la flèche était un pictogramme nu sur fond de page, trop
+        // serrée pour être visée au doigt comme à la molette.
+        back.setPadding(Ui.u(16), Ui.u(16), Ui.u(16), Ui.u(16))
+        Ui.focusable(back, 32f, normal = Ui.SURFACE, pressed = Ui.SURFACE3)
         back.setOnClickListener { a.back() }
 
         val left = Ui.horizontal(a)
-        left.addView(back, LayoutParams(Ui.u(52), Ui.u(52)))
+        left.addView(back, LayoutParams(Ui.u(72), Ui.u(72)).apply { topMargin = Ui.u(4); bottomMargin = Ui.u(4) })
         left.addView(titleView, LayoutParams(0, Ui.WRAP, 1f).apply { leftMargin = Ui.u(6) })
         addView(left, LayoutParams(0, Ui.MATCH, 1f))
 
         // Marque centrée, encadrée de deux filets fins.
-        brand.addView(Icon(a, Icon.Kind.CHEF_HAT, Ui.BRAND), LayoutParams(Ui.u(26), Ui.u(26)).apply { rightMargin = Ui.u(7) })
-        brand.addView(Ui.text(a, "Toque", 20f, Ui.TEXT, Ui.MEDIUM))
+        brand.addView(Icon(a, Icon.Kind.CHEF_HAT, Ui.ACCENT), LayoutParams(Ui.u(30), Ui.u(30)).apply { rightMargin = Ui.u(10) })
+        brand.addView(Ui.text(a, "Toque", 24f, Ui.TEXT, Ui.MEDIUM))
         val brandRow = Ui.horizontal(a, Gravity.CENTER)
-        brandRow.addView(separator(), LayoutParams(Ui.u(1), Ui.u(26)).apply { rightMargin = Ui.u(14) })
         brandRow.addView(brand)
-        brandRow.addView(separator(), LayoutParams(Ui.u(1), Ui.u(26)).apply { leftMargin = Ui.u(14) })
         addView(brandRow, LayoutParams(Ui.WRAP, Ui.MATCH))
 
         val right = Ui.horizontal(a, Gravity.END or Gravity.CENTER_VERTICAL)
@@ -88,10 +88,10 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         right.addView(link, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
         right.addView(separator(), LayoutParams(Ui.u(1), Ui.u(26)).apply { rightMargin = Ui.u(12) })
         right.addView(clock, Ui.lp(Ui.WRAP, Ui.WRAP, r = 6))
-        home.setPadding(Ui.u(10), Ui.u(10), Ui.u(10), Ui.u(10))
-        Ui.focusable(home, 30f, normal = Ui.BG, pressed = Ui.SURFACE3)
+        home.setPadding(Ui.u(16), Ui.u(16), Ui.u(16), Ui.u(16))
+        Ui.focusable(home, 32f, normal = Ui.SURFACE, pressed = Ui.SURFACE3)
         home.setOnClickListener { a.home() }
-        right.addView(home, LayoutParams(Ui.u(52), Ui.u(52)))
+        right.addView(home, LayoutParams(Ui.u(72), Ui.u(72)).apply { topMargin = Ui.u(4); bottomMargin = Ui.u(4) })
         addView(right, LayoutParams(0, Ui.MATCH, 1f))
 
         lid.visibility = View.GONE
@@ -126,14 +126,8 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
 
     fun update(s: Snapshot) {
         lid.visibility = if (s.hasSample && s.lidOpen) View.VISIBLE else View.GONE
-        // Information d'origine : la température mesurée reste visible sur tous les écrans.
-        if (s.hasSample) {
-            temp.visibility = View.VISIBLE
-            Ui.chipText(temp).text = "${s.actualTempC} °C"
-            val col = if (s.actualTempC >= 40) Ui.tempColor(s.actualTempC) else Ui.TEXT2
-            Ui.chipText(temp).setTextColor(col)
-            (temp.getChildAt(0) as Icon).color = col
-        } else temp.visibility = View.GONE
+        // La température mesurée n'est plus affichée ici : elle vit sur la molette et la barre machine.
+        temp.visibility = View.GONE
         val demo = a.prefs.mode == Prefs.Mode.DEMO
         val (label, color) = when {
             s.hasFault -> tr("Alerte") to Ui.DANGER
