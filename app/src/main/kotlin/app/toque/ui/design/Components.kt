@@ -462,6 +462,13 @@ class Dial(
         face.invalidate()
     }
 
+    /** Couronne soulevée tant que la molette mécanique est tenue sur ce cadran. */
+    fun lift(up: Boolean) {
+        if (face.ticksLifted == up) return
+        face.ticksLifted = up
+        face.invalidate()
+    }
+
     fun focusControl(): View = face
 
     private class DialFace(context: Context) : View(context) {
@@ -471,6 +478,7 @@ class Dial(
         private var progress = 0f
         private var marker: Float? = null
         private var staticLayer: Bitmap? = null
+        var ticksLifted = false
         private var lastAngle = Float.NaN
         private var accumulated = 0f
         private var pointerPos = 0f
@@ -600,7 +608,7 @@ class Dial(
             canvas.drawBitmap(staticLayer ?: buildLayer(cx, cy, r).also { staticLayer = it }, 0f, 0f, null)
 
             // Couronne de crans : le tracé est fixe, seule la couleur de la partie parcourue change.
-            Knob.drawTicks(canvas, cx, cy, r, START_ANGLE, SWEEP_ANGLE, TICK_COUNT, progress)
+            Knob.drawTicks(canvas, cx, cy, r, START_ANGLE, SWEEP_ANGLE, TICK_COUNT, progress, ticksLifted)
             // Ombre portée du bouton : par-dessus les graduations de gauche, qu'elle assombrit.
             // Bornée par le disque inscrit dans la vue, sinon le clip carré la tranche net.
             Knob.drawShadow(canvas, cx, cy, r, size / 2f)

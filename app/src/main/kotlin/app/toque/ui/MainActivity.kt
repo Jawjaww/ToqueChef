@@ -237,6 +237,13 @@ class MainActivity : Activity() {
                 if (right && s.onKnob(1)) return true
                 if (press && s.onKnobPress()) return true
             }
+        } else if (event.action == KeyEvent.ACTION_UP) {
+            // Le relâchement compte autant que l'appui : certains écrans soulèvent un élément
+            // tant que la molette est tenue et doivent le reposer.
+            val s = current
+            val press = if (prefs.knobPress >= 0) prefs.knobPress == event.keyCode
+            else event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == KeyEvent.KEYCODE_ENTER
+            if (s != null && press && s.onKnobRelease()) return true
         }
         return super.dispatchKeyEvent(event)
     }

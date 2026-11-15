@@ -20,6 +20,7 @@ import app.toque.ui.Icon
 import app.toque.ui.MainActivity
 import app.toque.ui.Screen
 import app.toque.ui.Ui
+import app.toque.ui.design.Click
 import app.toque.ui.design.Dial
 import app.toque.ui.design.HoldRoundButton
 import app.toque.ui.design.PlayButton
@@ -38,6 +39,8 @@ class ManualScreen(a: MainActivity, preset: app.toque.core.recipes.StepMachine? 
     private var reverse = preset?.reverse ?: false
     private var accessory = preset?.accessory ?: Accessory.BLADE
     private var selected = 0
+    private var held = false
+    private val dropLift = Runnable { if (!held) liftSelected(false) }
 
     private lateinit var timeDial: Dial
     private lateinit var tempDial: Dial
@@ -364,9 +367,7 @@ class ManualScreen(a: MainActivity, preset: app.toque.core.recipes.StepMachine? 
         speedDial.set(speed.toString(), "", speedLegend(), speed / 10f,
             if (a.snapshot.speedLevel > 0) (a.snapshot.speedLevel / 10f).coerceIn(0f, 1f) else null)
 
-        timeDial.select(selected == DIAL_TIME)
-        speedDial.select(selected == DIAL_SPEED)
-        tempDial.select(selected == DIAL_TEMP)
+        updateSelection()
         directionToggle.set(reverse)
         accessoryToggle.set(accessory == Accessory.WHISK)
         accessoryToggle.setButtonEnabled(!live)
@@ -435,6 +436,10 @@ class ManualScreen(a: MainActivity, preset: app.toque.core.recipes.StepMachine? 
     }
 
     override fun onKnob(delta: Int): Boolean {
+        // Rotation seule, sans appui : la couronne se soulève aussi, puis retombe peu après.
+        liftSelected(true)
+        view.removeCallbacks(dropLift)
+        view.postDelayed(dropLift, 700)
         change(selected, delta)
         return true
     }
@@ -445,7 +450,33 @@ class ManualScreen(a: MainActivity, preset: app.toque.core.recipes.StepMachine? 
      */
     override fun onKnobPress(): Boolean {
         selected = (selected + 1) % 3
+        held = true
+        Click.play()
+        // La sélection se met à jour AVANT le rafraîchissement complet : l'icône passe à l'orange
+        // et la couronne se soulève tout de suite, sans attendre le recalcul des valeurs.
+        updateSelection()
+        liftSelected(true)
         refresh()
         return true
+    }
+
+    override fun onKnobRelease(): Boolean {
+        held = false
+        liftSelected(false)
+        return true
+    }
+
+    /** Icône orange sur le cadran actif, grise sur les autres — sans recalculer les valeurs. */
+    private fun updateSelection() {
+        timeDial.select(selected == DIAL_TIME)
+        speedDial.select(selected == DIAL_SPEED)
+        tempDial.select(selected == DIAL_TEMP)
+    }
+
+    /** Couronne soulevée : seulement sur le cadran actif, et seulement pendant la manipulation. */
+    private fun liftSelected(up: Boolean) {
+        timeDial.lift(up && selected == DIAL_TIME)
+        speedDial.lift(up && selected == DIAL_SPEED)
+        tempDial.lift(up && selected == DIAL_TEMP)
     }
 }

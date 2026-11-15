@@ -232,9 +232,13 @@ internal object Knob {
         sweep: Float,
         count: Int,
         progress: Float,
+        lifted: Boolean = false,
     ) {
-        val inner = r * TICK_INNER
-        val outer = r * TICK_OUTER
+        // Soulevee : les crans s'allongent vers l'exterieur et s'epaississent, comme une couronne
+        // qui se detache du fond. C'est le seul retour possible quand la molette mecanique est
+        // tenue : l'ecran ne bouge pas d'un pixel, seuls les crans se dressent.
+        val inner = r * (if (lifted) TICK_INNER - 0.014f else TICK_INNER)
+        val outer = r * (if (lifted) TICK_OUTER + 0.020f else TICK_OUTER)
         val step = sweep / count
         for (i in 0..count) {
             val angle = startAngle + step * i
@@ -246,7 +250,7 @@ internal object Knob {
             // (0 <= 0 + une demi-marche), ce qui laissait un trait orange permanent.
             val active = progress > 0f && fraction <= progress + 0.5f / count
             tickPaint.color = if (active) TICK_DONE else TICK_IDLE
-            tickPaint.strokeWidth = (r * 0.050f).coerceAtLeast(3f)
+            tickPaint.strokeWidth = (r * (if (lifted) 0.062f else 0.050f)).coerceAtLeast(3f)
             val rad = Math.toRadians(angle.toDouble())
             val c = cos(rad).toFloat()
             val s = sin(rad).toFloat()

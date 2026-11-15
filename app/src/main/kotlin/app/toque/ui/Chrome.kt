@@ -32,6 +32,8 @@ abstract class Screen(val a: MainActivity) {
     open fun onEvent(e: MachineEvent) {}
     open fun onKnob(delta: Int): Boolean = false
     open fun onKnobPress(): Boolean = false
+    /** Le bouton de la molette est relâché : les écrans annulent l'état « maintenu ». */
+    open fun onKnobRelease(): Boolean = false
     open fun canLeave(): Boolean = true
 }
 
