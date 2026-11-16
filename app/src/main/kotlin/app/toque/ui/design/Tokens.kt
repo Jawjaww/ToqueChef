@@ -32,6 +32,9 @@ object T {
     /** Encart de consigne posé sur la photo : blanc translucide, lisible sur toute image. */
     val TIP_CARD = 0xE6FFFFFF.toInt()
 
+    /** Transparent explicite, pour les fonds qu'on ne veut pas peindre. */
+    val CLEAR = 0x00000000
+
     val CARD_WHITE = 0xFFFFFFFF.toInt()
 
     val SCRIM_START = 0xB3000000.toInt()

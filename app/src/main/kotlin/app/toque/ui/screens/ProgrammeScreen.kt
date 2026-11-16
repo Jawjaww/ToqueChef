@@ -207,15 +207,15 @@ class ProgrammeScreen(
     /** Le bouton d'action, posé sur la photo comme dans la référence. */
     private fun ctaButton(): View? = when {
         prog == Programme.RICE && isSummary ->
-            Ui.button(c, tr("Démarrage"), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 88, textSize = 26f) {
+            Ui.button(c, tr("Continuer"), Ui.Style.PRIMARY, Icon.Kind.CHEVRON, height = 88, textSize = 26f) {
                 a.push(ProgrammeRunScreen(a, prog, RicePilot.recipe(choice.variety, grams)))
             }
         prog == Programme.EGGS && isSummary ->
-            Ui.button(c, tr("Démarrage"), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 88, textSize = 26f) {
+            Ui.button(c, tr("Continuer"), Ui.Style.PRIMARY, Icon.Kind.CHEVRON, height = 88, textSize = 26f) {
                 a.push(ProgrammeRunScreen(a, prog, EggPilot.recipe(choice.eggSize, choice.eggDone)))
             }
         prog == Programme.EGGS || prog == Programme.RICE -> null
-        else -> Ui.button(c, tr("Démarrage"), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 88, textSize = 26f) {
+        else -> Ui.button(c, tr("Continuer"), Ui.Style.PRIMARY, Icon.Kind.CHEVRON, height = 88, textSize = 26f) {
             a.push(ProgrammeRunScreen(a, prog, simpleRecipe()))
         }.also { action = it }
     }

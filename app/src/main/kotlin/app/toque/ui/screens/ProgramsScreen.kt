@@ -90,11 +90,15 @@ class ProgramsScreen(a: MainActivity) : Screen(a) {
         // La carte choisie se marque d'un liseré, pas d'un aplat.
         for ((i, card) in cards.withIndex()) {
             val on = i == selected
+            // Le contour est peint en avant-plan : sinon la photo, qui touche les bords, le
+            // recouvre sur toute sa hauteur.
             card.background = Ui.round(
                 app.toque.ui.design.T.CARD_WHITE, 26f,
-                strokeColor = if (on) Ui.ACCENT else Ui.STROKE,
-                strokeWidth = if (on) 2.6f else 1.2f,
+                strokeColor = Ui.STROKE, strokeWidth = 1.2f,
             )
+            card.foreground = if (on) {
+                Ui.round(app.toque.ui.design.T.CLEAR, 26f, strokeColor = Ui.ACCENT, strokeWidth = 3.2f)
+            } else null
             card.isSelected = on
         }
     }
