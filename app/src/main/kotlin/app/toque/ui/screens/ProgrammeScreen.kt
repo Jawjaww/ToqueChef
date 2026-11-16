@@ -71,16 +71,20 @@ class ProgrammeScreen(
     }
 
     private var grams = choice.grams
+    private var variety = choice.variety
+    private var eggSize = choice.eggSize
+    private var eggDone = choice.eggDone
     private var durationLabel: TextView? = null
     private var gramsLabel: TextView? = null
+    private var eggTimeLabel: TextView? = null
     private var action: View? = null
+    private val sizeTiles = ArrayList<FrameLayout>()
+    private val doneTiles = ArrayList<FrameLayout>()
+    private val riceTiles = ArrayList<FrameLayout>()
 
-    /** Nombre d'écrans de questions, hors récapitulatif. */
-    private val questionSteps = when (prog) {
-        Programme.EGGS, Programme.RICE -> 2
-        else -> 0
-    }
-    private val isSummary = step >= questionSteps
+    // Toutes les questions d'un programme tiennent sur un seul écran : le découpage en étapes
+    // séparées obligeait à toucher trois fois pour un œuf.
+    private val isSummary = true
 
     override fun build(): View {
         val root = Ui.horizontal(c, Gravity.TOP)
@@ -117,78 +121,50 @@ class ProgrammeScreen(
     }
 
     private fun eggStep(panel: LinearLayout) {
-        when (step) {
-            0 -> {
-                panel.addView(sectionLabel(tr("Calibre des œufs")))
-                val row = Ui.horizontal(c)
-                panel.addView(row, Ui.lp(Ui.MATCH, Ui.WRAP, t = 12))
-                for (s in EggSize.values()) {
-                    row.addView(square(s.label, Icon.Kind.EGG, s.ordinal + 1) {
-                        a.push(ProgrammeScreen(a, prog, 1, choice.copy(eggSize = s)))
-                    }, squareLp(s != EggSize.LARGE))
-                }
-            }
-            1 -> {
-                panel.addView(sectionLabel(tr("Cuisson voulue")))
-                val row = Ui.horizontal(c)
-                panel.addView(row, Ui.lp(Ui.MATCH, Ui.WRAP, t = 12))
-                for (d in EggDoneness.values()) {
-                    row.addView(square(d.label, Icon.Kind.EGG, 2) {
-                        a.push(ProgrammeScreen(a, prog, 2, choice.copy(eggDone = d)))
-                    }, squareLp(d != EggDoneness.HARD))
-                }
-            }
-            else -> {
-                panel.addView(sectionLabel(tr("Récapitulatif")))
-                panel.addView(recapLine(tr("Calibre"), choice.eggSize.label))
-                panel.addView(recapLine(tr("Cuisson"), choice.eggDone.label))
-                panel.addView(sectionLabel(tr("Temps de cuisson")), Ui.lp(t = 18))
-                panel.addView(Ui.text(c, Ui.duration(EggPilot.plan(choice.eggSize, choice.eggDone).seconds), 52f, Ui.TEXT, Ui.LIGHT))
-            }
+        panel.addView(sectionLabel(tr("Calibre des œufs")), Ui.lp(t = 8))
+        val sizeRow = Ui.horizontal(c)
+        panel.addView(sizeRow, Ui.lp(Ui.MATCH, Ui.WRAP, t = 10))
+        for (s in EggSize.values()) {
+            val tile = square(s.label, Icon.Kind.EGG, s.ordinal + 1) { eggSize = s; refresh() }
+            sizeTiles += tile
+            sizeRow.addView(tile, squareLp(s != EggSize.LARGE))
         }
+        panel.addView(sectionLabel(tr("Cuisson voulue")), Ui.lp(t = 18))
+        val doneRow = Ui.horizontal(c)
+        panel.addView(doneRow, Ui.lp(Ui.MATCH, Ui.WRAP, t = 10))
+        for (d in EggDoneness.values()) {
+            val tile = square(d.label, Icon.Kind.EGG, 2) { eggDone = d; refresh() }
+            doneTiles += tile
+            doneRow.addView(tile, squareLp(d != EggDoneness.HARD))
+        }
+        panel.addView(sectionLabel(tr("Temps de cuisson")), Ui.lp(t = 18))
+        eggTimeLabel = Ui.text(c, "", 46f, Ui.TEXT, Ui.LIGHT)
+        panel.addView(eggTimeLabel, Ui.lp(t = 2))
     }
 
     private fun riceStep(panel: LinearLayout) {
-        when (step) {
-            0 -> {
-                panel.addView(sectionLabel(tr("Variété de riz")))
-                var row: LinearLayout? = null
-                for ((i, v) in RiceVariety.values().withIndex()) {
-                    if (i % 2 == 0) {
-                        row = Ui.horizontal(c)
-                        panel.addView(row, Ui.lp(Ui.MATCH, Ui.WRAP, t = 12))
-                    }
-                    row?.addView(square(v.label, Icon.Kind.POT, 2) {
-                        a.push(ProgrammeScreen(a, prog, 1, choice.copy(variety = v)))
-                    }, squareLp(i % 2 == 0))
-                }
+        panel.addView(sectionLabel(tr("Variété de riz")), Ui.lp(t = 8))
+        var row: LinearLayout? = null
+        for ((i, v) in RiceVariety.values().withIndex()) {
+            if (i % 2 == 0) {
+                row = Ui.horizontal(c)
+                panel.addView(row, Ui.lp(Ui.MATCH, Ui.WRAP, t = 10))
             }
-            1 -> {
-                panel.addView(sectionLabel(tr("Quantité")))
-                val row = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
-                row.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.MINUS, height = 76) {
-                    grams = (grams - RicePilot.STEP_GRAMS).coerceAtLeast(RicePilot.MIN_GRAMS); refresh()
-                }, Ui.lp(Ui.u(80), Ui.WRAP))
-                gramsLabel = Ui.text(c, "", 52f, Ui.TEXT, Ui.LIGHT).apply { gravity = Gravity.CENTER }
-                row.addView(gramsLabel, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-                row.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.PLUS, height = 76) {
-                    grams = (grams + RicePilot.STEP_GRAMS).coerceAtMost(RicePilot.MAX_GRAMS); refresh()
-                }, Ui.lp(Ui.u(80), Ui.WRAP))
-                panel.addView(row, Ui.lp(Ui.MATCH, Ui.WRAP, t = 12))
-                action = Ui.button(c, tr("Continuer"), Ui.Style.PRIMARY, Icon.Kind.CHEVRON, height = 84, textSize = 24f) {
-                    a.push(ProgrammeScreen(a, prog, 2, choice.copy(grams = grams)))
-                }
-                panel.addView(action, Ui.lp(Ui.MATCH, Ui.WRAP, t = 20))
-            }
-            else -> {
-                panel.addView(sectionLabel(tr("Récapitulatif")))
-                panel.addView(recapLine(tr("Variété"), choice.variety.label))
-                panel.addView(recapLine(tr("Riz pesé"), "$grams g"))
-                val plan = RicePilot.plan(choice.variety, grams)
-                panel.addView(recapLine(tr("Eau"), "${plan.waterGrams} g"))
-                panel.addView(Ui.text(c, Ui.duration(plan.cookSeconds), 46f, Ui.TEXT, Ui.LIGHT), Ui.lp(t = 12))
-            }
+            val tile = square(v.label, Icon.Kind.POT, 2) { variety = v; refresh() }
+            riceTiles += tile
+            row?.addView(tile, squareLp(i % 2 == 0))
         }
+        panel.addView(sectionLabel(tr("Quantité")), Ui.lp(t = 18))
+        val gramsRow = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
+        gramsRow.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.MINUS, height = 76) {
+            grams = (grams - RicePilot.STEP_GRAMS).coerceAtLeast(RicePilot.MIN_GRAMS); refresh()
+        }, Ui.lp(Ui.u(80), Ui.WRAP))
+        gramsLabel = Ui.text(c, "", 46f, Ui.TEXT, Ui.LIGHT).apply { gravity = Gravity.CENTER }
+        gramsRow.addView(gramsLabel, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        gramsRow.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.PLUS, height = 76) {
+            grams = (grams + RicePilot.STEP_GRAMS).coerceAtMost(RicePilot.MAX_GRAMS); refresh()
+        }, Ui.lp(Ui.u(80), Ui.WRAP))
+        panel.addView(gramsRow, Ui.lp(Ui.MATCH, Ui.WRAP, t = 8))
     }
 
     // ------------------------------------------------------------------ photo + consignes
@@ -289,6 +265,24 @@ class ProgrammeScreen(
     private fun refresh() {
         durationLabel?.text = Ui.duration(seconds)
         gramsLabel?.text = "$grams g"
+        paint(sizeTiles, eggSize.ordinal)
+        paint(doneTiles, eggDone.ordinal)
+        paint(riceTiles, variety.ordinal)
+        eggTimeLabel?.text = Ui.duration(EggPilot.plan(eggSize, eggDone).seconds)
+    }
+
+    /** La tuile choisie se remplit de vert, texte en blanc. */
+    private fun paint(tiles: List<FrameLayout>, selected: Int) {
+        for ((i, box) in tiles.withIndex()) {
+            val on = i == selected
+            box.background = Ui.round(
+                if (on) Ui.ACCENT else Ui.SURFACE, 20f,
+                strokeColor = if (on) Ui.ACCENT else Ui.STROKE, strokeWidth = 1.6f,
+            )
+            val column = box.getChildAt(0) as android.view.ViewGroup
+            (column.getChildAt(0) as? Icon)?.color = if (on) Ui.SURFACE else Ui.ACCENT
+            (column.getChildAt(1) as? TextView)?.setTextColor(if (on) Ui.SURFACE else Ui.TEXT)
+        }
     }
 
     override fun onSnapshot(s: Snapshot) {
@@ -296,12 +290,16 @@ class ProgrammeScreen(
     }
 
     override fun onKnob(delta: Int): Boolean {
-        when {
-            prog == Programme.RICE && step == 1 -> {
+        when (prog) {
+            Programme.RICE -> {
                 grams = (grams + delta * RicePilot.STEP_GRAMS).coerceIn(RicePilot.MIN_GRAMS, RicePilot.MAX_GRAMS)
                 refresh()
             }
-            prog != Programme.RICE && prog != Programme.EGGS -> bump(delta)
+            Programme.EGGS -> {
+                eggDone = EggDoneness.values()[(eggDone.ordinal + delta).coerceIn(0, 2)]
+                refresh()
+            }
+            else -> bump(delta)
         }
         return true
     }

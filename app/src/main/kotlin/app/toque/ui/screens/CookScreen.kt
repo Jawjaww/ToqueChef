@@ -91,10 +91,22 @@ class CookScreen(
         left.addView(weighBox, Ui.lp(t = 12))
         body.addView(left, LinearLayout.LayoutParams(0, Ui.MATCH, 1f).apply { rightMargin = Ui.u(22) })
 
+        // Colonne de droite : la photo occupe toute la hauteur, les réglages se posent dessous.
+        val side = Ui.vertical(c)
+        photo?.let { path ->
+            app.toque.ui.design.DesignAssets.bitmap(c, path)?.let { bmp ->
+                val img = android.widget.ImageView(c)
+                img.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                img.setImageBitmap(bmp)
+                img.background = Ui.round(app.toque.ui.design.T.CARD_WHITE, 24f, Ui.STROKE, 1.2f)
+                side.addView(img, LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
+            }
+        }
         panel = Ui.vertical(c)
-        panel.background = Ui.round(Ui.SURFACE, 26f)
-        panel.setPadding(Ui.u(22), Ui.u(20), Ui.u(22), Ui.u(20))
-        body.addView(panel, LinearLayout.LayoutParams(Ui.u(340), Ui.MATCH))
+        panel.setPadding(0, Ui.u(14), 0, 0)
+        side.addView(panel, Ui.lp(Ui.MATCH, Ui.WRAP))
+        // 42 % de la largeur, pleine hauteur : la photo n'est plus un timbre posé par erreur.
+        body.addView(side, LinearLayout.LayoutParams(0, Ui.MATCH, 0.42f))
         root.addView(body, LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
 
         val nav = Ui.horizontal(c)
@@ -162,25 +174,10 @@ class CookScreen(
         panel.removeAllViews()
         turboBtn = null
         reviewBtn = null
-        // Photo du programme en tête du panneau : l'écran de cuisson n'en avait aucune, alors que
-        // tout le reste de l'application en porte une.
-        photo?.let { path ->
-            app.toque.ui.design.DesignAssets.bitmap(c, path)?.let { bmp ->
-                val img = android.widget.ImageView(c)
-                img.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-                img.setImageBitmap(bmp)
-                img.background = Ui.round(app.toque.ui.design.T.CARD_WHITE, 20f, Ui.STROKE, 1.2f)
-                panel.addView(img, Ui.lp(Ui.MATCH, Ui.u(150), b = 12))
-            }
-        }
+
         val m = recipe.steps[index].machine
         if (m == null) {
-            val box = Ui.vertical(c, Gravity.CENTER)
-            box.addView(Icon(c, Icon.Kind.CHECK, Ui.TEXT3), LinearLayout.LayoutParams(Ui.u(48), Ui.u(48)))
-            box.addView(Ui.text(c, tr("Pas de réglage machine pour cette étape"), 21f, Ui.TEXT2).apply { gravity = Gravity.CENTER }, Ui.lp(t = 12))
-            panel.addView(box, LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
-            // Plus de bouton ici : le bas de page porte déjà « Suivant ». Deux commandes pour la
-            // même action donnaient deux libellés différents pour un seul geste.
+            // Étape sans machine : rien à régler, on n'écrit pas de message d'excuse.
             startBtn = View(c)
             return
         }
