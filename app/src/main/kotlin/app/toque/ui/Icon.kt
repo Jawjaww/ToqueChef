@@ -159,16 +159,15 @@ class Icon(context: Context, var kind: Kind, color: Int) : View(context) {
                 canvas.drawLine(12f, 9.5f, 12f, 14f, stroke); canvas.drawCircle(12f, 17.3f, 1.2f, fill)
             }
             Kind.HOME -> {
-                // Une seule silhouette : le toit descend jusqu'aux murs, sans rectangle flottant.
-                p.moveTo(3.5f, 11.5f)
-                p.lineTo(12f, 4f)
-                p.lineTo(20.5f, 11.5f)
+                // Maison fine : toit, murs et porte, dessinés dans une zone plus petite pour que
+                // le trait reste léger à la taille de la barre.
+                p.moveTo(5f, 12f); p.lineTo(12f, 5.5f); p.lineTo(19f, 12f)
                 canvas.drawPath(p, stroke)
                 p.reset()
-                p.moveTo(6.5f, 11f)
-                p.lineTo(6.5f, 20f)
-                p.lineTo(17.5f, 20f)
-                p.lineTo(17.5f, 11f)
+                p.moveTo(7f, 11.5f); p.lineTo(7f, 19f); p.lineTo(17f, 19f); p.lineTo(17f, 11.5f)
+                canvas.drawPath(p, stroke)
+                p.reset()
+                p.moveTo(10.5f, 19f); p.lineTo(10.5f, 15.2f); p.lineTo(13.5f, 15.2f); p.lineTo(13.5f, 19f)
                 canvas.drawPath(p, stroke)
             }
             Kind.WHISK -> {

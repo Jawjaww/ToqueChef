@@ -120,7 +120,7 @@ class SettingsScreen(a: MainActivity) : Screen(a) {
         SettingsPage.CLOCK -> TimeSync.clock()
         SettingsPage.RECIPES -> tr("%d recettes", a.app.recipes.count)
         SettingsPage.TOOLS -> tr("Version %s", version())
-        SettingsPage.UPDATES -> tr("Version %s", version())
+        SettingsPage.UPDATES -> tr("Vérifier")
     }
 
     private fun version(): String =

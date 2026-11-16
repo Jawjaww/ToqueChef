@@ -39,7 +39,7 @@ abstract class Screen(val a: MainActivity) {
 
 /** Barre supérieure : retour, titre, état de la base, heure. */
 class TopBar(private val a: MainActivity) : LinearLayout(a) {
-    private val back = Icon(a, Icon.Kind.BACK, Ui.TEXT)
+    private val back = Icon(a, Icon.Kind.BACK, Ui.TEXT2)
     // Plafond de largeur : un titre long ne doit pas pousser la marque et l'horloge hors écran.
     private val titleView = Ui.ellipsize(Ui.text(a, "", 28f, Ui.TEXT, Ui.MEDIUM)).apply {
         maxWidth = Ui.u(Ui.widthUnits * 0.34f)
@@ -50,7 +50,7 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
     private val brand = Ui.horizontal(a, Gravity.CENTER)
     // Pas de fond ni de contour : l'heure se lit seule dans la barre.
     private val clock = Ui.text(a, "", 22f, Ui.TEXT, Ui.LIGHT)
-    private val home = Icon(a, Icon.Kind.HOME, Ui.TEXT2)
+    private val home = Icon(a, Icon.Kind.HOME, Ui.TEXT3)
     private val handler = Handler(Looper.getMainLooper())
     private val tick = object : Runnable {
         override fun run() {
@@ -69,11 +69,11 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         setBackgroundColor(android.graphics.Color.TRANSPARENT)
 
         // Pictogramme nu : pas de conteneur, pas de contour. La zone tactile reste large.
-        back.setPadding(Ui.u(18), Ui.u(18), Ui.u(18), Ui.u(18))
+        back.setPadding(Ui.u(16), Ui.u(16), Ui.u(16), Ui.u(16))
         back.setOnClickListener { a.back() }
 
         val left = Ui.horizontal(a)
-        left.addView(back, LayoutParams(Ui.u(68), Ui.u(68)))
+        left.addView(back, LayoutParams(Ui.u(56), Ui.u(56)))
         left.addView(titleView, LayoutParams(0, Ui.WRAP, 1f).apply { leftMargin = Ui.u(6) })
         addView(left, LayoutParams(0, Ui.MATCH, 1f))
 
@@ -90,9 +90,9 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         right.addView(link, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
         right.addView(separator(), LayoutParams(Ui.u(1), Ui.u(26)).apply { rightMargin = Ui.u(12) })
         right.addView(clock, Ui.lp(Ui.WRAP, Ui.WRAP, r = 6))
-        home.setPadding(Ui.u(18), Ui.u(18), Ui.u(18), Ui.u(18))
+        home.setPadding(Ui.u(16), Ui.u(16), Ui.u(16), Ui.u(16))
         home.setOnClickListener { a.home() }
-        right.addView(home, LayoutParams(Ui.u(68), Ui.u(68)))
+        right.addView(home, LayoutParams(Ui.u(56), Ui.u(56)))
         addView(right, LayoutParams(0, Ui.MATCH, 1f))
 
         lid.visibility = View.GONE
