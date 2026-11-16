@@ -40,7 +40,10 @@ abstract class Screen(val a: MainActivity) {
 /** Barre supérieure : retour, titre, état de la base, heure. */
 class TopBar(private val a: MainActivity) : LinearLayout(a) {
     private val back = Icon(a, Icon.Kind.BACK, Ui.TEXT)
-    private val titleView = Ui.ellipsize(Ui.text(a, "", 28f, Ui.TEXT, Ui.MEDIUM))
+    // Plafond de largeur : un titre long ne doit pas pousser la marque et l'horloge hors écran.
+    private val titleView = Ui.ellipsize(Ui.text(a, "", 28f, Ui.TEXT, Ui.MEDIUM)).apply {
+        maxWidth = Ui.u(Ui.widthUnits * 0.34f)
+    }
     private val lid = Ui.chip(a, tr("Couvercle ouvert"), Icon.Kind.LID, Ui.WARN, Ui.WARN_WASH)
     private val temp = Ui.chip(a, "", Icon.Kind.THERMO, Ui.TEXT2, Ui.SURFACE)
     private val link = Ui.chip(a, "", Icon.Kind.LINK, Ui.TEXT2, Ui.SURFACE)

@@ -35,7 +35,8 @@ class ProgramsScreen(a: MainActivity) : Screen(a) {
 
         val strip = Ui.horizontal(c)
         strip.setPadding(Ui.u(24), 0, Ui.u(20), 0)
-        val cardWidth = Ui.u(352)
+        // Deux cartes et demie visibles, quelle que soit la largeur : la carte ne dépasse jamais.
+        val cardWidth = Ui.u(minOf(352f, (Ui.widthUnits - 2 * 24f) / 2.6f))
         for ((i, prog) in Programme.values().withIndex()) {
             val card = card(prog, i)
             cards += card

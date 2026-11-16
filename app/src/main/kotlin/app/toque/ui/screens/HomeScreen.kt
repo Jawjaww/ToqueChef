@@ -52,7 +52,8 @@ class HomeScreen(a: MainActivity) : Screen(a) {
         val strip = Ui.horizontal(c)
         // La marge vit dans la bande : premiere carte en retrait, mais coupure au bord ecran.
         strip.setPadding(Ui.u(26), 0, Ui.u(20), 0)
-        val cardWidth = Ui.u(300)
+        // Trois cartes et demie visibles : même règle que la barre de programmes.
+        val cardWidth = Ui.u(minOf(300f, (Ui.widthUnits - 2 * 26f) / 3.4f))
         val (t1, s1) = menuCard(asset = "recipes", title = tr("Recettes"), sub = "") { a.push(RecipesScreen(a)) }
         recipesSub = s1
         strip.addView(t1, cardLp(cardWidth))

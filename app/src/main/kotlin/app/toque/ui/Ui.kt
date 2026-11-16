@@ -63,6 +63,19 @@ object Ui {
     var heightUnits = 600f
         private set
 
+    /** Cible du produit : écran du Monsieur Cuisine Connect première version. */
+    const val TARGET_W = 1024f
+    const val TARGET_H = 600f
+
+    /** Barre supérieure, toujours présente. */
+    const val TOP_BAR = 70f
+
+    /** Barre machine, en bas : une borne haute, sa hauteur réelle est en WRAP. */
+    const val MACHINE_BAR = 86f
+
+    /** Place verticale qui reste à un écran entre les deux barres. */
+    fun contentHeight(): Float = heightUnits - TOP_BAR - MACHINE_BAR
+
     fun init(widthPx: Int, heightPx: Int) {
         val w = maxOf(widthPx, heightPx)
         val h = minOf(widthPx, heightPx)

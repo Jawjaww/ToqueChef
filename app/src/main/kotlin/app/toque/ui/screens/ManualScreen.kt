@@ -5,6 +5,7 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import app.toque.core.design.DialGrids
 import app.toque.core.i18n.tr
 import app.toque.core.i18n.trKey
 import app.toque.core.machine.Accessory
@@ -63,40 +64,49 @@ class ManualScreen(a: MainActivity, preset: app.toque.core.recipes.StepMachine? 
     private val pushLive = Runnable { sendAdjust() }
 
     override fun build(): View {
+        // Tout le décor est calculé pour le canevas réel, avant de construire le moindre élément.
+        val grid = DialGrids.solve(Ui.widthUnits, Ui.heightUnits, SIDE_PAD, V_PAD, CHROME)
+        val DIAL = grid.dial
+        val DIAL_TOP = grid.top
+        val GROUP_GAP = grid.gap
+        val BAND_DY = grid.bandDy
+        val CONTROL = grid.control
+        val BADGE = grid.badge
+
         val dash = FrameLayout(c)
         dash.setPadding(Ui.u(SIDE_PAD), Ui.u(V_PAD), Ui.u(SIDE_PAD), Ui.u(V_PAD))
 
         // --- Coins hauts : poids à gauche, température à droite. Pastilles calées sur la marge
         // du contenu, et assez petites pour rester en dehors des couronnes de crans.
-        weightMini = MiniCircle(c, Icon.Kind.SCALE, showBar = true, size = BADGE)
+        weightMini = MiniCircle(c, Icon.Kind.SCALE, showBar = true, size = BADGE.toInt())
 
         // --- Les trois cadrans, à taille et à position FIXES. La hauteur retenue est celle du cas
         // le plus contraint (barre machine affichée) : rien ne bouge plus quand un programme
         // démarre, sauf le bouton Démarrer qui s'efface.
-        timeDial = Dial(c, Icon.Kind.CLOCK, size = DIAL)
-        speedDial = Dial(c, Icon.Kind.SPEED, Icon.Kind.SPEED, size = DIAL)
-        tempDial = Dial(c, Icon.Kind.THERMO, size = DIAL)
+        timeDial = Dial(c, Icon.Kind.CLOCK, size = DIAL.toInt())
+        speedDial = Dial(c, Icon.Kind.SPEED, Icon.Kind.SPEED, size = DIAL.toInt())
+        tempDial = Dial(c, Icon.Kind.THERMO, size = DIAL.toInt())
 
-        directionToggle = ToggleRoundButton(c, size = CONTROL) { setReverse(!reverse) }
+        directionToggle = ToggleRoundButton(c, size = CONTROL.toInt()) { setReverse(!reverse) }
         // Même pictogramme retourné : le sens inverse se lit comme le sens normal, inversé.
         directionToggle.configure(
             tr("Inverse"), Icon.Kind.SYNC,
             tr("Sens normal"), Icon.Kind.SYNC,
             flipOn = true,
         )
-        accessoryToggle = ToggleRoundButton(c, size = CONTROL) {
+        accessoryToggle = ToggleRoundButton(c, size = CONTROL.toInt()) {
             setAccessory(if (accessory == Accessory.BLADE) Accessory.WHISK else Accessory.BLADE)
         }
         accessoryToggle.configure(tr("Fouet"), Icon.Kind.WHISK, tr("Lame"), Icon.Kind.BLADE)
         turbo = HoldRoundButton(c, tr("Turbo"), onDown = {
             a.machine.turboDown(accessory) { verdict -> if (!verdict.ok) a.refusal(verdict) }
-        }, onUp = { a.machine.turboUp() }, size = CONTROL)
-        val weigh = RoundButton(c, Icon.Kind.SCALE, tr("Peser"), size = CONTROL) { a.push(ScaleScreen(a)) }
+        }, onUp = { a.machine.turboUp() }, size = CONTROL.toInt())
+        val weigh = RoundButton(c, Icon.Kind.SCALE, tr("Peser"), size = CONTROL.toInt()) { a.push(ScaleScreen(a)) }
 
         // --- Trois cadrans resserrés, centrés : ils n'ont plus besoin d'échancrures larges,
         // puisque les commandes sont positionnées indépendamment, dans la bande basse.
         val contentW = Ui.widthUnits - 2 * SIDE_PAD
-        val rowWidth = 3 * DIAL + 2 * GROUP_GAP
+        val rowWidth = grid.rowWidth
         val rowLeft = (contentW - rowWidth) / 2f
         val c1 = rowLeft + DIAL / 2f
         val c2 = c1 + DIAL + GROUP_GAP
@@ -192,21 +202,8 @@ class ManualScreen(a: MainActivity, preset: app.toque.core.recipes.StepMachine? 
         /** Marges et gouttières de la grille, en unités. */
         const val SIDE_PAD = 10f
         const val V_PAD = 8f
-        /** Diamètre des pastilles d'angle (≤ ~20 % du diamètre des molettes). */
-        const val BADGE = 140
-        /**
-         * Diamètre des molettes, fixe. Contenu le plus court = 600 − 70 (barre haute) − 88 (barre
-         * machine) = 442 unités ; moins les marges, la place disponible en hauteur est 426.
-         */
-        const val DIAL = 360
-        /** Position verticale des molettes, fixe elle aussi : rien ne bouge au démarrage. */
-        const val DIAL_TOP = 60f
-        /** Écart entre deux cadrans : les commandes ne dépendent plus de cette valeur. */
-        const val GROUP_GAP = 32f
-        /** Hauteur de la ligne de commandes, mesurée depuis le centre des molettes. */
-        const val BAND_DY = 76f
-        /** Diamètre des disques de commande. */
-        const val CONTROL = 100
+        /** Décor fixe au-dessus et au-dessous du contenu : barre du haut + barre machine. */
+        const val CHROME = 156f
     }
 
     /**
