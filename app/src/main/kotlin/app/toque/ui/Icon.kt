@@ -260,10 +260,11 @@ class Icon(private val context: Context, var kind: Kind, color: Int) : View(cont
     private companion object {
         /** Icônes servies par un fichier vectoriel ; les autres restent dessinées au trait. */
         /** Icônes dont le dessin porte ses propres couleurs. */
-        val KEEP_COLOURS: Set<Kind> = setOf(Kind.BOOK)
+        val KEEP_COLOURS: Set<Kind> = setOf(Kind.BOOK, Kind.EGG)
 
         val VECTOR_IDS: Map<Kind, Int> = mapOf(
             Kind.BACK to app.toque.R.drawable.ic_back,
+            Kind.EGG to app.toque.R.drawable.ic_egg,
             Kind.CHEF_HAT to app.toque.R.drawable.ic_chef_hat,
             Kind.BLADE to app.toque.R.drawable.ic_blade,
             Kind.WHISK to app.toque.R.drawable.ic_whisk,
