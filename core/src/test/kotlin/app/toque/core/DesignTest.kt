@@ -59,6 +59,21 @@ class DesignTest {
         }
     }
 
+    @Test fun iconsAreFilledVectors() {
+        // Cause du flou : les icônes dessinées au trait fin. Elles doivent être des formes
+        // pleines, sur une grille de 24, sans fichier tiers.
+        val dir = File("../app/src/main/res/drawable")
+        val icons = dir.listFiles()!!.filter { it.name.startsWith("ic_") && it.name != "ic_launcher.xml" }
+        assertTrue("Aucune icône trouvée", icons.isNotEmpty())
+        for (f in icons) {
+            val xml = f.readText()
+            assertTrue("Trait fin interdit : " + f.name, !xml.contains("strokeColor"))
+            assertTrue("Forme pleine attendue : " + f.name, xml.contains("fillColor"))
+            assertTrue("Grille 24 attendue : " + f.name, xml.contains("viewportWidth=\"24\""))
+            assertTrue("Icône tierce : " + f.name, !xml.contains("Material"))
+        }
+    }
+
     @Test fun noTextBelowReadableFloor() {
         // L'appareil est utilisé par des personnes âgées : aucun texte sous 20 unités.
         val root = File("../app/src/main/kotlin")

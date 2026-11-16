@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pictogramme Toque : forme pleine sur grille 24, teinté à l'exécution. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M2.5,10 h19 v2.6 h-19 z" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M9,3.6 h6 a2,2 0 0 1 2,2 V9.6 H7 V5.6 a2,2 0 0 1 2,-2 z" />
+</vector>

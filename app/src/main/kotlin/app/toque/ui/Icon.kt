@@ -8,7 +8,9 @@ import android.graphics.RectF
 import android.view.View
 
 /** Icônes vectorielles dessinées au trait (grille 24×24), sans fichier de ressources. */
-class Icon(context: Context, var kind: Kind, color: Int) : View(context) {
+class Icon(private val ctx: Context, var kind: Kind, color: Int) : View(ctx) {
+    /** Drawables déjà chargés : un par genre migré, teinté à chaque dessin. */
+    private val vectors = HashMap<Kind, android.graphics.drawable.Drawable?>()
     enum class Kind {
         BACK, SEARCH, PLAY, PAUSE, STOP, THERMO, SPEED, CLOCK, REVERSE, SCALE, BOOK, STAR, STAR_FILLED,
         SETTINGS, PLUS, MINUS, CHECK, CLOSE, KNEAD, STEAM, FLAME, BOLT, SYNC, LID, WARNING, HOME, WHISK, EGG,
@@ -34,6 +36,12 @@ class Icon(context: Context, var kind: Kind, color: Int) : View(context) {
             invalidate()
         }
 
+    private fun vectorFor(k: Kind): android.graphics.drawable.Drawable? = vectors.getOrPut(k) {
+        val id = VECTOR_IDS[k] ?: return@getOrPut null
+        @Suppress("DEPRECATION")
+        ctx.resources.getDrawable(id)?.mutate()
+    }
+
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
@@ -55,6 +63,16 @@ class Icon(context: Context, var kind: Kind, color: Int) : View(context) {
     }
 
     override fun onDraw(canvas: Canvas) {
+        // Icône migrée : le framework rastérise le vector à la taille exacte de la vue, formes
+        // pleines, sans trait fin — donc nette à toutes les tailles.
+        val vector = vectorFor(kind)
+        if (vector != null) {
+            @Suppress("DEPRECATION")
+            vector.setColorFilter(color, android.graphics.PorterDuff.Mode.SRC_IN)
+            vector.setBounds(0, 0, width, height)
+            vector.draw(canvas)
+            return
+        }
         val s = minOf(width, height) / 24f
         if (s <= 0f) return
         canvas.save()
@@ -236,5 +254,44 @@ class Icon(context: Context, var kind: Kind, color: Int) : View(context) {
             }
         }
         canvas.restore()
+    }
+
+    private companion object {
+        /** Genres déjà servis par un fichier vectoriel : dessins du projet, formes pleines. */
+        val VECTOR_IDS: Map<Kind, Int> = mapOf(
+            Kind.BACK to app.toque.R.drawable.ic_back,
+            Kind.HOME to app.toque.R.drawable.ic_home,
+            Kind.PLAY to app.toque.R.drawable.ic_play,
+            Kind.PAUSE to app.toque.R.drawable.ic_pause,
+            Kind.STOP to app.toque.R.drawable.ic_stop,
+            Kind.CHEVRON to app.toque.R.drawable.ic_chevron,
+            Kind.CHECK to app.toque.R.drawable.ic_check,
+            Kind.CLOSE to app.toque.R.drawable.ic_close,
+            Kind.PLUS to app.toque.R.drawable.ic_plus,
+            Kind.MINUS to app.toque.R.drawable.ic_minus,
+            Kind.SEARCH to app.toque.R.drawable.ic_search,
+            Kind.INFO to app.toque.R.drawable.ic_info,
+            Kind.CLOCK to app.toque.R.drawable.ic_clock,
+            Kind.THERMO to app.toque.R.drawable.ic_thermo,
+            Kind.SPEED to app.toque.R.drawable.ic_speed,
+            Kind.SCALE to app.toque.R.drawable.ic_scale,
+            Kind.BOOK to app.toque.R.drawable.ic_book,
+            Kind.STAR to app.toque.R.drawable.ic_star,
+            Kind.STAR_FILLED to app.toque.R.drawable.ic_star_filled,
+            Kind.SETTINGS to app.toque.R.drawable.ic_settings,
+            Kind.WRENCH to app.toque.R.drawable.ic_wrench,
+            Kind.BOLT to app.toque.R.drawable.ic_bolt,
+            Kind.WARNING to app.toque.R.drawable.ic_warning,
+            Kind.LINK to app.toque.R.drawable.ic_link,
+            Kind.MENU to app.toque.R.drawable.ic_menu,
+            Kind.CHEF_HAT to app.toque.R.drawable.ic_chef_hat,
+            Kind.POT to app.toque.R.drawable.ic_pot,
+            Kind.SYNC to app.toque.R.drawable.ic_sync,
+            Kind.FLAME to app.toque.R.drawable.ic_flame,
+            Kind.LID to app.toque.R.drawable.ic_lid,
+            Kind.EGG to app.toque.R.drawable.ic_egg,
+            Kind.TIMER to app.toque.R.drawable.ic_timer,
+            Kind.REVERSE to app.toque.R.drawable.ic_reverse,
+        )
     }
 }

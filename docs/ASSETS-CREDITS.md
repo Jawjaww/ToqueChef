@@ -80,10 +80,6 @@ sous 60 Ko.
 
 ## Icônes
 
-| Fichier | Source | Licence |
-|---|---|---|
-| `res/drawable/ic_back.xml` | [Material Symbols](https://fonts.google.com/icons) — « arrow_back » | Apache 2.0 |
-| `res/drawable/ic_home.xml` | [Material Symbols](https://fonts.google.com/icons) — « home » | Apache 2.0 |
+Dessins originaux du projet (`res/drawable/ic_*.xml`), formes pleines sur grille 24. Aucune icône
+tierce, aucune licence à respecter. Voir `docs/ICONS.md`.
 
-Tracés embarqués dans l'APK, teintés à l'exécution avec la couleur d'accent : aucun téléchargement,
-aucun cache, l'application reste autonome hors ligne.
