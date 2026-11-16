@@ -32,37 +32,41 @@ class SettingsScreen(a: MainActivity) : Screen(a) {
         val root = Ui.vertical(c)
         root.setPadding(Ui.u(22), Ui.u(14), Ui.u(22), Ui.u(18))
 
+        // Rangées complètes : 2 + 2 + 3. Les deux premières partagent la largeur, la dernière se
+        // partage en trois — aucune tuile étirée pour combler un trou, et de l'air entre les rangs.
         val pages = SettingsPage.values()
-        val rows = (pages.size + 2) / 3
-        // Largeur fixe : une rangée incomplète garde des tuiles de la même taille, pas une
-        // bannière pleine largeur.
-        val tileW = ((Ui.widthUnits - 44f - 2 * GAP) / 3f).toInt()
-        for (rowIndex in 0 until rows) {
+        val contentW = Ui.widthUnits - 44f
+        val half = ((contentW - GAP) / 2f).toInt()
+        val third = ((contentW - 2 * GAP) / 3f).toInt()
+        val layout = listOf(
+            listOf(0, 1) to half,
+            listOf(2, 3) to half,
+            listOf(4, 5, 6) to third,
+        )
+        for ((index, spec) in layout.withIndex()) {
+            val (indices, width) = spec
             val row = Ui.horizontal(c, Gravity.TOP)
-            root.addView(row, LinearLayout.LayoutParams(Ui.MATCH, Ui.u(TILE_H)))
-            for (colIndex in 0 until 3) {
-                val index = rowIndex * 3 + colIndex
-                if (index >= pages.size) break
-                val page = pages[index]
+            root.addView(row, LinearLayout.LayoutParams(Ui.MATCH, Ui.u(TILE_H)).apply {
+                if (index > 0) topMargin = Ui.u(GAP)
+            })
+            for ((slot, pageIndex) in indices.withIndex()) {
+                val page = pages[pageIndex]
                 val tile = tile(page)
                 tiles[page] = tile
-                // Un espace entre chaque tuile : sans lui, les cartes se collent et la page
-                // vire au bloc gris.
-                row.addView(tile.first, LinearLayout.LayoutParams(Ui.u(tileW), Ui.MATCH).apply {
-                    if (colIndex < 2) rightMargin = Ui.u(GAP)
+                row.addView(tile.first, LinearLayout.LayoutParams(Ui.u(width), Ui.MATCH).apply {
+                    if (slot < indices.size - 1) rightMargin = Ui.u(GAP)
                 })
             }
-            if (rowIndex < rows - 1) root.addView(Ui.spacer(c, Ui.u(GAP)))
         }
         refresh()
         return root
     }
 
     private companion object {
-        /** Hauteur d'une tuile : compacte, pour laisser respirer la grille. */
-        const val TILE_H = 148
+        /** Hauteur d'une tuile : compacte, deux lignes de contenu. */
+        const val TILE_H = 104
         /** Écart horizontal et vertical entre deux tuiles. */
-        const val GAP = 16
+        const val GAP = 18
     }
 
     private fun tile(page: SettingsPage): Pair<FrameLayout, TextView> {
@@ -72,12 +76,16 @@ class SettingsScreen(a: MainActivity) : Screen(a) {
         box.setOnFocusChangeListener { _, focused -> if (focused) { selected = page.ordinal; refresh() } }
 
         val column = Ui.vertical(c, Gravity.CENTER)
-        column.addView(Icon(c, page.icon, Ui.ACCENT), Ui.lp(Ui.u(36), Ui.u(36)))
-        column.addView(Ui.text(c, page.title, 22f, Ui.TEXT, Ui.MEDIUM).apply { gravity = Gravity.CENTER }, Ui.lp(t = 8))
+        // Icône et titre sur la même ligne : deux lignes au lieu de trois, ce qui laisse de la
+        // place entre les tuiles.
+        val head = Ui.horizontal(c, Gravity.CENTER)
+        head.addView(Icon(c, page.icon, Ui.ACCENT), Ui.lp(Ui.u(26), Ui.u(26), r = 10))
+        head.addView(Ui.text(c, page.title, 22f, Ui.TEXT, Ui.MEDIUM))
+        column.addView(head)
         val state = Ui.text(c, "", 20f, Ui.TEXT3).apply { gravity = Gravity.CENTER }
         column.addView(state, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = Ui.u(4) })
-        box.addView(column, FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP, Gravity.CENTER).apply {
-            marginStart = Ui.u(14); marginEnd = Ui.u(14)
+        box.addView(column, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.CENTER).apply {
+            marginStart = Ui.u(12); marginEnd = Ui.u(12)
         })
         return box to state
     }
