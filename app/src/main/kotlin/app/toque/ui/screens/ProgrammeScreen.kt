@@ -155,7 +155,13 @@ class ProgrammeScreen(
         val doneRow = Ui.horizontal(c)
         panel.addView(doneRow, Ui.lp(Ui.MATCH, Ui.WRAP, t = 10))
         for (d in EggDoneness.values()) {
-            val tile = square(d.label, Icon.Kind.EGG, 2) { eggDone = d; refresh() }
+            // Une icône par cuisson : coque ouverte, jaune coulant, jaune ferme.
+            val (icon, span) = when (d) {
+                EggDoneness.SOFT -> Icon.Kind.EGG_COQUE to 1
+                EggDoneness.MEDIUM -> Icon.Kind.EGG_MOLLET to 2
+                else -> Icon.Kind.EGG to 2
+            }
+            val tile = square(d.label, icon, span) { eggDone = d; refresh() }
             doneTiles += tile
             doneRow.addView(tile, squareLp(d != EggDoneness.HARD))
         }

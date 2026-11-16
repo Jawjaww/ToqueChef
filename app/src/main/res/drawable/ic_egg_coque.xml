@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- egg_coque : dessin fourni par le projet, couleurs d'origine, viewBox conservé. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+        <path
+            android:pathData="M64.5 58c8 0 14.5 5 14.5 11s-6.5 11-14.5 11-14.5-5-14.5-11 6.5-11 14.5-11Z"
+            android:fillColor="#FFF5A623" />
+        <path
+            android:pathData="M40 70h49l-5 30c-9 4-30 4-39 0Z"
+            android:fillColor="#FFF5A623" />
+        <path
+            android:pathData="M30 76c0-26 16-50 34-50s34 24 34 50Z"
+            android:strokeColor="#FF50C878"
+            android:strokeWidth="6"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M30 76h68c-6 10-18 14-34 14S36 86 30 76Z"
+            android:strokeColor="#FF50C878"
+            android:strokeWidth="6"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M32 92h64l-5 18c-16 5-38 5-54 0Z"
+            android:fillColor="#FF50C878" />
+        <path
+            android:pathData="M30.0,110.0h68.0a4.0,4.0 0 0 1 4.0,4.0v0.0a4.0,4.0 0 0 1 -4.0,4.0h-68.0a4.0,4.0 0 0 1 -4.0,-4.0v-0.0a4.0,4.0 0 0 1 4.0,-4.0Z"
+            android:fillColor="#FF50C878" />
+</vector>

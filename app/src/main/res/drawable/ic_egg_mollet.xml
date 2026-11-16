@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- egg_mollet : dessin fourni par le projet, couleurs d'origine, viewBox conservé. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+        <path
+            android:pathData="M64 12c15 0 30 28 30 56s-13 46-30 46S34 96 34 68s15-56 30-56Z"
+            android:strokeColor="#FF50C878"
+            android:strokeWidth="6"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M64.5 60c9.4 0 17 7.6 17 17 0 5-1 8-3 11 3 4 2 9-1 12 5 3 4 10-1 12-10 3-19-1-19-9 0-3 1-5 3-7-3-3-4-6-4-10 0-9.4 7.6-17 17-17Z"
+            android:fillColor="#FFF5A623" />
+        <path
+            android:pathData="M57 71c2.1-2.1 4.9-3.3 7.8-3.3"
+            android:strokeColor="#FFFFD783"
+            android:strokeWidth="4"
+            android:strokeLineCap="round" />
+</vector>

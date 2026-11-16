@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <title>Œuf mollet</title>
+  <desc>Œuf coupé : jaune coulant qui s'écoule vers le bas.</desc>
+  <path d="M64 12c15 0 30 28 30 56s-13 46-30 46S34 96 34 68s15-56 30-56Z"
+        fill="#FFFFFF" stroke="#50C878" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M64.5 60c9.4 0 17 7.6 17 17 0 5-1 8-3 11 3 4 2 9-1 12 5 3 4 10-1 12-10 3-19-1-19-9 0-3 1-5 3-7-3-3-4-6-4-10 0-9.4 7.6-17 17-17Z"
+        fill="#F5A623"/>
+  <path d="M57 71c2.1-2.1 4.9-3.3 7.8-3.3" fill="none" stroke="#FFD783"
+        stroke-width="4" stroke-linecap="round"/>
+</svg>

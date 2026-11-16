@@ -12,7 +12,7 @@ class Icon(private val context: Context, var kind: Kind, color: Int) : View(cont
     enum class Kind {
         BACK, SEARCH, PLAY, PAUSE, STOP, THERMO, SPEED, CLOCK, REVERSE, SCALE, BOOK, STAR, STAR_FILLED,
         SETTINGS, PLUS, MINUS, CHECK, CLOSE, KNEAD, STEAM, FLAME, BOLT, SYNC, LID, WARNING, HOME, WHISK, EGG,
-        CHEVRON, LINK, INFO, POT, TIMER, BLADE, MENU, CHEF_HAT, WRENCH,
+        CHEVRON, LINK, INFO, POT, TIMER, BLADE, MENU, CHEF_HAT, WRENCH, EGG_MOLLET, EGG_COQUE,
     }
 
     var color: Int = color
@@ -242,7 +242,7 @@ class Icon(private val context: Context, var kind: Kind, color: Int) : View(cont
             }
             Kind.LINK -> { canvas.drawCircle(12f, 12f, 4f, fill); canvas.drawCircle(12f, 12f, 8.5f, stroke) }
             Kind.INFO -> { canvas.drawCircle(12f, 12f, 9f, stroke); canvas.drawLine(12f, 11f, 12f, 16.5f, stroke); canvas.drawCircle(12f, 7.8f, 1.2f, fill) }
-            Kind.EGG -> {
+            Kind.EGG_COQUE, Kind.EGG_MOLLET, Kind.EGG -> {
                 // Ovale simple : le symbole de l'œuf, sans détail.
                 p.reset()
                 p.addOval(RectF(12f - 5f, 12f - 7f, 12f + 5f, 12f + 7f), Path.Direction.CW)
@@ -260,11 +260,13 @@ class Icon(private val context: Context, var kind: Kind, color: Int) : View(cont
     private companion object {
         /** Icônes servies par un fichier vectoriel ; les autres restent dessinées au trait. */
         /** Icônes dont le dessin porte ses propres couleurs. */
-        val KEEP_COLOURS: Set<Kind> = setOf(Kind.BOOK, Kind.EGG)
+        val KEEP_COLOURS: Set<Kind> = setOf(Kind.BOOK, Kind.EGG, Kind.EGG_MOLLET, Kind.EGG_COQUE)
 
         val VECTOR_IDS: Map<Kind, Int> = mapOf(
             Kind.BACK to app.toque.R.drawable.ic_back,
             Kind.EGG to app.toque.R.drawable.ic_egg,
+            Kind.EGG_COQUE to app.toque.R.drawable.ic_egg_coque,
+            Kind.EGG_MOLLET to app.toque.R.drawable.ic_egg_mollet,
             Kind.CHEF_HAT to app.toque.R.drawable.ic_chef_hat,
             Kind.BLADE to app.toque.R.drawable.ic_blade,
             Kind.WHISK to app.toque.R.drawable.ic_whisk,

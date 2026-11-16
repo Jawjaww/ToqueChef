@@ -1,20 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
-  <title>Demi-œuf dur</title>
-  <desc>Moitié d'œuf dur vue de face : ovale large, sommet arrondi, jaune plus petit placé vers le bas.</desc>
-  <path
-    d="M64 14c15 0 30 28 30 56s-13 44-30 44S34 98 34 70s15-56 30-56Z"
-    fill="#FFFFFF"
-    stroke="#50C878"
-    stroke-width="6"
-    stroke-linecap="round"
-    stroke-linejoin="round"/>
-  <path
-    d="M64.5 69.5c6.9 0 12.5 5.6 12.5 12.5s-5.6 12.5-12.5 12.5S52 88.9 52 82s5.6-12.5 12.5-12.5Z"
-    fill="#F5A623"/>
-  <path
-    d="M59.5 77c1.5-1.5 3.4-2.4 5.4-2.4"
-    fill="none"
-    stroke="#FFD783"
-    stroke-width="3.4"
-    stroke-linecap="round"/>
+  <title>Œuf dur</title>
+  <desc>Œuf coupé : jaune ferme, gros, dans la moitié basse.</desc>
+  <path d="M64 12c15 0 30 28 30 56s-13 46-30 46S34 96 34 68s15-56 30-56Z"
+        fill="#FFFFFF" stroke="#50C878" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M64.5 62c9.9 0 18 8.1 18 18s-8.1 18-18 18-18-8.1-18-18 8.1-18 18-18Z"
+        fill="#F5A623"/>
+  <path d="M57 73.5c2.2-2.2 5.1-3.4 8.1-3.4" fill="none" stroke="#FFD783"
+        stroke-width="4" stroke-linecap="round"/>
 </svg>

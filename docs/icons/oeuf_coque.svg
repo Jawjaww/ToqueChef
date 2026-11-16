@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <title>Œuf à la coque</title>
+  <desc>Coquille ouverte dans un coquetier, avec le jaune liquide visible.</desc>
+  <path d="M64.5 58c8 0 14.5 5 14.5 11s-6.5 11-14.5 11-14.5-5-14.5-11 6.5-11 14.5-11Z"
+        fill="#F5A623"/>
+  <path d="M40 70h49l-5 30c-9 4-30 4-39 0Z" fill="#F5A623" opacity="0.85"/>
+  <path d="M30 76c0-26 16-50 34-50s34 24 34 50Z"
+        fill="#FFFFFF" stroke="#50C878" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M30 76h68c-6 10-18 14-34 14S36 86 30 76Z"
+        fill="#FFFFFF" stroke="#50C878" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M32 92h64l-5 18c-16 5-38 5-54 0Z" fill="#50C878"/>
+  <rect x="26" y="110" width="76" height="8" rx="4" fill="#50C878"/>
+</svg>
