@@ -465,5 +465,6 @@
   "Arrêter": "Stop",
   "Cuisson terminée": "Cooking finished",
   "Température actuelle : %d °C": "Current temperature: %d °C",
-  "Pesée indisponible en cuisson": "Weighing unavailable while cooking"
+  "Pesée indisponible en cuisson": "Weighing unavailable while cooking",
+  "Température inconnue": "Unknown temperature"
 }

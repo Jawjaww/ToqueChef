@@ -987,9 +987,12 @@ class MiniCircle(
         addView(face, FrameLayout.LayoutParams(Ui.u(size), Ui.u(size)))
     }
 
-    fun set(text: String, active: Boolean) {
+    fun set(text: String, active: Boolean, tone: Int? = null) {
         value.text = text
-        value.setTextColor(if (active) T.DIAL_TEXT else T.DIAL_LEGEND)
+        // Une mesure fraîche peut porter une couleur d'alerte ; une mesure périmée retombe au gris.
+        val colour = if (!active) T.DIAL_LEGEND else (tone ?: T.DIAL_TEXT)
+        value.setTextColor(colour)
+        icon.color = if (active) (tone ?: T.ACCENT) else T.DIAL_LEGEND
         icon.alpha = if (active) 1f else 0.55f
         if (showBar) bar.visibility = if (active) View.VISIBLE else View.INVISIBLE
     }

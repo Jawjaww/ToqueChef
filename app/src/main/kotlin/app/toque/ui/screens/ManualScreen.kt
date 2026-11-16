@@ -392,8 +392,19 @@ class ManualScreen(a: MainActivity, preset: app.toque.core.recipes.StepMachine? 
 
         // La température est lue dans chaque trame de la base : l'afficher ne demande rien à la
         // machine, qui échantillonne déjà sa sonde pour réguler.
-        tempMini.set(if (s.hasSample) "${s.actualTempC} °C" else "—", s.hasSample)
-        tempMini.contentDescription = tr("Température actuelle : %d °C", s.actualTempC)
+        // Une trame vieille de plus d'une seconde n'est plus une mesure : elle passe en gris.
+        val fresh = s.hasSample && s.sampleAgeMs in 0..1000
+        // Au-delà du seuil de sécurité à chaud, la valeur devient une alerte et non un décor.
+        val hot = s.actualTempC >= app.toque.core.machine.Limits.HOT_C
+        val tone = when {
+            !fresh -> null
+            hot -> Ui.DANGER
+            s.actualTempC >= 40 -> Ui.WARN
+            else -> Ui.COOL
+        }
+        tempMini.set(if (fresh) "${s.actualTempC} °C" else "—", fresh, tone)
+        tempMini.contentDescription =
+            if (fresh) tr("Température actuelle : %d °C", s.actualTempC) else tr("Température inconnue")
         // Pendant une cuisson, la balance ne mesure plus rien d'exploitable : on l'éteint plutôt
         // que d'afficher un nombre qui ne bouge pas.
         val weighable = s.hasSample && !s.jobActive
