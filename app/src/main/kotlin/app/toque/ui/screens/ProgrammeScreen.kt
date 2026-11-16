@@ -102,13 +102,9 @@ class ProgrammeScreen(
             Programme.RICE -> riceStep(panel)
             else -> simpleStep(panel)
         }
-        // La photo garde une zone carrée : sur un écran large, une colonne plus large que haute
-        // laisserait des bandes blanches et le bouton déborderait du dessin.
-        val usableWidth = Ui.widthUnits - 24f
-        val photoWidth = minOf((usableWidth * 0.54f), Ui.heightUnits - 8f)
-        root.addView(panel, LinearLayout.LayoutParams(0, Ui.MATCH, 1f))
+        root.addView(panel, LinearLayout.LayoutParams(0, Ui.MATCH, 0.44f))
 
-        root.addView(photoPanel(), LinearLayout.LayoutParams(Ui.u(photoWidth), Ui.MATCH))
+        root.addView(photoPanel(), LinearLayout.LayoutParams(0, Ui.MATCH, 0.56f))
         refresh()
         return root
     }
@@ -177,8 +173,8 @@ class ProgrammeScreen(
     private fun photoPanel(): FrameLayout {
         val frame = FrameLayout(c)
         val image = ImageView(c)
-        // Photo entière, jamais rognée : on la voit en entier, du haut en bas.
-        image.scaleType = ImageView.ScaleType.FIT_CENTER
+        // La photo remplit toute la zone : elle ne flotte plus au milieu avec des bandes blanches.
+        image.scaleType = ImageView.ScaleType.CENTER_CROP
         image.setImageBitmap(DesignAssets.bitmap(c, prog.photo))
         frame.addView(image, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
 
