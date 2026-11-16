@@ -4,6 +4,7 @@ import android.content.Intent
 import android.view.Gravity
 import android.view.View
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import app.toque.Prefs
@@ -20,6 +21,7 @@ import app.toque.ui.Icon
 import app.toque.ui.MainActivity
 import app.toque.ui.Screen
 import app.toque.ui.Ui
+import app.toque.ui.design.T
 import app.toque.update.Updater
 
 /** Les six sujets de la page Réglages, chacun avec sa page. */
@@ -30,6 +32,7 @@ enum class SettingsPage(val title: String, val icon: Icon.Kind) {
     CLOCK(tr("Date et heure"), Icon.Kind.CLOCK),
     RECIPES(tr("Recettes Lidl"), Icon.Kind.SYNC),
     TOOLS(tr("Outils"), Icon.Kind.SETTINGS),
+    UPDATES(tr("Mises à jour"), Icon.Kind.SYNC),
 }
 
 /**
@@ -75,8 +78,9 @@ class SettingsPageScreen(a: MainActivity, private val page: SettingsPage) : Scre
             SettingsPage.CLOCK -> buildClock(col)
             SettingsPage.RECIPES -> buildRecipes(col)
             SettingsPage.TOOLS -> buildTools(col)
+            SettingsPage.UPDATES -> buildUpdates(col)
         }
-        return Ui.scroll(c, col)
+        return Ui.scrollBar(c, col)
     }
 
     // ------------------------------------------------------------------ machine
@@ -182,27 +186,66 @@ class SettingsPageScreen(a: MainActivity, private val page: SettingsPage) : Scre
     // ------------------------------------------------------------------ outils
 
     private fun buildTools(col: LinearLayout) {
+        // Des tuiles, pas des lignes pleine largeur : cinq outils tiennent en deux rangées, avec
+        // de l'air autour, et l'œil les range d'un coup.
         val card = w.section(c, col, tr("Outils"), Icon.Kind.SETTINGS)
-        card.addView(w.link(c, tr("Diagnostic de la base moteur")) { a.push(DiagnosticsScreen(a)) })
-        card.addView(w.link(c, tr("Bouton rotatif")) { a.push(KnobScreen(a)) })
-        card.addView(w.link(c, tr("Journal")) { a.push(LogScreen(a)) })
-        card.addView(w.link(c, tr("Paramètres Android")) { a.openAndroidSettings() })
-        card.addView(w.link(c, tr("Revenir à l'appli d'origine")) { restoreVendor() })
+        val tools = listOf(
+            Item(tr("Diagnostic"), tr("Base moteur"), Icon.Kind.WARNING) { a.push(DiagnosticsScreen(a)) },
+            Item(tr("Bouton rotatif"), tr("Molette"), Icon.Kind.SETTINGS) { a.push(KnobScreen(a)) },
+            Item(tr("Journal"), tr("Activité"), Icon.Kind.BOOK) { a.push(LogScreen(a)) },
+            Item(tr("Android"), tr("Réglages système"), Icon.Kind.SETTINGS) { a.openAndroidSettings() },
+            Item(tr("Appli d'origine"), tr("Revenir"), Icon.Kind.BACK) { restoreVendor() },
+        )
+        // Largeur fixe : une rangée incomplète garde des tuiles de la même taille.
+        val tileW = ((Ui.widthUnits - 2 * 28 - 2 * 20 - 2 * 12) / 3f).toInt()
+        var row: LinearLayout? = null
+        for ((i, item) in tools.withIndex()) {
+            if (i % 3 == 0) {
+                row = Ui.horizontal(c, Gravity.TOP)
+                card.addView(row, LinearLayout.LayoutParams(Ui.MATCH, Ui.u(TOOL_H)).apply { topMargin = if (i == 0) Ui.u(6) else Ui.u(14) })
+            }
+            val tile = FrameLayout(c)
+            tile.background = Ui.round(Ui.SURFACE2, T.CORNER_SHARP, Ui.STROKE, 1f)
+            tile.isClickable = true
+            tile.setOnClickListener { item.onClick() }
+            val column = Ui.vertical(c, Gravity.CENTER)
+            column.addView(Icon(c, item.icon, Ui.ACCENT), Ui.lp(Ui.u(30), Ui.u(30)))
+            column.addView(Ui.text(c, item.title, 20f, Ui.TEXT, Ui.MEDIUM).apply { gravity = Gravity.CENTER }, Ui.lp(t = 6))
+            column.addView(Ui.text(c, item.hint, 20f, Ui.TEXT3).apply { gravity = Gravity.CENTER }, Ui.lp(t = 2))
+            tile.addView(column, FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP, Gravity.CENTER).apply {
+                marginStart = Ui.u(10); marginEnd = Ui.u(10)
+            })
+            row?.addView(tile, LinearLayout.LayoutParams(Ui.u(tileW), Ui.MATCH).apply {
+                if (i % 3 != 2) rightMargin = Ui.u(12)
+            })
+        }
+        val version = versionName()
+        card.addView(Ui.text(c, tr("Toque %s · protocole d'après le Monsieur Cuisine Developer SDK (licence MIT). " +
+            "Projet indépendant, non affilié à Lidl ni à SilverCrest.", version), 18f, Ui.TEXT3).apply { setLineSpacing(0f, 1.1f) },
+            Ui.lp(t = 18))
+    }
 
-        val updates = w.section(c, col, tr("Mises à jour"), Icon.Kind.INFO)
-        val text = Ui.text(c, "", 20f, Ui.TEXT2).apply { setLineSpacing(0f, 1.15f) }
+    private data class Item(val title: String, val hint: String, val icon: Icon.Kind, val onClick: () -> Unit)
+
+    private companion object {
+        const val TOOL_H = 118
+    }
+
+    /** Mises à jour : son propre écran, pour que la page Outils n'ait jamais à défiler. */
+    private fun buildUpdates(col: LinearLayout) {
+        val card = w.section(c, col, tr("Mises à jour"), Icon.Kind.INFO)
+        val text = Ui.text(c, "", 22f, Ui.TEXT2).apply { setLineSpacing(0f, 1.2f) }
         updText = text
-        updates.addView(text)
+        card.addView(text)
         val buttons = Ui.horizontal(c)
         updButtons = buttons
-        updates.addView(buttons, Ui.lp(t = 12))
+        card.addView(buttons, Ui.lp(t = 14))
         Updater.onInstallError = { msg -> updateFailed(msg) }
         renderUpdate()
-
-        val version = try { a.packageManager.getPackageInfo(a.packageName, 0).versionName } catch (_: Exception) { "?" }
-        col.addView(Ui.text(c, tr("Toque %s · protocole d'après le Monsieur Cuisine Developer SDK (licence MIT). " +
-            "Projet indépendant, non affilié à Lidl ni à SilverCrest.", version), 16f, Ui.TEXT3).apply { setLineSpacing(0f, 1.1f) })
     }
+
+    private fun versionName(): String =
+        try { a.packageManager.getPackageInfo(a.packageName, 0).versionName } catch (_: Exception) { "?" }
 
     // ------------------------------------------------------------------ machine : logique
 

@@ -33,23 +33,36 @@ class SettingsScreen(a: MainActivity) : Screen(a) {
         root.setPadding(Ui.u(22), Ui.u(14), Ui.u(22), Ui.u(18))
 
         val pages = SettingsPage.values()
-        for (rowIndex in 0 until 2) {
+        val rows = (pages.size + 2) / 3
+        // Largeur fixe : une rangée incomplète garde des tuiles de la même taille, pas une
+        // bannière pleine largeur.
+        val tileW = ((Ui.widthUnits - 44f - 2 * GAP) / 3f).toInt()
+        for (rowIndex in 0 until rows) {
             val row = Ui.horizontal(c, Gravity.TOP)
-            root.addView(row, Ui.lp(Ui.MATCH, 0, 1f))
+            root.addView(row, LinearLayout.LayoutParams(Ui.MATCH, Ui.u(TILE_H)))
             for (colIndex in 0 until 3) {
                 val index = rowIndex * 3 + colIndex
                 if (index >= pages.size) break
                 val page = pages[index]
                 val tile = tile(page)
                 tiles[page] = tile
-                row.addView(tile.first, LinearLayout.LayoutParams(0, Ui.MATCH, 1f).apply {
-                    if (colIndex < 2) rightMargin = Ui.u(16)
+                // Un espace entre chaque tuile : sans lui, les cartes se collent et la page
+                // vire au bloc gris.
+                row.addView(tile.first, LinearLayout.LayoutParams(Ui.u(tileW), Ui.MATCH).apply {
+                    if (colIndex < 2) rightMargin = Ui.u(GAP)
                 })
             }
-            if (rowIndex == 0) root.addView(Ui.spacer(c, Ui.u(16)))
+            if (rowIndex < rows - 1) root.addView(Ui.spacer(c, Ui.u(GAP)))
         }
         refresh()
         return root
+    }
+
+    private companion object {
+        /** Hauteur d'une tuile : compacte, pour laisser respirer la grille. */
+        const val TILE_H = 148
+        /** Écart horizontal et vertical entre deux tuiles. */
+        const val GAP = 16
     }
 
     private fun tile(page: SettingsPage): Pair<FrameLayout, TextView> {
@@ -59,8 +72,8 @@ class SettingsScreen(a: MainActivity) : Screen(a) {
         box.setOnFocusChangeListener { _, focused -> if (focused) { selected = page.ordinal; refresh() } }
 
         val column = Ui.vertical(c, Gravity.CENTER)
-        column.addView(Icon(c, page.icon, Ui.ACCENT), Ui.lp(Ui.u(44), Ui.u(44)))
-        column.addView(Ui.text(c, page.title, 24f, Ui.TEXT, Ui.MEDIUM).apply { gravity = Gravity.CENTER }, Ui.lp(t = 10))
+        column.addView(Icon(c, page.icon, Ui.ACCENT), Ui.lp(Ui.u(36), Ui.u(36)))
+        column.addView(Ui.text(c, page.title, 22f, Ui.TEXT, Ui.MEDIUM).apply { gravity = Gravity.CENTER }, Ui.lp(t = 8))
         val state = Ui.text(c, "", 20f, Ui.TEXT3).apply { gravity = Gravity.CENTER }
         column.addView(state, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = Ui.u(4) })
         box.addView(column, FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP, Gravity.CENTER).apply {
@@ -99,6 +112,7 @@ class SettingsScreen(a: MainActivity) : Screen(a) {
         SettingsPage.CLOCK -> TimeSync.clock()
         SettingsPage.RECIPES -> tr("%d recettes", a.app.recipes.count)
         SettingsPage.TOOLS -> tr("Version %s", version())
+        SettingsPage.UPDATES -> tr("Version %s", version())
     }
 
     private fun version(): String =

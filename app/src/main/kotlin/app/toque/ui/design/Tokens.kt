@@ -16,6 +16,9 @@ object T {
     val SURFACE = Palette.SURFACE
     val SURFACE2 = Palette.SURFACE2
     val SURFACE3 = Palette.SURFACE3
+    /** Repère de défilement : discret, mais visible sur fond blanc. */
+    val SCROLL_THUMB = 0xFFC7D0C9.toInt()
+
     val STROKE = Palette.STROKE
     val STROKE_STRONG = Palette.STROKE_STRONG
     val TEXT = Palette.TEXT

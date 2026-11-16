@@ -155,6 +155,46 @@ object Ui {
         addView(child)
     }
 
+    /**
+     * Défilement **avec repère** : une barre fine à droite montre où l'on est et combien il reste.
+     *
+     * Sans elle, un contenu plus haut que l'écran ne se signale pas : on croit la page finie. Elle
+     * disparaît quand tout tient, pour ne pas ajouter un décor inutile.
+     */
+    fun scrollBar(c: Context, child: View): View {
+        val scroll = scroll(c, child)
+        val wrapper = FrameLayout(c)
+        wrapper.addView(scroll, FrameLayout.LayoutParams(MATCH, MATCH))
+        val thumb = View(c)
+        thumb.background = round(T.SCROLL_THUMB, 3f)
+        val params = FrameLayout.LayoutParams(u(4), u(40), Gravity.END or Gravity.TOP).apply {
+            rightMargin = u(4)
+        }
+        wrapper.addView(thumb, params)
+        fun update() {
+            val content = scroll.getChildAt(0)?.height ?: 0
+            val viewport = scroll.height
+            if (content <= viewport) {
+                thumb.visibility = View.INVISIBLE
+                return
+            }
+            thumb.visibility = View.VISIBLE
+            val ratio = viewport.toFloat() / content.toFloat()
+            val h = maxOf(u(40), (viewport * ratio).toInt())
+            val maxTop = viewport - h
+            val scrollable = content - viewport
+            val top = if (scrollable <= 0) 0 else (maxTop * (scroll.scrollY.toFloat() / scrollable)).toInt()
+            thumb.layoutParams = FrameLayout.LayoutParams(u(4), h, Gravity.END or Gravity.TOP).apply {
+                rightMargin = u(4)
+                topMargin = u(6) + top
+            }
+            thumb.requestLayout()
+        }
+        scroll.setOnScrollChangeListener { _, _, _, _, _ -> update() }
+        scroll.post { update() }
+        return wrapper
+    }
+
     fun spacer(c: Context, w: Int = 0, h: Int = 0, weight: Float = 0f): View =
         View(c).apply { layoutParams = LinearLayout.LayoutParams(if (w == 0 && weight > 0) 0 else u(w), u(h), weight) }
 

@@ -103,7 +103,6 @@
   "Date et heure": "Date and time",
   "Dernière synchro le %s": "Last sync: %s",
   "Diagnostic": "Diagnostics",
-  "Diagnostic de la base moteur": "Motor base diagnostics",
   "Difficile": "Hard",
   "Disponible une fois Toque installé sur le robot (mode Machine réelle)": "Available once Toque is installed on the robot (Real machine mode)",
   "Durée": "Time",
@@ -228,7 +227,6 @@
   "Ouvrir l'appli d'origine": "Open the stock app",
   "Par %s": "By %s",
   "Par défaut": "Default",
-  "Paramètres Android": "Android settings",
   "Pas d'eau (vapeur)": "No water (steam)",
   "Pas de Turbo avec le fouet": "No Turbo with the whisk",
   "Pas de chauffe en pétrissage": "No heating while kneading",
@@ -477,5 +475,10 @@
   "Pause et arrêt se font depuis la barre du bas.": "Pause and stop are on the bottom bar.",
   "Bol absent": "Bowl missing",
   "Automatique": "Automatic",
-  "Version %s": "Version %s"
+  "Version %s": "Version %s",
+  "Molette": "Knob",
+  "Activité": "Activity",
+  "Android": "Android",
+  "Réglages système": "System settings",
+  "Appli d'origine": "Stock app"
 }
