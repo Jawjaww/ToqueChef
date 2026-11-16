@@ -32,6 +32,7 @@ enum class Programme(
             tr("Le pétrissage alterne sens inverse puis sens normal, à vitesse 4."),
             tr("Ne dépassez pas 2 minutes : au-delà, la pâte se réchauffe et perd son réseau."),
         ),
+        pipelinePhoto = "programs/knead-pipeline.webp",
         icon = Icon.Kind.KNEAD,
     ),
     STEAM(
@@ -44,6 +45,7 @@ enum class Programme(
             tr("Remplissez le panier sans tasser, et posez-le sur les supports."),
             tr("La lame reste immobile pendant toute la cuisson : c'est normal."),
         ),
+        pipelinePhoto = "programs/steam-pipeline.webp",
         icon = Icon.Kind.STEAM,
     ),
     SAUTE(
@@ -56,6 +58,7 @@ enum class Programme(
             tr("Le brassage se fait en sens inverse, à vitesse 1, pour ne pas réduire en purée."),
             tr("Ne remplissez pas le bol au-delà des deux tiers : la préparation doit remuer librement."),
         ),
+        pipelinePhoto = "programs/saute-pipeline.webp",
         icon = Icon.Kind.FLAME,
     ),
     RICE(
@@ -68,6 +71,7 @@ enum class Programme(
             tr("Respectez le poids d'eau indiqué pour la variété : c'est lui qui fait la cuisson."),
             tr("À la fin, laissez reposer couvercle fermé, puis égrenez à la spatule. Ne mixez pas."),
         ),
+        pipelinePhoto = "programs/rice-pipeline.webp",
         icon = Icon.Kind.POT,
     ),
     EGGS(

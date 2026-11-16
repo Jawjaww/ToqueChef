@@ -73,3 +73,7 @@ sous 60 Ko.
 | `programs/steam.webp` | Cuisson vapeur | Fournie par le propriétaire du projet | — |
 | `programs/saute.webp` | Sauter | Fournie par le propriétaire du projet | — |
 | `programs/rice.webp` | Riz | Fournie par le propriétaire du projet | — |
+| `programs/knead-pipeline.webp` | Pétrir (guide) | Fournie par le propriétaire du projet | — |
+| `programs/steam-pipeline.webp` | Cuisson vapeur (guide) | Fournie par le propriétaire du projet | — |
+| `programs/saute-pipeline.webp` | Sauter (guide) | Fournie par le propriétaire du projet | — |
+| `programs/rice-pipeline.webp` | Riz (guide) | Fournie par le propriétaire du projet | — |

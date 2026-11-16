@@ -136,11 +136,11 @@ class DesignTest {
             emptyList()
         }
         val programBytes = programImages.sumOf { it.length() }
-        assertTrue("Budget programmes dépassé : " + programBytes + " octets", programBytes <= 240_000L)
+        assertTrue("Budget programmes dépassé : " + programBytes + " octets", programBytes <= 420_000L)
         for (image in programImages) {
             assertTrue("Crédit manquant pour " + image.name, documentation.contains("programs/" + image.name))
             assertTrue("Image trop lourde : " + image.name, image.length() <= 60_000L)
         }
-        assertTrue("Jeu de programmes incomplet : " + programImages.joinToString { it.name }, programImages.isEmpty() || programImages.size == 6)
+        assertTrue("Jeu de programmes incomplet : " + programImages.joinToString { it.name }, programImages.isEmpty() || programImages.size == 10)
     }
 }
