@@ -417,7 +417,6 @@
   "Repos : la machine s'arrête, laissez le couvercle fermé 10 minutes.": "Rest: the machine stops, leave the lid closed for 10 minutes.",
   "Égrenez délicatement à la spatule. Ne mixez pas, ne remuez pas.": "Fluff gently with a spatula. Do not blend, do not stir.",
   "Variété de riz": "Rice variety",
-  "Lancer le guide": "Start the guide",
   "Cuisson vapeur": "Steam cooking",
   "Sauter": "Sauté",
   "Riz": "Rice",
@@ -459,5 +458,11 @@
   "Versez 500 ml d'eau froide dans le bol et refermez.": "Pour 500 ml of cold water into the bowl and close it.",
   "À la fin, plongez les œufs dans l'eau froide : la cuisson s'arrête net.": "At the end, plunge the eggs into cold water: cooking stops at once.",
   "À la coque, mollet ou dur, au panier vapeur.": "Soft, medium or hard, in the steam basket.",
-  "Temps de cuisson": "Cooking time"
+  "Temps de cuisson": "Cooking time",
+  "Récapitulatif": "Summary",
+  "Calibre": "Size",
+  "Variété": "Variety",
+  "Riz pesé": "Weighed rice",
+  "Eau": "Water",
+  "Démarrage": "Start"
 }

@@ -11,7 +11,7 @@ import android.view.View
 class Icon(context: Context, var kind: Kind, color: Int) : View(context) {
     enum class Kind {
         BACK, SEARCH, PLAY, PAUSE, STOP, THERMO, SPEED, CLOCK, REVERSE, SCALE, BOOK, STAR, STAR_FILLED,
-        SETTINGS, PLUS, MINUS, CHECK, CLOSE, KNEAD, STEAM, FLAME, BOLT, SYNC, LID, WARNING, HOME, WHISK,
+        SETTINGS, PLUS, MINUS, CHECK, CLOSE, KNEAD, STEAM, FLAME, BOLT, SYNC, LID, WARNING, HOME, WHISK, EGG,
         CHEVRON, LINK, INFO, POT, TIMER, BLADE, MENU, CHEF_HAT,
     }
 
@@ -184,6 +184,12 @@ class Icon(context: Context, var kind: Kind, color: Int) : View(context) {
             }
             Kind.LINK -> { canvas.drawCircle(12f, 12f, 4f, fill); canvas.drawCircle(12f, 12f, 8.5f, stroke) }
             Kind.INFO -> { canvas.drawCircle(12f, 12f, 9f, stroke); canvas.drawLine(12f, 11f, 12f, 16.5f, stroke); canvas.drawCircle(12f, 7.8f, 1.2f, fill) }
+            Kind.EGG -> {
+                // Ovale simple : le symbole de l'œuf, sans détail.
+                p.reset()
+                p.addOval(RectF(12f - 5f, 12f - 7f, 12f + 5f, 12f + 7f), Path.Direction.CW)
+                canvas.drawPath(p, stroke)
+            }
             Kind.POT -> {
                 rect.set(4f, 9f, 20f, 20f); canvas.drawRoundRect(rect, 3f, 3f, stroke)
                 canvas.drawLine(2f, 11f, 4f, 11f, stroke); canvas.drawLine(20f, 11f, 22f, 11f, stroke)

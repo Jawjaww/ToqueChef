@@ -22,6 +22,9 @@ object T {
 
     /** Voile posé sous un texte en surimpression d'image : sombre en bas, transparent en haut. */
     /** Blanc pur des cartes qui portent une photo : le fond des images s'y fond sans liseré. */
+    /** Encart de consigne posé sur la photo : blanc translucide, lisible sur toute image. */
+    val TIP_CARD = 0xE6FFFFFF.toInt()
+
     val CARD_WHITE = 0xFFFFFFFF.toInt()
 
     val SCRIM_START = 0xB3000000.toInt()
