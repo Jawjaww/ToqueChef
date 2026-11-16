@@ -85,7 +85,8 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         left.setPadding(Ui.u(4), 0, Ui.u(14), 0)
         left.addView(back, LayoutParams(Ui.u(ICON), Ui.u(ICON)))
         left.addView(parentLabel, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { leftMargin = Ui.u(8) })
-        Ui.focusable(left, 14f, normal = android.graphics.Color.TRANSPARENT, pressed = Ui.SURFACE3)
+        // Aucun cadre : la flèche et son mot sont cliquables, sans pastille ni contour.
+        left.isClickable = true
         left.setOnClickListener { a.back() }
         addView(left, LayoutParams(0, Ui.MATCH, 1f))
 

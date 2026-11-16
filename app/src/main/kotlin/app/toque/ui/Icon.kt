@@ -61,7 +61,10 @@ class Icon(context: Context, var kind: Kind, color: Int) : View(context) {
         canvas.translate((width - 24 * s) / 2f, (height - 24 * s) / 2f)
         canvas.scale(s, s)
         if (flipX) canvas.scale(-1f, 1f, 12f, 12f)
-        stroke.strokeWidth = 2f
+        // Épaisseur arrondie au pixel entier : un trait de 2,5 px est flou, un trait de 2 px ne
+        // l'est pas. C'est ce qui donnait cet aspect « zoomé » sur les petites tailles.
+        val px = maxOf(1f, Math.round(2f * s).toFloat())
+        stroke.strokeWidth = px / s
         val p = path
         p.reset()
         when (kind) {
