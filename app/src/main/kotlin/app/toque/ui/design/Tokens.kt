@@ -5,6 +5,13 @@ import app.toque.core.design.Palette
 
 /** Façade des tokens visuels Toque. Dimensions exprimées dans la grille 1024×600. */
 object T {
+    /**
+     * Plancher de lisibilité : aucun texte de l'application ne descend sous cette taille.
+     * L'appareil est utilisé par des personnes âgées ; en dessous, un libellé se lit mal et le
+     * `DesignTest` refuse la construction.
+     */
+    const val MIN_READABLE = 20f
+
     val BG = Palette.BG
     val SURFACE = Palette.SURFACE
     val SURFACE2 = Palette.SURFACE2

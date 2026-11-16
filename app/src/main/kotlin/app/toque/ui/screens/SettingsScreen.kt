@@ -71,7 +71,7 @@ class SettingsScreen(a: MainActivity) : Screen(a) {
         twinBox.addView(host, LinearLayout.LayoutParams(0, Ui.u(58), 1f).apply { rightMargin = Ui.u(10) })
         twinBox.addView(port, LinearLayout.LayoutParams(Ui.u(120), Ui.u(58)))
         machine.addView(twinBox, Ui.lp(t = 12))
-        linkText = Ui.text(c, "", 16f, Ui.TEXT2).apply { setLineSpacing(0f, 1.15f) }
+        linkText = Ui.text(c, "", 20f, Ui.TEXT2).apply { setLineSpacing(0f, 1.15f) }
         machine.addView(linkText, Ui.lp(t = 12))
         machine.addView(Ui.button(c, tr("Appliquer"), Ui.Style.PRIMARY, Icon.Kind.CHECK, height = 58) { applyMode() }, Ui.lp(Ui.WRAP, Ui.WRAP, t = 14))
         renderModes()
@@ -82,7 +82,7 @@ class SettingsScreen(a: MainActivity) : Screen(a) {
             a.prefs.requireBowl = on
             a.machine.reconfigure { a.refusal(it) }
         })
-        bowlText = Ui.text(c, "", 15f, Ui.TEXT3).apply { setLineSpacing(0f, 1.1f) }
+        bowlText = Ui.text(c, "", 20f, Ui.TEXT3).apply { setLineSpacing(0f, 1.1f) }
         safety.addView(bowlText, Ui.lp(t = 6))
         safety.addView(toggle(tr("Montée progressive de la vitesse si le contenu est chaud"), a.prefs.hotRamp) { on ->
             a.prefs.hotRamp = on
@@ -112,7 +112,7 @@ class SettingsScreen(a: MainActivity) : Screen(a) {
             a.prefs.timeZone = z
             setClock()
         }, Ui.lp(Ui.MATCH, Ui.u(58), t = 4))
-        timeText = Ui.text(c, "", 16f, Ui.TEXT2).apply { setLineSpacing(0f, 1.15f) }
+        timeText = Ui.text(c, "", 20f, Ui.TEXT2).apply { setLineSpacing(0f, 1.15f) }
         time.addView(timeText, Ui.lp(t = 10))
         time.addView(Ui.button(c, tr("Mettre à l'heure"), Ui.Style.SECONDARY, Icon.Kind.SYNC, height = 52) { setClock() },
             Ui.lp(Ui.WRAP, Ui.WRAP, t = 10))
@@ -122,7 +122,7 @@ class SettingsScreen(a: MainActivity) : Screen(a) {
         val lidl = section(right, tr("Recettes Lidl"), Icon.Kind.SYNC)
         lidl.addView(Ui.text(c, tr("Toque télécharge lui-même les recettes officielles du Monsieur Cuisine connect sur monsieur-cuisine.com (sans compte)."),
             16f, Ui.TEXT2).apply { setLineSpacing(0f, 1.15f) })
-        syncText = Ui.text(c, "", 16f, Ui.TEXT)
+        syncText = Ui.text(c, "", 20f, Ui.TEXT)
         lidl.addView(syncText, Ui.lp(t = 10))
         val b1 = Ui.horizontal(c)
         b1.addView(Ui.button(c, tr("Synchroniser"), Ui.Style.PRIMARY, Icon.Kind.SYNC, height = 58) { sync(online = true) }, Ui.lp(Ui.WRAP, Ui.WRAP, r = 10))
@@ -137,7 +137,7 @@ class SettingsScreen(a: MainActivity) : Screen(a) {
 
         // ---- Mises à jour
         val updates = section(left, tr("Mises à jour"), Icon.Kind.INFO)
-        updText = Ui.text(c, "", 16f, Ui.TEXT2).apply { setLineSpacing(0f, 1.15f) }
+        updText = Ui.text(c, "", 20f, Ui.TEXT2).apply { setLineSpacing(0f, 1.15f) }
         updates.addView(updText)
         updButtons = Ui.horizontal(c)
         updates.addView(updButtons, Ui.lp(t = 12))
@@ -181,9 +181,9 @@ class SettingsScreen(a: MainActivity) : Screen(a) {
 
     private fun toggle(label: String, initial: Boolean, onChange: (Boolean) -> Unit): LinearLayout {
         val row = Ui.horizontal(c)
-        row.addView(Ui.text(c, label, 18f, Ui.TEXT), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        row.addView(Ui.text(c, label, 20f, Ui.TEXT), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         var state = initial
-        val sw = Ui.text(c, "", 16f, Ui.TEXT, Ui.MEDIUM).apply { gravity = Gravity.CENTER }
+        val sw = Ui.text(c, "", 20f, Ui.TEXT, Ui.MEDIUM).apply { gravity = Gravity.CENTER }
         fun paint() {
             sw.text = if (state) tr("Oui") else tr("Non")
             sw.setTextColor(if (state) Ui.SURFACE else Ui.TEXT2)
@@ -200,7 +200,7 @@ class SettingsScreen(a: MainActivity) : Screen(a) {
     private fun link(label: String, onClick: () -> Unit): LinearLayout {
         val row = Ui.horizontal(c)
         row.setPadding(0, Ui.u(14), 0, Ui.u(14))
-        row.addView(Ui.text(c, label, 18f, Ui.TEXT), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        row.addView(Ui.text(c, label, 20f, Ui.TEXT), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         row.addView(Icon(c, Icon.Kind.CHEVRON, Ui.TEXT3), LinearLayout.LayoutParams(Ui.u(20), Ui.u(20)))
         Ui.focusable(row, 8f, normal = android.graphics.Color.TRANSPARENT, pressed = Ui.SURFACE3)
         row.isClickable = true
@@ -214,7 +214,7 @@ class SettingsScreen(a: MainActivity) : Screen(a) {
         box.setPadding(Ui.u(16), 0, Ui.u(14), 0)
         Ui.focusable(box, 16f, normal = Ui.SURFACE2, pressed = Ui.SURFACE3)
         val label = options.firstOrNull { it.first == selected }?.second ?: options.first().second
-        box.addView(Ui.text(c, label, 19f, Ui.TEXT), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        box.addView(Ui.text(c, label, 20f, Ui.TEXT), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         box.addView(Icon(c, Icon.Kind.CHEVRON, Ui.TEXT2).apply { rotation = 90f }, LinearLayout.LayoutParams(Ui.u(22), Ui.u(22)))
         box.isClickable = true
         box.setOnClickListener {
@@ -227,7 +227,7 @@ class SettingsScreen(a: MainActivity) : Screen(a) {
             val height = if (options.size > 7) Ui.u(400) else ViewGroup.LayoutParams.WRAP_CONTENT
             val popup = PopupWindow(scroll, box.width, height, false)
             for ((code, name) in options) {
-                val row = Ui.text(c, name, 19f, if (code == selected) Ui.ACCENT else Ui.TEXT)
+                val row = Ui.text(c, name, 20f, if (code == selected) Ui.ACCENT else Ui.TEXT)
                 row.setPadding(Ui.u(16), Ui.u(14), Ui.u(16), Ui.u(14))
                 row.background = Ui.pressable(Ui.round(0, 0f), 0f)
                 row.isClickable = true

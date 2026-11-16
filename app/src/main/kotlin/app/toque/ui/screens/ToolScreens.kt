@@ -26,25 +26,25 @@ class DiagnosticsScreen(a: MainActivity) : Screen(a) {
         val root = Ui.horizontal(c, Gravity.TOP)
         root.setPadding(Ui.u(24), Ui.u(6), Ui.u(24), Ui.u(20))
         val left = Ui.card(c, 22f)
-        table = Ui.text(c, "", 16f, Ui.TEXT).apply { typeface = Typeface.MONOSPACE; setLineSpacing(0f, 1.2f) }
+        table = Ui.text(c, "", 20f, Ui.TEXT).apply { typeface = Typeface.MONOSPACE; setLineSpacing(0f, 1.2f) }
         left.addView(Ui.scroll(c, table), Ui.lp(Ui.MATCH, Ui.MATCH))
         root.addView(left, LinearLayout.LayoutParams(0, Ui.MATCH, 1f).apply { rightMargin = Ui.u(16) })
         val right = Ui.vertical(c)
         val fcard = Ui.card(c, 22f)
         fcard.addView(Ui.text(c, tr("TRAMES"), 15f, Ui.TEXT2, Ui.MEDIUM))
-        frames = Ui.text(c, "", 15f, Ui.COOL).apply { typeface = Typeface.MONOSPACE; setLineSpacing(0f, 1.25f) }
+        frames = Ui.text(c, "", 20f, Ui.COOL).apply { typeface = Typeface.MONOSPACE; setLineSpacing(0f, 1.25f) }
         fcard.addView(frames, Ui.lp(t = 8))
         right.addView(fcard)
         if (a.prefs.mode == Prefs.Mode.DEMO) {
             val sim = Ui.card(c, 22f)
             sim.addView(Ui.text(c, tr("BASE SIMULÉE"), 15f, Ui.TEXT2, Ui.MEDIUM))
             val r1 = Ui.horizontal(c)
-            r1.addView(Ui.button(c, tr("Ouvrir couvercle"), Ui.Style.SECONDARY, Icon.Kind.LID, height = 54, textSize = 16f) { a.machine.simulate(lid = true) }, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
-            r1.addView(Ui.button(c, tr("Fermer"), Ui.Style.SECONDARY, height = 54, textSize = 16f) { a.machine.simulate(lid = false) })
+            r1.addView(Ui.button(c, tr("Ouvrir couvercle"), Ui.Style.SECONDARY, Icon.Kind.LID, height = 54, textSize = 20f) { a.machine.simulate(lid = true) }, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
+            r1.addView(Ui.button(c, tr("Fermer"), Ui.Style.SECONDARY, height = 54, textSize = 20f) { a.machine.simulate(lid = false) })
             sim.addView(r1, Ui.lp(t = 10))
             val r2 = Ui.horizontal(c)
-            r2.addView(Ui.button(c, tr("Erreur moteur"), Ui.Style.SECONDARY, Icon.Kind.WARNING, height = 54, textSize = 16f) { a.machine.simulate(error = 5) }, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
-            r2.addView(Ui.button(c, tr("Effacer"), Ui.Style.SECONDARY, height = 54, textSize = 16f) { a.machine.simulate(error = 0) })
+            r2.addView(Ui.button(c, tr("Erreur moteur"), Ui.Style.SECONDARY, Icon.Kind.WARNING, height = 54, textSize = 20f) { a.machine.simulate(error = 5) }, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
+            r2.addView(Ui.button(c, tr("Effacer"), Ui.Style.SECONDARY, height = 54, textSize = 20f) { a.machine.simulate(error = 0) })
             sim.addView(r2, Ui.lp(t = 10))
             right.addView(sim, Ui.lp(t = 14))
         }
@@ -85,7 +85,7 @@ class LogScreen(a: MainActivity) : Screen(a) {
         val root = Ui.vertical(c)
         root.setPadding(Ui.u(24), Ui.u(6), Ui.u(24), Ui.u(20))
         val card = Ui.card(c, 22f)
-        text = Ui.text(c, "", 14f, Ui.TEXT2).apply { typeface = Typeface.MONOSPACE; setTextIsSelectable(true) }
+        text = Ui.text(c, "", 20f, Ui.TEXT2).apply { typeface = Typeface.MONOSPACE; setTextIsSelectable(true) }
         scroll = Ui.scroll(c, text)
         card.addView(scroll, Ui.lp(Ui.MATCH, Ui.MATCH))
         root.addView(card, LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))

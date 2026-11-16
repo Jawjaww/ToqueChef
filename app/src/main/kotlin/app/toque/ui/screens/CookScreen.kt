@@ -30,7 +30,12 @@ import app.toque.ui.Ui
  * eux partent ensemble, en un seul programme : la machine passe de l'un à l'autre sans arrêter
  * la lame (sauf changement de sens). La progression est mémorisée (reprise après coupure).
  */
-class CookScreen(a: MainActivity, private val recipe: Recipe, startStep: Int) : Screen(a) {
+class CookScreen(
+    a: MainActivity,
+    private val recipe: Recipe,
+    startStep: Int,
+    private val photo: String? = null,
+) : Screen(a) {
     override val title = recipe.title
     private var index = startStep.coerceIn(0, maxOf(0, recipe.steps.size - 1))
     private val reviewed = HashSet<Int>()
@@ -65,7 +70,7 @@ class CookScreen(a: MainActivity, private val recipe: Recipe, startStep: Int) : 
 
         val body = Ui.horizontal(c, Gravity.TOP)
         val left = Ui.vertical(c)
-        counter = Ui.text(c, "", 17f, Ui.TEXT2, Ui.MEDIUM).apply { letterSpacing = 0.06f }
+        counter = Ui.text(c, "", 20f, Ui.TEXT2, Ui.MEDIUM).apply { letterSpacing = 0.06f }
         left.addView(counter)
         text = Ui.text(c, "", 31f, Ui.TEXT, Ui.LIGHT).apply { setLineSpacing(0f, 1.18f) }
         left.addView(Ui.scroll(c, text), LinearLayout.LayoutParams(Ui.MATCH, 0, 1f).apply { topMargin = Ui.u(12) })
@@ -75,7 +80,7 @@ class CookScreen(a: MainActivity, private val recipe: Recipe, startStep: Int) : 
         weighBox.setPadding(Ui.u(20), Ui.u(14), Ui.u(16), Ui.u(14))
         val wRow = Ui.horizontal(c)
         wRow.addView(Icon(c, Icon.Kind.SCALE, Ui.COOL), LinearLayout.LayoutParams(Ui.u(28), Ui.u(28)).apply { rightMargin = Ui.u(12) })
-        weighLabel = Ui.ellipsize(Ui.text(c, "", 19f, Ui.TEXT, Ui.MEDIUM))
+        weighLabel = Ui.ellipsize(Ui.text(c, "", 20f, Ui.TEXT, Ui.MEDIUM))
         wRow.addView(weighLabel, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         weighValue = Ui.text(c, "", 30f, Ui.TEXT, Ui.LIGHT)
         wRow.addView(weighValue, Ui.lp(Ui.WRAP, Ui.WRAP, r = 14))
@@ -157,14 +162,26 @@ class CookScreen(a: MainActivity, private val recipe: Recipe, startStep: Int) : 
         panel.removeAllViews()
         turboBtn = null
         reviewBtn = null
+        // Photo du programme en tête du panneau : l'écran de cuisson n'en avait aucune, alors que
+        // tout le reste de l'application en porte une.
+        photo?.let { path ->
+            app.toque.ui.design.DesignAssets.bitmap(c, path)?.let { bmp ->
+                val img = android.widget.ImageView(c)
+                img.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                img.setImageBitmap(bmp)
+                img.background = Ui.round(app.toque.ui.design.T.CARD_WHITE, 20f, Ui.STROKE, 1.2f)
+                panel.addView(img, Ui.lp(Ui.MATCH, Ui.u(150), b = 12))
+            }
+        }
         val m = recipe.steps[index].machine
         if (m == null) {
             val box = Ui.vertical(c, Gravity.CENTER)
             box.addView(Icon(c, Icon.Kind.CHECK, Ui.TEXT3), LinearLayout.LayoutParams(Ui.u(48), Ui.u(48)))
-            box.addView(Ui.text(c, tr("Pas de réglage machine pour cette étape"), 18f, Ui.TEXT2).apply { gravity = Gravity.CENTER }, Ui.lp(t = 12))
+            box.addView(Ui.text(c, tr("Pas de réglage machine pour cette étape"), 21f, Ui.TEXT2).apply { gravity = Gravity.CENTER }, Ui.lp(t = 12))
             panel.addView(box, LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
-            startBtn = Ui.button(c, tr("Étape suivante"), Ui.Style.SECONDARY, Icon.Kind.CHEVRON, height = 70) { next() }
-            panel.addView(startBtn)
+            // Plus de bouton ici : le bas de page porte déjà « Suivant ». Deux commandes pour la
+            // même action donnaient deux libellés différents pour un seul geste.
+            startBtn = View(c)
             return
         }
         val head = Ui.horizontal(c)
@@ -194,7 +211,7 @@ class CookScreen(a: MainActivity, private val recipe: Recipe, startStep: Int) : 
         fun line(icon: Icon.Kind, label: String, value: String, color: Int = Ui.TEXT) {
             val r = Ui.horizontal(c)
             r.addView(Icon(c, icon, Ui.TEXT2), LinearLayout.LayoutParams(Ui.u(22), Ui.u(22)).apply { rightMargin = Ui.u(10) })
-            r.addView(Ui.text(c, label, 17f, Ui.TEXT2), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+            r.addView(Ui.text(c, label, 20f, Ui.TEXT2), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
             r.addView(Ui.text(c, value, 24f, color, Ui.LIGHT))
             grid.addView(r, Ui.lp(t = 10))
         }
@@ -219,7 +236,7 @@ class CookScreen(a: MainActivity, private val recipe: Recipe, startStep: Int) : 
             panel.addView(Ui.text(c, tr("Puis, enchaînés automatiquement :") + "\n" + list, 15f, Ui.TEXT2)
                 .apply { setLineSpacing(0f, 1.1f) }, Ui.lp(t = 10))
         }
-        panelState = Ui.text(c, "", 16f, Ui.WARN).apply { setLineSpacing(0f, 1.1f) }
+        panelState = Ui.text(c, "", 20f, Ui.WARN).apply { setLineSpacing(0f, 1.1f) }
         panel.addView(panelState, Ui.lp(t = 12))
         panel.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 0, 1f))
 
@@ -230,7 +247,7 @@ class CookScreen(a: MainActivity, private val recipe: Recipe, startStep: Int) : 
             panelInfo = tr("Réglage refusé par la sécurité : %s. Utilisez la cuisson manuelle.", violations.first().message)
         }
         if (step.needsReview && index !in reviewed && violations.isEmpty()) {
-            val rb = Ui.button(c, tr("J'ai vérifié ce réglage"), Ui.Style.GHOST, Icon.Kind.CHECK, height = 56, textSize = 17f) {
+            val rb = Ui.button(c, tr("J'ai vérifié ce réglage"), Ui.Style.GHOST, Icon.Kind.CHECK, height = 56, textSize = 20f) {
                 reviewed += index
                 buildPanel()
                 onSnapshot(a.snapshot)
@@ -252,7 +269,7 @@ class CookScreen(a: MainActivity, private val recipe: Recipe, startStep: Int) : 
             panel.addView(startBtn)
         }
         if (m.program == StepProgram.MANUAL) {
-            panel.addView(Ui.button(c, tr("Ajuster à la main"), Ui.Style.GHOST, height = 50, textSize = 16f) {
+            panel.addView(Ui.button(c, tr("Ajuster à la main"), Ui.Style.GHOST, height = 50, textSize = 20f) {
                 a.push(ManualScreen(a, m))
             }, Ui.lp(t = 8))
         }

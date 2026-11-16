@@ -169,7 +169,7 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
     private val jobRow = Ui.horizontal(a)
     private val faultRow = Ui.horizontal(a)
     private val label = Ui.ellipsize(Ui.text(a, "", 20f, Ui.TEXT, Ui.MEDIUM))
-    private val state = Ui.ellipsize(Ui.text(a, "", 16f, Ui.TEXT2))
+    private val state = Ui.ellipsize(Ui.text(a, "", 20f, Ui.TEXT2))
     private val time = Ui.text(a, "", 40f, Ui.TEXT, Ui.LIGHT)
     private val progress = ProgressLine(a)
     private val chips = Ui.horizontal(a)
@@ -180,7 +180,7 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
     private val pauseBtn: LinearLayout
     private val stopBtn: LinearLayout
     private val okBtn: LinearLayout
-    private val faultText = Ui.text(a, "", 19f, Ui.DANGER, Ui.MEDIUM)
+    private val faultText = Ui.text(a, "", 20f, Ui.DANGER, Ui.MEDIUM)
     private var last: Snapshot? = null
 
     init {

@@ -63,7 +63,7 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
         }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { rightMargin = Ui.u(12) })
         val fav = Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.STAR, height = 66) { toggleFavorite() }
         favIcon = fav.getChildAt(0) as Icon
-        favLabel = Ui.text(c, "", 18f, Ui.TEXT, Ui.MEDIUM)
+        favLabel = Ui.text(c, "", 20f, Ui.TEXT, Ui.MEDIUM)
         fav.addView(favLabel, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { leftMargin = Ui.u(8) })
         actions.addView(fav)
         left.addView(actions, Ui.lp(t = 14))
@@ -71,11 +71,11 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
         val ing = Ui.vertical(c)
         ing.addView(section(tr("Ingrédients")))
         for (g in recipe.ingredients) {
-            if (g.title.isNotBlank()) ing.addView(Ui.text(c, g.title, 17f, Ui.ACCENT, Ui.MEDIUM), Ui.lp(t = 12, b = 2))
+            if (g.title.isNotBlank()) ing.addView(Ui.text(c, g.title, 20f, Ui.ACCENT, Ui.MEDIUM), Ui.lp(t = 12, b = 2))
             for (i in g.items) {
                 val row = Ui.horizontal(c, Gravity.TOP)
-                row.addView(Ui.text(c, "•", 18f, Ui.TEXT3), Ui.lp(Ui.WRAP, Ui.WRAP, r = 10))
-                row.addView(Ui.text(c, i.display, 18f, Ui.TEXT).apply { setLineSpacing(0f, 1.1f) }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+                row.addView(Ui.text(c, "•", 20f, Ui.TEXT3), Ui.lp(Ui.WRAP, Ui.WRAP, r = 10))
+                row.addView(Ui.text(c, i.display, 20f, Ui.TEXT).apply { setLineSpacing(0f, 1.1f) }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
                 ing.addView(row, Ui.lp(t = 8))
             }
         }
@@ -106,7 +106,7 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
     // ------------------------------------------------------------------ avis
 
     private val reviewsBox by lazy { Ui.vertical(c) }
-    private val reviewsState by lazy { Ui.text(c, "", 16f, Ui.TEXT3) }
+    private val reviewsState by lazy { Ui.text(c, "", 20f, Ui.TEXT3) }
     private var moreButton: View? = null
     private var loading = false
 
@@ -143,7 +143,7 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
         for (r in p.reviews) reviewsBox.addView(reviewRow(r), Ui.lp(t = 14))
         if (p.page < p.totalPages) {
             val shown = reviewsBox.childCount - 2
-            val more = Ui.button(c, tr("Voir plus d'avis (%d sur %d)", shown, p.total), Ui.Style.GHOST, height = 50, textSize = 16f) {
+            val more = Ui.button(c, tr("Voir plus d'avis (%d sur %d)", shown, p.total), Ui.Style.GHOST, height = 50, textSize = 20f) {
                 loadReviews(apiId, p.page + 1)
             }
             moreButton = more
@@ -158,10 +158,10 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
         val head = Ui.horizontal(c)
         head.addView(Ui.text(c, "★".repeat(r.rating) + "☆".repeat(5 - r.rating), 17f, Ui.ACCENT), Ui.lp(Ui.WRAP, Ui.WRAP, r = 12))
         val who = listOf(r.author.ifBlank { tr("Anonyme") }, r.date).filter { it.isNotBlank() }.joinToString(" · ")
-        head.addView(Ui.ellipsize(Ui.text(c, who, 15f, Ui.TEXT3)), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        head.addView(Ui.ellipsize(Ui.text(c, who, 20f, Ui.TEXT3)), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         box.addView(head)
         if (r.message.isNotBlank()) {
-            box.addView(Ui.text(c, r.message, 17f, Ui.TEXT).apply { setLineSpacing(0f, 1.12f) }, Ui.lp(t = 6))
+            box.addView(Ui.text(c, r.message, 20f, Ui.TEXT).apply { setLineSpacing(0f, 1.12f) }, Ui.lp(t = 6))
         }
         if (r.reply.isNotBlank()) {
             box.addView(Ui.text(c, tr("Réponse de Monsieur Cuisine : %s", r.reply), 15f, Ui.TEXT2)
@@ -180,11 +180,11 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
 
     private fun stepRow(i: Int, s: Step): View {
         val row = Ui.horizontal(c, Gravity.TOP)
-        val num = Ui.text(c, "${i + 1}", 17f, Ui.ACCENT, Ui.MEDIUM).apply { gravity = Gravity.CENTER }
+        val num = Ui.text(c, "${i + 1}", 20f, Ui.ACCENT, Ui.MEDIUM).apply { gravity = Gravity.CENTER }
         num.background = Ui.round(Ui.ACCENT_DIM, 18f)
         row.addView(num, LinearLayout.LayoutParams(Ui.u(36), Ui.u(36)).apply { rightMargin = Ui.u(14) })
         val col = Ui.vertical(c)
-        if (s.text.isNotBlank()) col.addView(Ui.text(c, s.text, 18f, Ui.TEXT).apply { setLineSpacing(0f, 1.15f) })
+        if (s.text.isNotBlank()) col.addView(Ui.text(c, s.text, 20f, Ui.TEXT).apply { setLineSpacing(0f, 1.15f) })
         val chips = Ui.horizontal(c)
         s.weigh?.let { chips.addView(Ui.chip(c, tr("Peser %d g", it.grams), Icon.Kind.SCALE, Ui.TEXT2, size = 15f), Ui.lp(Ui.WRAP, Ui.WRAP, r = 8)) }
         s.machine?.let { m ->

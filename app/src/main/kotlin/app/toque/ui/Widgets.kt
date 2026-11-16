@@ -16,7 +16,7 @@ import app.toque.ui.design.T
 class ValueCard(c: Context, label: String, icon: Icon.Kind) : LinearLayout(c) {
     private val valueView = Ui.text(c, "", 64f, Ui.TEXT, Ui.LIGHT)
     private val unitView = Ui.text(c, "", 22f, Ui.TEXT2, Ui.LIGHT)
-    private val subView = Ui.ellipsize(Ui.text(c, "", 16f, Ui.TEXT3))
+    private val subView = Ui.ellipsize(Ui.text(c, "", 20f, Ui.TEXT3))
     private val iconView = Icon(c, icon, Ui.TEXT2)
     private val minus: View
     private val plus: View

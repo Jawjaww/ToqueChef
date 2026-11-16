@@ -88,7 +88,7 @@ class RecipesScreen(a: MainActivity, private val focusSearch: Boolean = false, f
         clear.setOnClickListener { input.setText("") }
         field.addView(clear, LinearLayout.LayoutParams(Ui.u(48), Ui.u(48)))
         bar.addView(field, LinearLayout.LayoutParams(0, Ui.u(64), 1f))
-        count = Ui.text(c, "", 17f, Ui.TEXT2)
+        count = Ui.text(c, "", 20f, Ui.TEXT2)
         bar.addView(count, Ui.lp(Ui.WRAP, Ui.WRAP, l = 18))
         root.addView(bar)
 
@@ -214,8 +214,8 @@ class RecipesScreen(a: MainActivity, private val focusSearch: Boolean = false, f
         val imageBox = FrameLayout(c)
         val image = ImageView(c)
         val initials = Ui.text(c, "", 44f, Ui.TEXT3, Ui.THIN)
-        val title = Ui.ellipsize(Ui.text(c, "", 18f, Ui.TEXT, Ui.MEDIUM), 2)
-        val meta = Ui.ellipsize(Ui.text(c, "", 15f, Ui.TEXT2))
+        val title = Ui.ellipsize(Ui.text(c, "", 20f, Ui.TEXT, Ui.MEDIUM), 2)
+        val meta = Ui.ellipsize(Ui.text(c, "", 20f, Ui.TEXT2))
         val star = Icon(c, Icon.Kind.STAR_FILLED, Ui.ACCENT)
 
         init {

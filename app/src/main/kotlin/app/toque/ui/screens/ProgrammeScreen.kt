@@ -222,7 +222,7 @@ class ProgrammeScreen(
         card.setPadding(Ui.u(16), Ui.u(12), Ui.u(16), Ui.u(12))
         card.background = Ui.round(T.TIP_CARD, 18f)
         card.addView(Icon(c, Icon.Kind.INFO, Ui.ACCENT), Ui.lp(Ui.u(26), Ui.u(26), r = 12))
-        card.addView(Ui.text(c, text, 17f, Ui.TEXT2).apply { setLineSpacing(0f, 1.05f) },
+        card.addView(Ui.text(c, text, 20f, Ui.TEXT2).apply { setLineSpacing(0f, 1.05f) },
             LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { leftMargin = Ui.u(12) })
         return card
     }
@@ -231,11 +231,11 @@ class ProgrammeScreen(
     private fun ctaButton(): View? = when {
         prog == Programme.RICE && isSummary ->
             Ui.button(c, tr("Démarrage"), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 88, textSize = 26f) {
-                a.push(CookScreen(a, RicePilot.recipe(choice.variety, grams), 0))
+                a.push(CookScreen(a, RicePilot.recipe(choice.variety, grams), 0, prog.photo))
             }
         prog == Programme.EGGS && isSummary ->
             Ui.button(c, tr("Démarrage"), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 88, textSize = 26f) {
-                a.push(CookScreen(a, EggPilot.recipe(choice.eggSize, choice.eggDone), 0))
+                a.push(CookScreen(a, EggPilot.recipe(choice.eggSize, choice.eggDone), 0, prog.photo))
             }
         prog == Programme.EGGS || prog == Programme.RICE -> null
         else -> Ui.button(c, tr("Démarrage"), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 88, textSize = 26f) {
@@ -253,12 +253,12 @@ class ProgrammeScreen(
 
     // ------------------------------------------------------------------ outils
 
-    private fun sectionLabel(text: String) = Ui.text(c, text.uppercase(), 17f, Ui.TEXT3, Ui.MEDIUM)
+    private fun sectionLabel(text: String) = Ui.text(c, text.uppercase(), 19f, Ui.TEXT3, Ui.MEDIUM)
 
     private fun recapLine(label: String, value: String): LinearLayout {
         val row = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
-        row.addView(Ui.text(c, label, 18f, Ui.TEXT3), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        row.addView(Ui.text(c, value, 22f, Ui.TEXT, Ui.MEDIUM))
+        row.addView(Ui.text(c, label, 22f, Ui.TEXT3), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        row.addView(Ui.text(c, value, 26f, Ui.TEXT, Ui.MEDIUM))
         row.setPadding(0, Ui.u(10), 0, 0)
         return row
     }
@@ -275,7 +275,7 @@ class ProgrammeScreen(
         column.addView(Icon(c, icon, Ui.ACCENT), Ui.lp(Ui.u(weight * 16 + 24), Ui.u(weight * 16 + 24)))
         // Largeur imposée par la tuile : sans elle, le libellé débordait et se faisait couper.
         column.addView(
-            Ui.text(c, label, 15f, Ui.TEXT, Ui.MEDIUM).apply { gravity = Gravity.CENTER; maxLines = 2 },
+            Ui.text(c, label, 20f, Ui.TEXT, Ui.MEDIUM).apply { gravity = Gravity.CENTER; maxLines = 2 },
             LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = Ui.u(10) },
         )
         box.addView(column, FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP, Gravity.CENTER).apply {

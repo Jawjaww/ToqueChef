@@ -59,6 +59,25 @@ class DesignTest {
         }
     }
 
+    @Test fun noTextBelowReadableFloor() {
+        // L'appareil est utilisé par des personnes âgées : aucun texte sous 20 unités.
+        val root = File("../app/src/main/kotlin")
+        val floor = 20.0
+        val textCall = Regex("""Ui\.text\([^)]*?,\s*(\d+(?:\.\d+)?)f""")
+        val textSize = Regex("""textSize = (\d+(?:\.\d+)?)f""")
+        val small = ArrayList<String>()
+        root.walkTopDown().filter { it.isFile && it.extension == "kt" }.forEach { f ->
+            f.readLines().forEachIndexed { i, line ->
+                for (r in listOf(textCall, textSize)) {
+                    val m = r.find(line) ?: continue
+                    val size = m.groupValues[1].toDouble()
+                    if (size < floor) small += f.relativeTo(root).toString() + ":" + (i + 1) + " : " + line.trim()
+                }
+            }
+        }
+        assertEquals("Textes sous le plancher de lisibilité :\n" + small.joinToString("\n"), 0, small.size)
+    }
+
     @Test fun noLiteralColorsOutsideDesignPackage() {
         val root = File("../app/src/main/kotlin")
         assertTrue("Dossier app introuvable : " + root.absolutePath, root.isDirectory)

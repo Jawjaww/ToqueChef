@@ -38,7 +38,7 @@ class HomeScreen(a: MainActivity) : Screen(a) {
         resumeCard.setPadding(Ui.u(22), Ui.u(16), Ui.u(18), Ui.u(16))
         Ui.focusable(resumeCard, 24f, normal = Ui.ACCENT_DIM, pressed = Ui.SURFACE3)
         resumeCard.addView(Icon(c, Icon.Kind.PLAY, Ui.ACCENT), LinearLayout.LayoutParams(Ui.u(26), Ui.u(26)).apply { rightMargin = Ui.u(14) })
-        resumeText = Ui.ellipsize(Ui.text(c, "", 19f, Ui.TEXT, Ui.MEDIUM), 2)
+        resumeText = Ui.ellipsize(Ui.text(c, "", 20f, Ui.TEXT, Ui.MEDIUM), 2)
         resumeCard.addView(resumeText, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         resumeCard.isClickable = true
         resumeCard.setOnClickListener {
@@ -106,7 +106,7 @@ class HomeScreen(a: MainActivity) : Screen(a) {
         }
 
         card.addView(Ui.text(c, title, 21f, Ui.TEXT, Ui.MEDIUM).apply { setLineSpacing(0f, 1.02f) }, Ui.lp(t = 8))
-        val s = Ui.ellipsize(Ui.text(c, sub, 15f, Ui.TEXT2), 2)
+        val s = Ui.ellipsize(Ui.text(c, sub, 20f, Ui.TEXT2), 2)
         card.addView(s, Ui.lp(t = 3))
         card.isClickable = true
         card.setOnClickListener { onClick() }

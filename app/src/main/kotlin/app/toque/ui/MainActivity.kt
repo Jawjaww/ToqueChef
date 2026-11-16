@@ -290,7 +290,7 @@ class MainActivity : Activity() {
 
     fun toast(message: String, color: Int = Ui.TEXT) {
         toastView?.let { root.removeView(it) }
-        val t = Ui.text(this, message, 19f, color, Ui.MEDIUM)
+        val t = Ui.text(this, message, 20f, color, Ui.MEDIUM)
         t.setPadding(Ui.u(24), Ui.u(14), Ui.u(24), Ui.u(14))
         t.background = Ui.round(Ui.SURFACE3, 40f, Ui.STROKE, 1f)
         t.gravity = Gravity.CENTER
@@ -340,7 +340,7 @@ class MainActivity : Activity() {
         head.addView(Icon(this, icon, if (danger) Ui.DANGER else Ui.ACCENT), LinearLayout.LayoutParams(Ui.u(34), Ui.u(34)).apply { rightMargin = Ui.u(14) })
         head.addView(Ui.text(this, title, 26f, Ui.TEXT, Ui.MEDIUM))
         card.addView(head)
-        card.addView(Ui.text(this, message, 19f, Ui.TEXT2).apply { setLineSpacing(0f, 1.2f) }, Ui.lp(t = 16, b = 26))
+        card.addView(Ui.text(this, message, 20f, Ui.TEXT2).apply { setLineSpacing(0f, 1.2f) }, Ui.lp(t = 16, b = 26))
         val row = Ui.horizontal(this, Gravity.END or Gravity.CENTER_VERTICAL)
         row.addView(Ui.button(this, no, Ui.Style.GHOST, height = 60) { closeOverlay() })
         row.addView(Ui.spacer(this, w = 14))
