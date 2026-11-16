@@ -9,6 +9,7 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import app.toque.Prefs
 import app.toque.core.i18n.tr
@@ -39,7 +40,7 @@ abstract class Screen(val a: MainActivity) {
 
 /** Barre supérieure : retour, titre, état de la base, heure. */
 class TopBar(private val a: MainActivity) : LinearLayout(a) {
-    private val back = Icon(a, Icon.Kind.BACK, Ui.ACCENT)
+    private val back = barIcon(app.toque.R.drawable.ic_back)
     // Plafond de largeur : un titre long ne doit pas pousser la marque et l'horloge hors écran.
     // Le libellé dit où l'on RETOURNE, pas où l'on est : « ← Réglages » se lit comme une
     // destination. Tout le bloc — flèche et mot — est cliquable.
@@ -52,7 +53,7 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
     private val brand = Ui.horizontal(a, Gravity.CENTER)
     // Pas de fond ni de contour : l'heure se lit seule dans la barre.
     private val clock = Ui.text(a, "", 22f, Ui.TEXT, Ui.LIGHT)
-    private val home = Icon(a, Icon.Kind.HOME, Ui.ACCENT)
+    private val home = barIcon(app.toque.R.drawable.ic_home)
     private lateinit var backRow: LinearLayout
     private val handler = Handler(Looper.getMainLooper())
     private val tick = object : Runnable {
@@ -63,7 +64,7 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
     }
     private companion object {
         /** Taille des deux icônes de barre : petites et nettes. */
-        const val ICON = 30
+        const val ICON = 36
     }
 
     private var adminTaps = 0
@@ -122,6 +123,20 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
     }
 
     private fun separator(): View = View(a).apply { setBackgroundColor(Ui.STROKE) }
+
+    /**
+     * Icône de barre : un vector drawable du framework, teinté à l'exécution.
+     *
+     * Le tracé vient de Material Symbols et il est rastérisé par Android à la taille exacte de
+     * la vue — plus de grille de 24 unités remise à l'échelle, donc plus de flou.
+     */
+    private fun barIcon(res: Int): ImageView = ImageView(a).apply {
+        setImageResource(res)
+        scaleType = ImageView.ScaleType.FIT_CENTER
+        @Suppress("DEPRECATION")
+        setColorFilter(Ui.ACCENT, android.graphics.PorterDuff.Mode.SRC_IN)
+        contentDescription = null
+    }
 
     fun startClock() {
         handler.removeCallbacks(tick)

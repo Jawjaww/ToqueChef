@@ -77,3 +77,13 @@ sous 60 Ko.
 | `programs/steam-pipeline.webp` | Cuisson vapeur (guide) | Fournie par le propriétaire du projet | — |
 | `programs/saute-pipeline.webp` | Sauter (guide) | Fournie par le propriétaire du projet | — |
 | `programs/rice-pipeline.webp` | Riz (guide) | Fournie par le propriétaire du projet | — |
+
+## Icônes
+
+| Fichier | Source | Licence |
+|---|---|---|
+| `res/drawable/ic_back.xml` | [Material Symbols](https://fonts.google.com/icons) — « arrow_back » | Apache 2.0 |
+| `res/drawable/ic_home.xml` | [Material Symbols](https://fonts.google.com/icons) — « home » | Apache 2.0 |
+
+Tracés embarqués dans l'APK, teintés à l'exécution avec la couleur d'accent : aucun téléchargement,
+aucun cache, l'application reste autonome hors ligne.
