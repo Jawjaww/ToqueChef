@@ -156,9 +156,10 @@ class ManualScreen(a: MainActivity, preset: app.toque.core.recipes.StepMachine? 
         startButton = PlayButton(c) { start() }
         dash.addView(
             startButton,
-            FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.BOTTOM or Gravity.END).apply {
-                rightMargin = Ui.u(8)
-                bottomMargin = Ui.u(6)
+            // Centré dans la zone basse, très près du bord : la pièce d'action ne concurrence
+            // plus les molettes, elle les clôt.
+            FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
+                bottomMargin = Ui.u(8)
                 bottomMargin = Ui.u(8)
             },
         )

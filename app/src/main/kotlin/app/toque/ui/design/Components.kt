@@ -788,14 +788,19 @@ class Dial(
  * Stop de la barre machine (rayon = demi-hauteur) — mais en orange et portant son libellé.
  * Le libellé suit l'état : « Démarrer » ou « Reprendre ».
  */
-class PlayButton(context: Context, private val action: () -> Unit) : FrameLayout(context) {
+class PlayButton(context: Context, private val action: () -> Unit) : LinearLayout(context) {
     private val icon = Icon(context, Icon.Kind.PLAY, T.SURFACE)
+    private val label = Ui.text(context, tr("Démarrer"), 26f, T.SURFACE, Ui.MEDIUM)
 
     init {
-        // Carré, icône seule : la pièce d'action n'écrit plus son nom, elle se lit d'un coup d'œil.
-        minimumWidth = Ui.u(START_SIZE)
-        minimumHeight = Ui.u(START_SIZE)
-        addView(icon, LayoutParams(Ui.u(38), Ui.u(38), Gravity.CENTER))
+        // Rectangle affiné : pictogramme et mot côte à côte, hauteur contenue, beaucoup d'air
+        // autour. Un carré plein aurait pesé plus lourd que l'action qu'il déclenche.
+        orientation = HORIZONTAL
+        gravity = Gravity.CENTER
+        minimumHeight = Ui.u(START_HEIGHT)
+        setPadding(Ui.u(30), Ui.u(6), Ui.u(34), Ui.u(6))
+        addView(icon, LayoutParams(Ui.u(26), Ui.u(26)).apply { rightMargin = Ui.u(12) })
+        addView(label, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
         background = Pills.accent()
         isClickable = true
         isFocusable = true
@@ -813,14 +818,14 @@ class PlayButton(context: Context, private val action: () -> Unit) : FrameLayout
         alpha = if (enabled) 1f else T.DISABLED_ALPHA
     }
 
-    /** Conservé pour les écrans qui changent le libellé : ici il ne sert qu'à l'accessibilité. */
     fun setLabel(text: String) {
+        label.text = text
         contentDescription = text
     }
 
     private companion object {
-        /** Côté du carré, en unités. */
-        const val START_SIZE = 88f
+        /** Hauteur du rectangle, en unités : c'est aussi le double du rayon des coins. */
+        const val START_HEIGHT = 58f
     }
 }
 
