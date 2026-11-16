@@ -463,5 +463,7 @@
   "Cuisson en cours": "Cooking",
   "La machine travaille. Vous pouvez arrêter à tout moment.": "The machine is working. You can stop at any time.",
   "Arrêter": "Stop",
-  "Cuisson terminée": "Cooking finished"
+  "Cuisson terminée": "Cooking finished",
+  "Température actuelle : %d °C": "Current temperature: %d °C",
+  "Pesée indisponible en cuisson": "Weighing unavailable while cooking"
 }
