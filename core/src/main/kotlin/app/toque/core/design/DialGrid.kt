@@ -36,7 +36,11 @@ object DialGrids {
     /** Part de la largeur réellement utilisée : les molettes ne touchent pas les bords. */
     const val WIDTH_USE = 0.90f
     const val GAP = 32f
-    const val BAND_RATIO = 0.21f
+    /**
+     * Distance du centre des molettes à la ligne des commandes, en multiples du diamètre.
+     * À 0,21 les pastilles mordaient sur la couronne de crans ; il faut passer sous le crantage.
+     */
+    const val BAND_RATIO = 0.34f
     const val CONTROL_RATIO = 0.27f
     const val BADGE_RATIO = 0.34f
 

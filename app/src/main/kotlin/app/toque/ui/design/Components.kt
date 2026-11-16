@@ -789,10 +789,10 @@ class Dial(
  * Le libellé suit l'état : « Démarrer » ou « Reprendre ».
  */
 class PlayButton(context: Context, private val action: () -> Unit) : LinearLayout(context) {
-    private val icon = Icon(context, Icon.Kind.PLAY, T.ACCENT_INK)
+    private val icon = Icon(context, Icon.Kind.PLAY, T.SURFACE)
     // Plus grand plutôt que plus sombre : assombrir l'encre pour gagner du contraste la faisait
     // virer au marron, ce qui salissait le bouton.
-    private val label = Ui.text(context, tr("Démarrer"), 36f, T.ACCENT_INK, Ui.MEDIUM)
+    private val label = Ui.text(context, tr("Démarrer"), 36f, T.SURFACE, Ui.MEDIUM)
 
     init {
         orientation = HORIZONTAL
@@ -802,7 +802,7 @@ class PlayButton(context: Context, private val action: () -> Unit) : LinearLayou
         addView(icon, Ui.lp(Ui.u(34), Ui.u(34), r = 14))
         addView(label, Ui.lp(Ui.WRAP, Ui.WRAP, l = 12))
         // Même pastille mécanique que les boutons de la barre machine : une seule famille.
-        background = Pills.primary()
+        background = Pills.accent()
         isClickable = true
         isFocusable = true
         setOnClickListener {

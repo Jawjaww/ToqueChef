@@ -106,6 +106,14 @@ object Pills {
         border = 0xFFDCE4DA.toInt(),
     )
 
+    /** Action principale : fond vert, encre blanche. */
+    fun accent(): PillBackground = PillBackground(
+        // Le couple validé par le test de contraste : blanc sur ce dégradé tient 3,5:1.
+        faceTop = app.toque.core.design.Palette.START_TOP,
+        faceBottom = app.toque.core.design.Palette.START_BOTTOM,
+        border = app.toque.core.design.Palette.START_BOTTOM,
+    )
+
     fun secondary(): PillBackground = PillBackground(
         faceTop = 0xFFFFFFFF.toInt(),
         faceBottom = 0xFFFFFFFF.toInt(),
