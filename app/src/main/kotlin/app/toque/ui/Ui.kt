@@ -1,5 +1,6 @@
 package app.toque.ui
 
+import app.toque.core.design.CanvasFit
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
@@ -79,11 +80,13 @@ object Ui {
     fun init(widthPx: Int, heightPx: Int) {
         val w = maxOf(widthPx, heightPx)
         val h = minOf(widthPx, heightPx)
-        scale = minOf(w / 1024f, h / 600f)
+        scale = CanvasFit.scaleFor(widthPx, heightPx)
         if (scale > 0f) {
             widthUnits = w / scale
             heightUnits = h / scale
         }
+        // Trace de vérité : c'est ce qui est réellement dessiné, pas ce que montre une fenêtre.
+        android.util.Log.i("toque", "canvas ${w}x${h} scale $scale")
     }
 
     fun u(v: Float): Int = Math.round(v * scale)
