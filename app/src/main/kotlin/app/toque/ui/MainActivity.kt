@@ -62,8 +62,13 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         app = ToqueApp.of(this)
-        val dm = resources.displayMetrics
-        Ui.init(dm.widthPixels, dm.heightPixels)
+        // Taille RÉELLE de l'écran, pas la zone laissée par les barres système :
+        // `resources.displayMetrics` renvoyait 1024 × 540 (barre d'état comptée) et toute
+        // l'interface se retrouvait réduite à 90 %, avec un canevas faux.
+        val real = android.util.DisplayMetrics()
+        @Suppress("DEPRECATION")
+        windowManager.defaultDisplay.getRealMetrics(real)
+        Ui.init(real.widthPixels, real.heightPixels)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         // Fond gris très clair en dégradé vertical : plus neutre que l'ivoire, il s'accorde
         // avec la face des molettes et laisse la lumière venir du haut.
