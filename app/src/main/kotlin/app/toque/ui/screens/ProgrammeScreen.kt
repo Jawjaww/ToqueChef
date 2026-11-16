@@ -88,11 +88,12 @@ class ProgrammeScreen(
 
     override fun build(): View {
         val root = Ui.horizontal(c, Gravity.TOP)
-        root.setPadding(Ui.u(18), Ui.u(10), Ui.u(18), Ui.u(18))
+        // Aucune marge à droite, en haut ni en bas : la photo prend tout l'espace qui reste.
+        root.setPadding(Ui.u(24), 0, 0, 0)
 
+        // Les choix ne sont plus enfermés dans une carte : ils vivent sur la page.
         val panel = Ui.vertical(c)
-        panel.setPadding(Ui.u(24), Ui.u(22), Ui.u(24), Ui.u(22))
-        panel.background = Ui.round(T.CARD_WHITE, 26f, Ui.STROKE, 1.2f)
+        panel.setPadding(0, Ui.u(16), Ui.u(20), Ui.u(16))
         panel.addView(Ui.text(c, prog.title.uppercase(), 20f, Ui.TEXT3, Ui.MEDIUM).apply { gravity = Gravity.CENTER },
             Ui.lp(Ui.MATCH, Ui.WRAP))
         panel.addView(Ui.spacer(c, Ui.u(18)))
@@ -101,7 +102,7 @@ class ProgrammeScreen(
             Programme.RICE -> riceStep(panel)
             else -> simpleStep(panel)
         }
-        root.addView(panel, LinearLayout.LayoutParams(0, Ui.MATCH, 0.44f).apply { rightMargin = Ui.u(18) })
+        root.addView(panel, LinearLayout.LayoutParams(0, Ui.MATCH, 0.46f))
 
         root.addView(photoPanel(), LinearLayout.LayoutParams(0, Ui.MATCH, 0.56f))
         refresh()
@@ -172,9 +173,9 @@ class ProgrammeScreen(
     private fun photoPanel(): FrameLayout {
         val frame = FrameLayout(c)
         val image = ImageView(c)
-        image.scaleType = ImageView.ScaleType.CENTER_CROP
+        // Photo entière, jamais rognée : on la voit en entier, du haut en bas.
+        image.scaleType = ImageView.ScaleType.FIT_CENTER
         image.setImageBitmap(DesignAssets.bitmap(c, prog.photo))
-        image.background = Ui.round(T.CARD_WHITE, 26f, Ui.STROKE, 1.2f)
         frame.addView(image, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
 
         // La marche à suivre vit sur la photo, en encarts blancs — plus dans le panneau.
@@ -207,16 +208,43 @@ class ProgrammeScreen(
     private fun ctaButton(): View? = when {
         prog == Programme.RICE && isSummary ->
             Ui.button(c, tr("Démarrage"), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 88, textSize = 26f) {
-                a.push(CookScreen(a, RicePilot.recipe(choice.variety, grams), 0, prog.pipelinePhoto))
+                a.push(ProgrammeRunScreen(a, prog, RicePilot.recipe(choice.variety, grams)))
             }
         prog == Programme.EGGS && isSummary ->
             Ui.button(c, tr("Démarrage"), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 88, textSize = 26f) {
-                a.push(CookScreen(a, EggPilot.recipe(choice.eggSize, choice.eggDone), 0, prog.pipelinePhoto))
+                a.push(ProgrammeRunScreen(a, prog, EggPilot.recipe(choice.eggSize, choice.eggDone)))
             }
         prog == Programme.EGGS || prog == Programme.RICE -> null
         else -> Ui.button(c, tr("Démarrage"), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 88, textSize = 26f) {
-            a.startJob(job())
+            a.push(ProgrammeRunScreen(a, prog, simpleRecipe()))
         }.also { action = it }
+    }
+
+    /**
+     * Le programme simple devient une recette : les deux premières consignes à cocher, la machine
+     * au milieu, la dernière consigne en message de fin.
+     */
+    private fun simpleRecipe(): app.toque.core.recipes.Recipe {
+        val program = when (prog) {
+            Programme.KNEAD -> app.toque.core.recipes.StepProgram.KNEAD
+            Programme.STEAM -> app.toque.core.recipes.StepProgram.STEAM
+            else -> app.toque.core.recipes.StepProgram.TOAST
+        }
+        val steps = ArrayList<app.toque.core.recipes.Step>()
+        for (tip in prog.steps.take(2)) steps += app.toque.core.recipes.Step(text = tip)
+        steps += app.toque.core.recipes.Step(
+            text = tr("Cuisson lancée."),
+            machine = app.toque.core.recipes.StepMachine(program = program, seconds = seconds),
+        )
+        prog.steps.lastOrNull()?.let { steps += app.toque.core.recipes.Step(text = it) }
+        return app.toque.core.recipes.Recipe(
+            id = "prog-" + prog.key,
+            title = prog.title,
+            totalMinutes = (seconds / 60).coerceAtLeast(1),
+            difficulty = 1,
+            source = app.toque.core.recipes.RecipeSource.USER,
+            steps = steps,
+        )
     }
 
     private fun job() = when (prog) {

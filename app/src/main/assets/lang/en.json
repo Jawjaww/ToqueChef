@@ -457,5 +457,12 @@
   "À la fin, plongez les œufs dans l'eau froide : la cuisson s'arrête net.": "At the end, plunge the eggs into cold water: cooking stops at once.",
   "À la coque, mollet ou dur, au panier vapeur.": "Soft, medium or hard, in the steam basket.",
   "Temps de cuisson": "Cooking time",
-  "Démarrage": "Start"
+  "Démarrage": "Start",
+  "Cuisson lancée.": "Cooking started.",
+  "Préparation": "Preparation",
+  "Cochez chaque geste fait, puis démarrez.": "Tick each step you have done, then start.",
+  "Cuisson en cours": "Cooking",
+  "La machine travaille. Vous pouvez arrêter à tout moment.": "The machine is working. You can stop at any time.",
+  "Arrêter": "Stop",
+  "Cuisson terminée": "Cooking finished"
 }
