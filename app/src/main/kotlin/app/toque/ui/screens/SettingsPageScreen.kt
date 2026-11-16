@@ -1,0 +1,463 @@
+package app.toque.ui.screens
+
+import android.content.Intent
+import android.view.Gravity
+import android.view.View
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
+import app.toque.Prefs
+import app.toque.TimeSync
+import app.toque.core.i18n.I18n
+import app.toque.core.i18n.tr
+import app.toque.core.machine.RootShell
+import app.toque.core.machine.Snapshot
+import app.toque.core.time.ZoneLookup
+import app.toque.core.update.Release
+import app.toque.recipes.LidlSync
+import app.toque.recipes.OnlineSync
+import app.toque.ui.Icon
+import app.toque.ui.MainActivity
+import app.toque.ui.Screen
+import app.toque.ui.Ui
+import app.toque.update.Updater
+
+/** Les six sujets de la page Réglages, chacun avec sa page. */
+enum class SettingsPage(val title: String, val icon: Icon.Kind) {
+    MACHINE(tr("Machine"), Icon.Kind.POT),
+    SAFETY(tr("Sécurité"), Icon.Kind.WARNING),
+    LANGUAGE("Langue · Language", Icon.Kind.INFO),
+    CLOCK(tr("Date et heure"), Icon.Kind.CLOCK),
+    RECIPES(tr("Recettes Lidl"), Icon.Kind.SYNC),
+    TOOLS(tr("Outils"), Icon.Kind.SETTINGS),
+}
+
+/**
+ * Une page de réglages, un seul sujet.
+ *
+ * Le comportement est celui de l'ancienne page unique, déplacé tel quel : mêmes préférences,
+ * mêmes actions, mêmes textes. Seule la mise en page change — une colonne, une carte.
+ */
+class SettingsPageScreen(a: MainActivity, private val page: SettingsPage) : Screen(a) {
+    override val title = page.title
+
+    private var modeRow: LinearLayout? = null
+    private var twinBox: LinearLayout? = null
+    private var host: EditText? = null
+    private var port: EditText? = null
+    private var syncText: TextView? = null
+    private var bowlText: TextView? = null
+    private var linkText: TextView? = null
+    private var timeText: TextView? = null
+    private var updText: TextView? = null
+    private var updButtons: LinearLayout? = null
+
+    private var settingTime = false
+    private var mode = a.prefs.mode
+    private var syncing = false
+
+    private enum class Upd { IDLE, CHECKING, UP_TO_DATE, AVAILABLE, DOWNLOADING, INSTALLING, ERROR }
+    private val updater by lazy { Updater(a) }
+    private var upd = Upd.IDLE
+    private var release: Release? = null
+    private var updMessage = ""
+    private var updPercent = 0
+
+    private val w = SettingsWidgets
+
+    override fun build(): View {
+        val col = Ui.vertical(c)
+        col.setPadding(Ui.u(28), Ui.u(14), Ui.u(28), Ui.u(28))
+        when (page) {
+            SettingsPage.MACHINE -> buildMachine(col)
+            SettingsPage.SAFETY -> buildSafety(col)
+            SettingsPage.LANGUAGE -> buildLanguage(col)
+            SettingsPage.CLOCK -> buildClock(col)
+            SettingsPage.RECIPES -> buildRecipes(col)
+            SettingsPage.TOOLS -> buildTools(col)
+        }
+        return Ui.scroll(c, col)
+    }
+
+    // ------------------------------------------------------------------ machine
+
+    private fun buildMachine(col: LinearLayout) {
+        val card = w.section(c, col, tr("Machine"), Icon.Kind.POT)
+        val modes = Ui.horizontal(c)
+        modeRow = modes
+        card.addView(modes, Ui.lp(t = 4))
+        val twin = Ui.horizontal(c)
+        twinBox = twin
+        val h = w.field(c, a.prefs.twinHost, tr("Hôte"))
+        val p = w.numberField(c, a.prefs.twinPort.toString(), "Port")
+        host = h
+        port = p
+        twin.addView(h, LinearLayout.LayoutParams(0, Ui.u(58), 1f).apply { rightMargin = Ui.u(10) })
+        twin.addView(p, LinearLayout.LayoutParams(Ui.u(120), Ui.u(58)))
+        card.addView(twin, Ui.lp(t = 12))
+        val link = Ui.text(c, "", 20f, Ui.TEXT2).apply { setLineSpacing(0f, 1.15f) }
+        linkText = link
+        card.addView(link, Ui.lp(t = 12))
+        card.addView(Ui.button(c, tr("Appliquer"), Ui.Style.PRIMARY, Icon.Kind.CHECK, height = 58) { applyMode() },
+            Ui.lp(Ui.WRAP, Ui.WRAP, t = 14))
+        renderModes()
+    }
+
+    // ------------------------------------------------------------------ sécurité
+
+    private fun buildSafety(col: LinearLayout) {
+        val card = w.section(c, col, tr("Sécurité"), Icon.Kind.WARNING)
+        card.addView(w.toggle(c, tr("Exiger la détection du bol"), a.prefs.requireBowl) { on ->
+            a.prefs.requireBowl = on
+            a.machine.reconfigure { a.refusal(it) }
+        })
+        val bowl = Ui.text(c, "", 20f, Ui.TEXT3).apply { setLineSpacing(0f, 1.1f) }
+        bowlText = bowl
+        card.addView(bowl, Ui.lp(t = 6))
+        card.addView(w.toggle(c, tr("Montée progressive de la vitesse si le contenu est chaud"), a.prefs.hotRamp) { on ->
+            a.prefs.hotRamp = on
+            a.machine.reconfigure { a.refusal(it) }
+        }, Ui.lp(t = 10))
+        card.addView(Ui.text(c, tr("À partir de 60 °C, la lame atteint sa vitesse en 2 à 3 secondes pour éviter les projections. À froid, elle y va directement."),
+            16f, Ui.TEXT3).apply { setLineSpacing(0f, 1.1f) }, Ui.lp(t = 6))
+        card.addView(w.toggle(c, tr("Enchaîner les étapes machine des recettes"), a.prefs.chainSteps) { a.prefs.chainSteps = it }, Ui.lp(t = 10))
+        card.addView(Ui.text(c, tr("Les réglages qui se suivent sans geste à faire entre eux partent ensemble d'un seul appui sur Lancer : la lame passe directement à la vitesse et à la température suivantes."),
+            16f, Ui.TEXT3).apply { setLineSpacing(0f, 1.1f) }, Ui.lp(t = 6))
+        card.addView(w.toggle(c, tr("Sons"), a.prefs.sound) { a.prefs.sound = it }, Ui.lp(t = 10))
+        onSnapshot(a.snapshot)
+    }
+
+    // ------------------------------------------------------------------ langue
+
+    private fun buildLanguage(col: LinearLayout) {
+        val card = w.section(c, col, "Langue · Language", Icon.Kind.INFO)
+        val options = listOf(I18n.AUTO to tr("Automatique (langue du système)")) + I18n.languages.map { it.code to it.name }
+        card.addView(w.dropdown(c, options, a.prefs.language) { code ->
+            a.prefs.language = code
+            a.applyLanguage()
+        }, Ui.lp(Ui.MATCH, Ui.u(58), t = 4))
+    }
+
+    // ------------------------------------------------------------------ heure
+
+    private fun buildClock(col: LinearLayout) {
+        val card = w.section(c, col, tr("Date et heure"), Icon.Kind.CLOCK)
+        val zones = listOf(ZoneLookup.AUTO to tr("Automatique (d'après la connexion Internet)")) +
+            (ZoneLookup.COMMON + listOf(TimeSync.current(), a.prefs.timeZone))
+                .filter { it != ZoneLookup.AUTO }.distinct().map { it to it.replace('_', ' ') }
+        card.addView(w.dropdown(c, zones, a.prefs.timeZone) { z ->
+            a.prefs.timeZone = z
+            setClock()
+        }, Ui.lp(Ui.MATCH, Ui.u(58), t = 4))
+        val text = Ui.text(c, "", 20f, Ui.TEXT2).apply { setLineSpacing(0f, 1.15f) }
+        timeText = text
+        card.addView(text, Ui.lp(t = 10))
+        card.addView(Ui.button(c, tr("Mettre à l'heure"), Ui.Style.SECONDARY, Icon.Kind.SYNC, height = 52) { setClock() },
+            Ui.lp(Ui.WRAP, Ui.WRAP, t = 10))
+        refreshTime()
+    }
+
+    // ------------------------------------------------------------------ recettes
+
+    private fun buildRecipes(col: LinearLayout) {
+        val card = w.section(c, col, tr("Recettes Lidl"), Icon.Kind.SYNC)
+        card.addView(Ui.text(c, tr("Toque télécharge lui-même les recettes officielles du Monsieur Cuisine connect sur monsieur-cuisine.com (sans compte)."),
+            17f, Ui.TEXT2).apply { setLineSpacing(0f, 1.15f) })
+        val text = Ui.text(c, "", 20f, Ui.TEXT)
+        syncText = text
+        card.addView(text, Ui.lp(t = 10))
+        val b1 = Ui.horizontal(c)
+        b1.addView(Ui.button(c, tr("Synchroniser"), Ui.Style.PRIMARY, Icon.Kind.SYNC, height = 58) { sync(online = true) }, Ui.lp(Ui.WRAP, Ui.WRAP, r = 10))
+        card.addView(b1, Ui.lp(t = 12))
+        card.addView(Ui.text(c, tr("Autre source : les recettes déjà présentes dans l'appli d'origine du robot (remplacent celles du site)."),
+            16f, Ui.TEXT3).apply { setLineSpacing(0f, 1.1f) }, Ui.lp(t = 12))
+        val b2 = Ui.horizontal(c)
+        b2.addView(Ui.button(c, tr("Importer de l'appli d'origine"), Ui.Style.SECONDARY, height = 52) { sync(online = false) }, Ui.lp(Ui.WRAP, Ui.WRAP, r = 10))
+        b2.addView(Ui.button(c, tr("Ouvrir l'appli d'origine"), Ui.Style.GHOST, Icon.Kind.LINK, height = 52) { a.openVendorApp() })
+        card.addView(b2, Ui.lp(t = 6))
+        card.addView(w.toggle(c, tr("Synchro automatique chaque nuit"), a.prefs.autoSync) { a.prefs.autoSync = it }, Ui.lp(t = 10))
+        refreshSync()
+    }
+
+    // ------------------------------------------------------------------ outils
+
+    private fun buildTools(col: LinearLayout) {
+        val card = w.section(c, col, tr("Outils"), Icon.Kind.SETTINGS)
+        card.addView(w.link(c, tr("Diagnostic de la base moteur")) { a.push(DiagnosticsScreen(a)) })
+        card.addView(w.link(c, tr("Bouton rotatif")) { a.push(KnobScreen(a)) })
+        card.addView(w.link(c, tr("Journal")) { a.push(LogScreen(a)) })
+        card.addView(w.link(c, tr("Paramètres Android")) { a.openAndroidSettings() })
+        card.addView(w.link(c, tr("Revenir à l'appli d'origine")) { restoreVendor() })
+
+        val updates = w.section(c, col, tr("Mises à jour"), Icon.Kind.INFO)
+        val text = Ui.text(c, "", 20f, Ui.TEXT2).apply { setLineSpacing(0f, 1.15f) }
+        updText = text
+        updates.addView(text)
+        val buttons = Ui.horizontal(c)
+        updButtons = buttons
+        updates.addView(buttons, Ui.lp(t = 12))
+        Updater.onInstallError = { msg -> updateFailed(msg) }
+        renderUpdate()
+
+        val version = try { a.packageManager.getPackageInfo(a.packageName, 0).versionName } catch (_: Exception) { "?" }
+        col.addView(Ui.text(c, tr("Toque %s · protocole d'après le Monsieur Cuisine Developer SDK (licence MIT). " +
+            "Projet indépendant, non affilié à Lidl ni à SilverCrest.", version), 16f, Ui.TEXT3).apply { setLineSpacing(0f, 1.1f) })
+    }
+
+    // ------------------------------------------------------------------ machine : logique
+
+    private fun renderModes() {
+        val row = modeRow ?: return
+        row.removeAllViews()
+        for (m in Prefs.Mode.values()) {
+            row.addView(Ui.toggleChip(c, when (m) {
+                Prefs.Mode.DEMO -> tr("Démo")
+                Prefs.Mode.TWIN -> tr("Jumeau (PC)")
+                Prefs.Mode.HARDWARE -> tr("Machine réelle")
+            }, mode == m) { mode = m; renderModes() }, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
+        }
+        twinBox?.visibility = if (mode == Prefs.Mode.TWIN) View.VISIBLE else View.GONE
+        linkText?.text = when (mode) {
+            Prefs.Mode.DEMO -> tr("Base moteur simulée : pour essayer l'appli sur n'importe quel appareil Android.")
+            Prefs.Mode.TWIN -> tr("Jumeau numérique du SDK lancé sur un PC (tools/twin.py). Avec « adb reverse tcp:8765 tcp:8765 », gardez 127.0.0.1.")
+            Prefs.Mode.HARDWARE -> tr("Pilote le vrai moteur par le port série. Exige le root. L'appli d'origine est coupée du moteur (réversible).")
+        }
+    }
+
+    private fun applyMode() {
+        if (a.snapshot.busy) {
+            a.toast(tr("Arrêtez d'abord le programme en cours"), Ui.WARN)
+            return
+        }
+        if (mode == Prefs.Mode.HARDWARE && a.prefs.mode != Prefs.Mode.HARDWARE) {
+            a.confirm(
+                tr("Piloter la vraie machine"),
+                tr("Toque va prendre le contrôle du moteur et de la chauffe à la place de l'appli d'origine.\n\n" +
+                    "Premier essai : bol vide, couvercle fermé, à portée de l'interrupteur principal. " +
+                    "Si quoi que ce soit semble anormal, coupez l'interrupteur."),
+                tr("Continuer"), danger = true,
+            ) { prepareHardware() }
+            return
+        }
+        save()
+    }
+
+    private fun save() {
+        a.prefs.mode = mode
+        a.prefs.bootLaunch = true
+        a.prefs.twinHost = host?.text?.toString()?.trim().orEmpty().ifEmpty { "127.0.0.1" }
+        a.prefs.twinPort = port?.text?.toString()?.trim()?.toIntOrNull() ?: 8765
+        a.machine.reconfigure { v -> if (v.ok) a.toast(tr("Mode : %s", mode.label), Ui.OK) else a.refusal(v) }
+        a.refreshTitle()
+    }
+
+    private fun prepareHardware() {
+        a.toast(tr("Vérifications…"))
+        Thread {
+            val problems = ArrayList<String>()
+            if (!RootShell.available()) problems += tr("accès root refusé")
+            val sync = LidlSync(a, a.prefs, a.app.recipes, a.app.log)
+            if (problems.isEmpty() && sync.installed()) {
+                if (sync.components().hardwareService != null && !sync.setVendorHardware(false))
+                    problems += tr("impossible de couper l'appli d'origine du moteur")
+                sync.forceStop()
+            }
+            view.post {
+                if (problems.isNotEmpty()) {
+                    a.confirm(tr("Machine réelle indisponible"), problems.joinToString("\n") { "• $it" }, "OK", tr("Fermer")) {}
+                } else save()
+            }
+        }.start()
+    }
+
+    private fun restoreVendor() {
+        a.confirm(
+            tr("Revenir à l'appli d'origine"),
+            tr("Toque libère le moteur, rend l'accès à l'appli Monsieur Cuisine d'origine et passe en mode Démo. " +
+                "Toque ne s'ouvrira plus au démarrage du robot."),
+            tr("Revenir"),
+        ) {
+            a.prefs.mode = Prefs.Mode.DEMO
+            a.prefs.bootLaunch = false
+            a.machine.reconfigure {
+                Thread {
+                    val sync = LidlSync(a, a.prefs, a.app.recipes, a.app.log)
+                    sync.setVendorHardware(true)
+                    val launch = sync.components().launch
+                    view.post {
+                        if (launch != null) a.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        else a.toast(tr("Appli d'origine introuvable"), Ui.WARN)
+                    }
+                }.start()
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ recettes : logique
+
+    private fun sync(online: Boolean) {
+        if (syncing) return
+        if (!online && a.prefs.mode != Prefs.Mode.HARDWARE) {
+            a.toast(tr("Disponible une fois Toque installé sur le robot (mode Machine réelle)"), Ui.WARN)
+            return
+        }
+        syncing = true
+        syncText?.text = tr("Synchronisation en cours… (quelques minutes)")
+        Thread {
+            val r = if (online) OnlineSync(a, a.prefs, a.app.recipes, a.app.log).sync { msg -> view.post { syncText?.text = msg } }
+            else LidlSync(a, a.prefs, a.app.recipes, a.app.log).importNow { msg -> view.post { syncText?.text = msg } }
+            view.post {
+                syncing = false
+                refreshSync()
+                a.toast(r.message, if (r.ok) Ui.OK else Ui.WARN)
+            }
+        }.start()
+    }
+
+    private fun refreshSync() {
+        val last = a.prefs.lastSyncResult
+        syncText?.text = (if (last.isEmpty()) tr("Jamais synchronisé") else tr("Dernière synchro le %s", last)) +
+            "\n" + tr("%d recettes dans Toque", a.app.recipes.count)
+    }
+
+    // ------------------------------------------------------------------ heure : logique
+
+    private fun refreshTime(message: String? = null) {
+        val zone = TimeSync.current()
+        val how = if (a.prefs.timeZone == ZoneLookup.AUTO) tr("automatique") else tr("choisi à la main")
+        timeText?.text = tr("Il est %s · fuseau %s (%s)", TimeSync.clock(), zone.replace('_', ' '), how) +
+            (message?.let { "\n" + it } ?: "")
+    }
+
+    private fun setClock() {
+        if (settingTime) return
+        settingTime = true
+        timeText?.text = tr("Réglage de l'heure…")
+        Thread {
+            val r = try {
+                TimeSync(a, a.prefs, a.app.log).run()
+            } catch (e: Exception) {
+                TimeSync.Result(false, TimeSync.current(), e.message ?: e.toString())
+            }
+            a.runOnUiThread {
+                settingTime = false
+                refreshTime(if (r.ok) null else r.message)
+                if (r.ok) a.toast(r.message, Ui.OK)
+            }
+        }.start()
+    }
+
+    // ------------------------------------------------------------------ mises à jour
+
+    private fun renderUpdate() {
+        val text = updText ?: return
+        val buttons = updButtons ?: return
+        val r = release
+        val installed = tr("Version installée : %s", updater.installedVersion)
+        text.setTextColor(if (upd == Upd.ERROR) Ui.WARN else if (upd == Upd.AVAILABLE) Ui.TEXT else Ui.TEXT2)
+        text.text = when (upd) {
+            Upd.IDLE -> installed + "\n" + tr("Les nouvelles versions sont publiées sur GitHub.")
+            Upd.CHECKING -> installed + "\n" + tr("Recherche sur GitHub…")
+            Upd.UP_TO_DATE -> installed + "\n" + tr("Toque est à jour.")
+            Upd.AVAILABLE -> installed + "\n" + tr("Nouvelle version disponible : %s", r?.version) + notes(r)
+            Upd.DOWNLOADING -> tr("Téléchargement de la version %s… %d %%", r?.version, updPercent)
+            Upd.INSTALLING -> tr("Installation de la version %s… Toque va redémarrer.\n" +
+                "Si Android demande une confirmation, touchez « Installer ».", r?.version)
+            Upd.ERROR -> installed + "\n" + updMessage
+        }
+        buttons.removeAllViews()
+        when (upd) {
+            Upd.IDLE, Upd.UP_TO_DATE, Upd.ERROR ->
+                buttons.addView(Ui.button(c, tr("Rechercher une mise à jour"), Ui.Style.PRIMARY, Icon.Kind.SYNC, height = 58) { checkUpdate() })
+            Upd.AVAILABLE -> {
+                buttons.addView(Ui.button(c, tr("Installer la version %s", r?.version), Ui.Style.PRIMARY, Icon.Kind.CHECK, height = 58) { installUpdate() },
+                    Ui.lp(Ui.WRAP, Ui.WRAP, r = 10))
+                buttons.addView(Ui.button(c, tr("Plus tard"), Ui.Style.GHOST, height = 58) { upd = Upd.IDLE; renderUpdate() })
+            }
+            else -> {}
+        }
+    }
+
+    private fun notes(r: Release?): String {
+        val text = r?.notes?.lines()?.map { it.trim() }?.filter { it.isNotEmpty() }?.take(4)?.joinToString("\n") ?: ""
+        if (text.isEmpty()) return ""
+        return "\n\n" + if (text.length > 280) text.substring(0, 280) + "…" else text
+    }
+
+    private fun checkUpdate() {
+        if (upd == Upd.CHECKING || upd == Upd.DOWNLOADING || upd == Upd.INSTALLING) return
+        upd = Upd.CHECKING
+        renderUpdate()
+        Thread {
+            try {
+                val r = updater.latest()
+                view.post {
+                    release = r
+                    upd = if (updater.isNewer(r)) Upd.AVAILABLE else Upd.UP_TO_DATE
+                    renderUpdate()
+                    if (upd == Upd.AVAILABLE) installUpdate()
+                }
+            } catch (e: Updater.Failure) {
+                view.post { upd = Upd.ERROR; updMessage = e.message ?: tr("Erreur"); renderUpdate() }
+            } catch (e: Exception) {
+                a.app.log.crash("maj", e)
+                view.post { upd = Upd.ERROR; updMessage = tr("Erreur inattendue : %s", e.message); renderUpdate() }
+            }
+        }.start()
+    }
+
+    private fun installUpdate() {
+        val r = release ?: return
+        if (a.snapshot.busy) {
+            a.toast(tr("Arrêtez d'abord le programme en cours"), Ui.WARN)
+            return
+        }
+        a.confirm(
+            tr("Version %s disponible", r.version),
+            notes(r).trim().let { if (it.isEmpty()) "" else it + "\n\n" } +
+                tr("Toque va la télécharger depuis GitHub, l'installer puis redémarrer (environ une minute). " +
+                    "Le moteur reste arrêté pendant l'opération."),
+            tr("Installer"), tr("Plus tard"), icon = Icon.Kind.SYNC,
+        ) {
+            a.machine.suspendPort { v ->
+                if (!v.ok) { a.refusal(v); return@suspendPort }
+                upd = Upd.DOWNLOADING
+                updPercent = 0
+                renderUpdate()
+                Thread {
+                    try {
+                        val file = updater.download(r) { p -> view.post { updPercent = p; renderUpdate() } }
+                        view.post { upd = Upd.INSTALLING; renderUpdate() }
+                        updater.install(file)
+                    } catch (e: Updater.Failure) {
+                        view.post { updateFailed(e.message ?: tr("Erreur")) }
+                    } catch (e: Exception) {
+                        a.app.log.crash("maj", e)
+                        view.post { updateFailed(tr("Erreur inattendue : %s", e.message)) }
+                    }
+                }.start()
+            }
+        }
+    }
+
+    private fun updateFailed(message: String) {
+        a.machine.resumePort()
+        upd = Upd.ERROR
+        updMessage = message
+        renderUpdate()
+        a.toast(message, Ui.WARN)
+    }
+
+    override fun onShow() {
+        mode = a.prefs.mode
+        if (page == SettingsPage.MACHINE) renderModes()
+        if (page == SettingsPage.RECIPES && !syncing) refreshSync()
+        if (page == SettingsPage.CLOCK) refreshTime()
+    }
+
+    override fun onSnapshot(s: Snapshot) {
+        val bowl = bowlText ?: return
+        bowl.text = if (s.hasSample) tr("Capteur du bol en ce moment : %s. Vérifiez qu'il change quand vous retirez le bol avant d'activer cette option.",
+            if (s.bowlDetected) tr("bol détecté") else tr("bol NON détecté")) else tr("Base non connectée")
+    }
+}

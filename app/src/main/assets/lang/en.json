@@ -474,5 +474,8 @@
   "Laissez reposer la pâte avant de la façonner.": "Let the dough rest before shaping it.",
   "Le pétrissage alterne sens inverse puis sens normal, à vitesse %d.": "Kneading alternates reverse then forward, at speed %d.",
   "Pétrissage en cours.": "Kneading.",
-  "Pause et arrêt se font depuis la barre du bas.": "Pause and stop are on the bottom bar."
+  "Pause et arrêt se font depuis la barre du bas.": "Pause and stop are on the bottom bar.",
+  "Bol absent": "Bowl missing",
+  "Automatique": "Automatic",
+  "Version %s": "Version %s"
 }
