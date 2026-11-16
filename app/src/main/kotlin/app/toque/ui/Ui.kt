@@ -170,7 +170,7 @@ object Ui {
                height: Int = 64, textSize: Float = 20f, onClick: (View) -> Unit): LinearLayout {
         val (bg, fg) = when (style) {
             // La pastille principale est devenue un gris chaud : une encre blanche y disparaissait.
-            Style.PRIMARY -> BRAND to T.ACCENT_INK
+            Style.PRIMARY -> T.ACCENT to T.SURFACE
             Style.SECONDARY -> SURFACE3 to TEXT
             Style.DANGER -> DANGER to SURFACE
             Style.GHOST -> Color.TRANSPARENT to TEXT2
@@ -188,7 +188,7 @@ object Ui {
                     ColorStateList.valueOf(T.RIPPLE), row.background, round(SURFACE, height / 2f),
                 )
             }
-            Style.PRIMARY -> Pills.primary()
+            Style.PRIMARY -> Pills.accent()
             Style.DANGER -> Pills.danger()
             Style.COOL -> Pills.cool()
             Style.SECONDARY -> Pills.secondary()

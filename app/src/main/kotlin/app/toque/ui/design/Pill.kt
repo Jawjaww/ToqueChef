@@ -25,6 +25,8 @@ class PillBackground(
     private val faceBottom: Int,
     private val border: Int,
     private val focusColour: Int = T.BRAND,
+    /** Rayon des coins en unités ; négatif = pastille entièrement arrondie. */
+    private val corner: Float = -1f,
 ) : Drawable() {
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -50,7 +52,7 @@ class PillBackground(
             bounds.bottom - inset,
         )
         if (rect.width() <= 0f || rect.height() <= 0f) return
-        val radius = rect.height() / 2f
+        val radius = if (corner >= 0f) Ui.uf(corner) else rect.height() / 2f
 
         // Face : lumière en haut, teinte qui s'enfonce doucement. Enfoncée à l'appui.
         paint.style = Paint.Style.FILL
@@ -112,6 +114,7 @@ object Pills {
         faceTop = app.toque.core.design.Palette.START_TOP,
         faceBottom = app.toque.core.design.Palette.START_BOTTOM,
         border = app.toque.core.design.Palette.START_BOTTOM,
+        corner = T.CORNER_SHARP,
     )
 
     fun secondary(): PillBackground = PillBackground(

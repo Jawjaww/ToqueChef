@@ -274,7 +274,7 @@ class ProgrammeScreen(
     /** Le carré de choix : pictogramme puis libellé, comme la capture. */
     private fun square(label: String, icon: Icon.Kind, weight: Int, onPick: () -> Unit): FrameLayout {
         val box = FrameLayout(c)
-        box.background = Ui.round(Ui.SURFACE, 20f, Ui.STROKE, 1.6f)
+        box.background = Ui.round(Ui.SURFACE, T.CORNER_SHARP, Ui.STROKE, 1.6f)
         val column = Ui.vertical(c, Gravity.CENTER)
         column.addView(Icon(c, icon, Ui.ACCENT), Ui.lp(Ui.u(weight * 16 + 24), Ui.u(weight * 16 + 24)))
         // Largeur imposée par la tuile : sans elle, le libellé débordait et se faisait couper.
@@ -304,7 +304,7 @@ class ProgrammeScreen(
         for ((i, box) in tiles.withIndex()) {
             val on = i == selected
             box.background = Ui.round(
-                if (on) Ui.ACCENT else Ui.SURFACE, 20f,
+                if (on) Ui.ACCENT else Ui.SURFACE, T.CORNER_SHARP,
                 strokeColor = if (on) Ui.ACCENT else Ui.STROKE, strokeWidth = 1.6f,
             )
             val column = box.getChildAt(0) as android.view.ViewGroup

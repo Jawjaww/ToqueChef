@@ -35,6 +35,9 @@ object T {
     /** Transparent explicite, pour les fonds qu'on ne veut pas peindre. */
     val CLEAR = 0x00000000
 
+    /** Angle quasi droit des cartes de choix et des actions principales, comme la référence. */
+    const val CORNER_SHARP = 6f
+
     val CARD_WHITE = 0xFFFFFFFF.toInt()
 
     val SCRIM_START = 0xB3000000.toInt()
