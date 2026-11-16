@@ -64,7 +64,7 @@ class SettingsScreen(a: MainActivity) : Screen(a) {
 
     private companion object {
         /** Hauteur d'une tuile : compacte, deux lignes de contenu. */
-        const val TILE_H = 104
+        const val TILE_H = 142
         /** Écart horizontal et vertical entre deux tuiles. */
         const val GAP = 18
     }
@@ -76,15 +76,15 @@ class SettingsScreen(a: MainActivity) : Screen(a) {
         box.setOnFocusChangeListener { _, focused -> if (focused) { selected = page.ordinal; refresh() } }
 
         val column = Ui.vertical(c, Gravity.CENTER)
-        // Icône et titre sur la même ligne : deux lignes au lieu de trois, ce qui laisse de la
-        // place entre les tuiles.
-        val head = Ui.horizontal(c, Gravity.CENTER)
-        head.addView(Icon(c, page.icon, Ui.ACCENT), Ui.lp(Ui.u(26), Ui.u(26), r = 10))
-        head.addView(Ui.text(c, page.title, 22f, Ui.TEXT, Ui.MEDIUM))
-        column.addView(head)
+        // Icône au-dessus du titre : trois lignes de contenu, plus élégant, et la hauteur des
+        // trois rangées suffit à les loger.
+        column.addView(Icon(c, page.icon, Ui.ACCENT), Ui.lp(Ui.u(34), Ui.u(34)))
+        column.addView(Ui.text(c, page.title, 22f, Ui.TEXT, Ui.MEDIUM).apply { gravity = Gravity.CENTER }, Ui.lp(t = 8))
         val state = Ui.text(c, "", 20f, Ui.TEXT3).apply { gravity = Gravity.CENTER }
-        column.addView(state, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = Ui.u(4) })
-        box.addView(column, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.CENTER).apply {
+        column.addView(state, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = Ui.u(2) })
+        // Colonne pleine largeur : en WRAP, les titres étaient mesurés sur la seule largeur de
+        // l'icône et se faisaient couper à deux lettres.
+        box.addView(column, FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP, Gravity.CENTER).apply {
             marginStart = Ui.u(12); marginEnd = Ui.u(12)
         })
         return box to state
