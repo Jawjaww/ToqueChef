@@ -207,11 +207,11 @@ class ProgrammeScreen(
     private fun ctaButton(): View? = when {
         prog == Programme.RICE && isSummary ->
             Ui.button(c, tr("Démarrage"), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 88, textSize = 26f) {
-                a.push(CookScreen(a, RicePilot.recipe(choice.variety, grams), 0, prog.photo))
+                a.push(CookScreen(a, RicePilot.recipe(choice.variety, grams), 0, prog.pipelinePhoto))
             }
         prog == Programme.EGGS && isSummary ->
             Ui.button(c, tr("Démarrage"), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 88, textSize = 26f) {
-                a.push(CookScreen(a, EggPilot.recipe(choice.eggSize, choice.eggDone), 0, prog.photo))
+                a.push(CookScreen(a, EggPilot.recipe(choice.eggSize, choice.eggDone), 0, prog.pipelinePhoto))
             }
         prog == Programme.EGGS || prog == Programme.RICE -> null
         else -> Ui.button(c, tr("Démarrage"), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 88, textSize = 26f) {

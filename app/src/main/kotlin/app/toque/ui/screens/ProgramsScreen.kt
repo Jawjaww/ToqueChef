@@ -59,19 +59,25 @@ class ProgramsScreen(a: MainActivity) : Screen(a) {
 
     private fun card(prog: Programme, index: Int): LinearLayout {
         val card = Ui.vertical(c)
-        card.setPadding(Ui.u(10), Ui.u(10), Ui.u(10), Ui.u(16))
+        card.setPadding(0, 0, 0, Ui.u(16))
+        // Le rognage suit le contour arrondi de la carte : les coins de la photo sont arrondis.
         card.clipToOutline = true
 
+        // Bords francs : la photo remplit toute la largeur et toute la hauteur qui lui est donnée.
         val photo = ImageView(c)
-        photo.scaleType = ImageView.ScaleType.FIT_CENTER
+        photo.scaleType = ImageView.ScaleType.CENTER_CROP
         photo.setImageBitmap(DesignAssets.bitmap(c, prog.photo))
         card.addView(photo, LinearLayout.LayoutParams(Ui.MATCH, Ui.u(380)))
 
         val titleRow = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
+        titleRow.setPadding(Ui.u(14), 0, Ui.u(14), 0)
         titleRow.addView(Icon(c, prog.icon, Ui.ACCENT), Ui.lp(Ui.u(24), Ui.u(24), r = 10))
         titleRow.addView(Ui.text(c, prog.title, 30f, Ui.TEXT, Ui.MEDIUM))
         card.addView(titleRow, Ui.lp(t = 16))
-        card.addView(Ui.ellipsize(Ui.text(c, prog.description, 21f, Ui.TEXT2), 4), Ui.lp(t = 6))
+        card.addView(
+            Ui.ellipsize(Ui.text(c, prog.description, 21f, Ui.TEXT2), 4),
+            Ui.lp(t = 8).apply { leftMargin = Ui.u(14); rightMargin = Ui.u(14) },
+        )
         card.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 0, 1f))
 
         card.isClickable = true

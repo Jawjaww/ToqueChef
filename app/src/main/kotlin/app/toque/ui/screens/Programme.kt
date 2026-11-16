@@ -19,6 +19,8 @@ enum class Programme(
     val description: String,
     val steps: List<String>,
     val icon: Icon.Kind,
+    /** Photo du guide de cuisson. La carte montre un plat, le guide montre le geste. */
+    val pipelinePhoto: String = photo,
 ) {
     KNEAD(
         key = "knead",
@@ -79,6 +81,7 @@ enum class Programme(
             tr("À la fin, plongez les œufs dans l'eau froide : la cuisson s'arrête net."),
         ),
         icon = Icon.Kind.POT,
+        pipelinePhoto = "programs/eggs-pipeline.webp",
     );
 
     companion object {
