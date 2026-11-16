@@ -201,13 +201,17 @@ class MainActivity : Activity() {
         val v = s.view
         (v.parent as? FrameLayout)?.removeView(v)
         content.addView(v, Ui.flp())
-        topBar.setTitle(s.title, stack.size > 1)
+        topBar.setTitle(s.title, parentTitle())
         s.onShow()
         s.onSnapshot(snapshot)
     }
 
+    /** Nom de l'écran où l'on revient, ou null sur l'accueil. */
+    private fun parentTitle(): String? =
+        if (stack.size > 1) stack[stack.size - 2].title else null
+
     fun refreshTitle() {
-        current?.let { topBar.setTitle(it.title, stack.size > 1) }
+        current?.let { topBar.setTitle(it.title, parentTitle()) }
     }
 
     override fun onBackPressed() {

@@ -41,8 +41,10 @@ abstract class Screen(val a: MainActivity) {
 class TopBar(private val a: MainActivity) : LinearLayout(a) {
     private val back = Icon(a, Icon.Kind.BACK, Ui.ACCENT)
     // Plafond de largeur : un titre long ne doit pas pousser la marque et l'horloge hors écran.
-    private val titleView = Ui.ellipsize(Ui.text(a, "", 28f, Ui.TEXT, Ui.MEDIUM)).apply {
-        maxWidth = Ui.u(Ui.widthUnits * 0.34f)
+    // Le libellé dit où l'on RETOURNE, pas où l'on est : « ← Réglages » se lit comme une
+    // destination. Tout le bloc — flèche et mot — est cliquable.
+    private val parentLabel = Ui.ellipsize(Ui.text(a, "", 26f, Ui.TEXT2, Ui.MEDIUM)).apply {
+        maxWidth = Ui.u(Ui.widthUnits * 0.40f)
     }
     private val lid = Ui.chip(a, tr("Couvercle ouvert"), Icon.Kind.LID, Ui.WARN, Ui.WARN_WASH)
     private val temp = Ui.chip(a, "", Icon.Kind.THERMO, Ui.TEXT2, Ui.SURFACE)
@@ -51,6 +53,7 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
     // Pas de fond ni de contour : l'heure se lit seule dans la barre.
     private val clock = Ui.text(a, "", 22f, Ui.TEXT, Ui.LIGHT)
     private val home = Icon(a, Icon.Kind.HOME, Ui.ACCENT)
+    private lateinit var backRow: LinearLayout
     private val handler = Handler(Looper.getMainLooper())
     private val tick = object : Runnable {
         override fun run() {
@@ -58,6 +61,11 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
             handler.postDelayed(this, 10_000)
         }
     }
+    private companion object {
+        /** Taille des deux icônes de barre : petites et nettes. */
+        const val ICON = 30
+    }
+
     private var adminTaps = 0
     private var adminFirst = 0L
 
@@ -68,13 +76,17 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         // Transparent : le dégradé de fond de l'activité passe dessous, sans bande ivoire.
         setBackgroundColor(android.graphics.Color.TRANSPARENT)
 
-        // Pictogramme nu : pas de conteneur, pas de contour. La zone tactile reste large.
-        back.setPadding(Ui.u(15), Ui.u(15), Ui.u(15), Ui.u(15))
         back.setOnClickListener { a.back() }
 
-        val left = Ui.horizontal(a)
-        left.addView(back, LayoutParams(Ui.u(54), Ui.u(54)))
-        left.addView(titleView, LayoutParams(0, Ui.WRAP, 1f).apply { leftMargin = Ui.u(6) })
+        // Flèche et nom de la destination forment un seul bouton : on ne devine pas où la flèche
+        // mène, on le lit, et le mot est cliquable comme elle.
+        val left = Ui.horizontal(a, Gravity.CENTER_VERTICAL)
+        backRow = left
+        left.setPadding(Ui.u(4), 0, Ui.u(14), 0)
+        left.addView(back, LayoutParams(Ui.u(ICON), Ui.u(ICON)))
+        left.addView(parentLabel, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { leftMargin = Ui.u(8) })
+        Ui.focusable(left, 14f, normal = android.graphics.Color.TRANSPARENT, pressed = Ui.SURFACE3)
+        left.setOnClickListener { a.back() }
         addView(left, LayoutParams(0, Ui.MATCH, 1f))
 
         // Marque centrée, encadrée de deux filets fins.
@@ -90,9 +102,9 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         right.addView(link, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
         right.addView(separator(), LayoutParams(Ui.u(1), Ui.u(26)).apply { rightMargin = Ui.u(12) })
         right.addView(clock, Ui.lp(Ui.WRAP, Ui.WRAP, r = 6))
-        home.setPadding(Ui.u(15), Ui.u(15), Ui.u(15), Ui.u(15))
+
         home.setOnClickListener { a.home() }
-        right.addView(home, LayoutParams(Ui.u(54), Ui.u(54)))
+        right.addView(home, LayoutParams(Ui.u(ICON), Ui.u(ICON)))
         addView(right, LayoutParams(0, Ui.MATCH, 1f))
 
         lid.visibility = View.GONE
@@ -117,10 +129,15 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
 
     fun stopClock() = handler.removeCallbacks(tick)
 
-    fun setTitle(t: String, canGoBack: Boolean) {
-        titleView.text = t
-        // Sur l'accueil, la marque centrée porte déjà le nom : pas de doublon.
-        titleView.visibility = if (canGoBack) View.VISIBLE else View.GONE
+    /**
+     * @param t       titre de l'écran courant (conservé pour la mémoire et l'accessibilité locale)
+     * @param parent  nom de l'écran où l'on revient ; vide sur l'accueil
+     */
+    fun setTitle(t: String, parent: String?) {
+        val canGoBack = !parent.isNullOrEmpty()
+        parentLabel.text = parent ?: ""
+        backRow.visibility = if (canGoBack) View.VISIBLE else View.INVISIBLE
+        backRow.contentDescription = parent?.let { tr("Retour à %s", it) } ?: t
         back.visibility = if (canGoBack) View.VISIBLE else View.INVISIBLE
         home.visibility = if (canGoBack) View.VISIBLE else View.GONE
     }

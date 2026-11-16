@@ -481,5 +481,7 @@
   "Android": "Android",
   "Réglages système": "System settings",
   "Appli d'origine": "Stock app",
-  "Vérifier": "Check"
+  "Vérifier": "Check",
+  "Retour à %s": "Back to %s",
+  "Accueil": "Home"
 }

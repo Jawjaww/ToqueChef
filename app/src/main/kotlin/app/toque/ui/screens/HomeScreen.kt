@@ -17,7 +17,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 
 class HomeScreen(a: MainActivity) : Screen(a) {
-    override val title = "Toque"
+    override val title = tr("Accueil")
     private lateinit var recipesSub: TextView
     private lateinit var favSub: TextView
     private lateinit var settingsSub: TextView
