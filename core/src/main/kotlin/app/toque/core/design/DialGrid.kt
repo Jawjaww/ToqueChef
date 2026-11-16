@@ -31,12 +31,14 @@ data class DialGrid(
 
 object DialGrids {
 
-    const val MIN_DIAL = 240f
-    const val MAX_DIAL = 360f
+    const val MIN_DIAL = 220f
+    const val MAX_DIAL = 320f
+    /** Part de la largeur réellement utilisée : les molettes ne touchent pas les bords. */
+    const val WIDTH_USE = 0.90f
     const val GAP = 32f
     const val BAND_RATIO = 0.21f
-    const val CONTROL_RATIO = 0.28f
-    const val BADGE_RATIO = 0.39f
+    const val CONTROL_RATIO = 0.27f
+    const val BADGE_RATIO = 0.34f
 
     /**
      * @param widthUnits  largeur du canevas en unités (`Ui.widthUnits`)
@@ -54,7 +56,7 @@ object DialGrids {
     ): DialGrid {
         val contentW = widthUnits - 2 * sidePad
         val contentH = heightUnits - chrome - 2 * vPad
-        val widthBudget = (contentW - 2 * GAP) / 3f
+        val widthBudget = (contentW - 2 * GAP) / 3f * WIDTH_USE
         // Les pastilles se posent à mi-hauteur de la molette : le bloc occupe
         // (0,5 + bandDy + control) fois le diamètre, pas le diamètre entier.
         val heightBudget = contentH / (0.5f + BAND_RATIO + CONTROL_RATIO)
@@ -62,7 +64,7 @@ object DialGrids {
         val bandDy = dial * BAND_RATIO
         val control = dial * CONTROL_RATIO
         val stack = dial / 2f + bandDy + control
-        val top = ((contentH - stack) / 2f).coerceIn(0f, 24f)
+        val top = ((contentH - stack) / 2f).coerceIn(8f, 72f)
         return DialGrid(
             dial = dial,
             top = top,

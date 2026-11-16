@@ -36,7 +36,7 @@ class DialGridTest {
     @Test fun wideCanvasGetsTheFullSize() {
         // L'ancien canevas large (1333 × 600 en unités) garde des molettes de 360.
         val wide = DialGrids.solve(1333f, 600f)
-        assertEquals(360f, wide.dial, 1f)
+        assertEquals(DialGrids.MAX_DIAL, wide.dial, 1f)
     }
 
     @Test fun shrinkingTheScreenShrinksTheDialsButNeverBelowTheFloor() {
