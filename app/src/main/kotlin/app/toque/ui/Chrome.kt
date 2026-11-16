@@ -48,7 +48,8 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
     private val temp = Ui.chip(a, "", Icon.Kind.THERMO, Ui.TEXT2, Ui.SURFACE)
     private val link = Ui.chip(a, "", Icon.Kind.LINK, Ui.TEXT2, Ui.SURFACE)
     private val brand = Ui.horizontal(a, Gravity.CENTER)
-    private val clock = Ui.text(a, "", 22f, Ui.TEXT, Ui.LIGHT).apply { Ui.focusable(this, 18f, normal = Ui.BG, pressed = Ui.SURFACE3) }
+    // Pas de fond ni de contour : l'heure se lit seule dans la barre.
+    private val clock = Ui.text(a, "", 22f, Ui.TEXT, Ui.LIGHT)
     private val home = Icon(a, Icon.Kind.HOME, Ui.TEXT2)
     private val handler = Handler(Looper.getMainLooper())
     private val tick = object : Runnable {

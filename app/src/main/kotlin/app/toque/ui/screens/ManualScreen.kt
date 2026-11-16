@@ -157,7 +157,8 @@ class ManualScreen(a: MainActivity, preset: app.toque.core.recipes.StepMachine? 
         dash.addView(
             startButton,
             FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.BOTTOM or Gravity.END).apply {
-                rightMargin = Ui.u(10)
+                rightMargin = Ui.u(8)
+                bottomMargin = Ui.u(6)
                 bottomMargin = Ui.u(8)
             },
         )

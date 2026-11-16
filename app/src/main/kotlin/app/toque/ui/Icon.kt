@@ -65,7 +65,13 @@ class Icon(context: Context, var kind: Kind, color: Int) : View(context) {
         val p = path
         p.reset()
         when (kind) {
-            Kind.BACK -> { p.moveTo(15f, 5f); p.lineTo(8f, 12f); p.lineTo(15f, 19f); canvas.drawPath(p, stroke) }
+            Kind.BACK -> {
+                // Flèche pleine et simple : hampe horizontale + tête, sans le chevron sec d'avant.
+                p.moveTo(4.5f, 12f); p.lineTo(19f, 12f)
+                p.moveTo(4.5f, 12f); p.lineTo(10.5f, 6f)
+                p.moveTo(4.5f, 12f); p.lineTo(10.5f, 18f)
+                canvas.drawPath(p, stroke)
+            }
             Kind.CHEVRON -> { p.moveTo(9f, 5f); p.lineTo(16f, 12f); p.lineTo(9f, 19f); canvas.drawPath(p, stroke) }
             Kind.SEARCH -> { canvas.drawCircle(10.5f, 10.5f, 6.5f, stroke); canvas.drawLine(15.5f, 15.5f, 20.5f, 20.5f, stroke) }
             Kind.PLAY -> { p.moveTo(7f, 4.5f); p.lineTo(19.5f, 12f); p.lineTo(7f, 19.5f); p.close(); canvas.drawPath(p, fill) }
@@ -152,7 +158,19 @@ class Icon(context: Context, var kind: Kind, color: Int) : View(context) {
                 p.moveTo(12f, 3f); p.lineTo(22f, 20.5f); p.lineTo(2f, 20.5f); p.close(); canvas.drawPath(p, stroke)
                 canvas.drawLine(12f, 9.5f, 12f, 14f, stroke); canvas.drawCircle(12f, 17.3f, 1.2f, fill)
             }
-            Kind.HOME -> { p.moveTo(3.5f, 11f); p.lineTo(12f, 4f); p.lineTo(20.5f, 11f); canvas.drawPath(p, stroke); rect.set(6f, 10f, 18f, 20f); canvas.drawRect(rect, stroke) }
+            Kind.HOME -> {
+                // Une seule silhouette : le toit descend jusqu'aux murs, sans rectangle flottant.
+                p.moveTo(3.5f, 11.5f)
+                p.lineTo(12f, 4f)
+                p.lineTo(20.5f, 11.5f)
+                canvas.drawPath(p, stroke)
+                p.reset()
+                p.moveTo(6.5f, 11f)
+                p.lineTo(6.5f, 20f)
+                p.lineTo(17.5f, 20f)
+                p.lineTo(17.5f, 11f)
+                canvas.drawPath(p, stroke)
+            }
             Kind.WHISK -> {
                 canvas.drawLine(12f, 21.5f, 12f, 15f, stroke)
                 rect.set(7f, 2.5f, 17f, 16f); canvas.drawOval(rect, stroke)

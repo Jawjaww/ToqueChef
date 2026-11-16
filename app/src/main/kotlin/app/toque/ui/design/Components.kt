@@ -788,23 +788,18 @@ class Dial(
  * Stop de la barre machine (rayon = demi-hauteur) — mais en orange et portant son libellé.
  * Le libellé suit l'état : « Démarrer » ou « Reprendre ».
  */
-class PlayButton(context: Context, private val action: () -> Unit) : LinearLayout(context) {
+class PlayButton(context: Context, private val action: () -> Unit) : FrameLayout(context) {
     private val icon = Icon(context, Icon.Kind.PLAY, T.SURFACE)
-    // Plus grand plutôt que plus sombre : assombrir l'encre pour gagner du contraste la faisait
-    // virer au marron, ce qui salissait le bouton.
-    private val label = Ui.text(context, tr("Démarrer"), 36f, T.SURFACE, Ui.MEDIUM)
 
     init {
-        orientation = HORIZONTAL
-        gravity = Gravity.CENTER
-        minimumHeight = Ui.u(START_HEIGHT)
-        setPadding(Ui.u(26), Ui.u(2), Ui.u(30), Ui.u(2))
-        addView(icon, Ui.lp(Ui.u(34), Ui.u(34), r = 14))
-        addView(label, Ui.lp(Ui.WRAP, Ui.WRAP, l = 12))
-        // Même pastille mécanique que les boutons de la barre machine : une seule famille.
+        // Carré, icône seule : la pièce d'action n'écrit plus son nom, elle se lit d'un coup d'œil.
+        minimumWidth = Ui.u(START_SIZE)
+        minimumHeight = Ui.u(START_SIZE)
+        addView(icon, LayoutParams(Ui.u(38), Ui.u(38), Gravity.CENTER))
         background = Pills.accent()
         isClickable = true
         isFocusable = true
+        contentDescription = tr("Démarrer")
         setOnClickListener {
             if (isEnabled) {
                 performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
@@ -818,14 +813,14 @@ class PlayButton(context: Context, private val action: () -> Unit) : LinearLayou
         alpha = if (enabled) 1f else T.DISABLED_ALPHA
     }
 
+    /** Conservé pour les écrans qui changent le libellé : ici il ne sert qu'à l'accessibilité. */
     fun setLabel(text: String) {
-        label.text = text
         contentDescription = text
     }
 
     private companion object {
-        /** Hauteur de la pastille, en unités : c'est aussi le double du rayon des coins. */
-        const val START_HEIGHT = 64f
+        /** Côté du carré, en unités. */
+        const val START_SIZE = 88f
     }
 }
 

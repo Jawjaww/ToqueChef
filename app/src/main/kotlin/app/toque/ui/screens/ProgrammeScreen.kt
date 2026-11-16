@@ -197,7 +197,7 @@ class ProgrammeScreen(
     private fun tipCard(text: String): LinearLayout {
         val card = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
         card.setPadding(Ui.u(16), Ui.u(12), Ui.u(16), Ui.u(12))
-        card.background = Ui.round(T.TIP_CARD, 18f)
+        card.background = Ui.round(T.TIP_CARD, T.CORNER_SHARP)
         card.addView(Icon(c, Icon.Kind.INFO, Ui.ACCENT), Ui.lp(Ui.u(26), Ui.u(26), r = 12))
         card.addView(Ui.text(c, text, 20f, Ui.TEXT2).apply { setLineSpacing(0f, 1.05f) },
             LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { leftMargin = Ui.u(12) })
