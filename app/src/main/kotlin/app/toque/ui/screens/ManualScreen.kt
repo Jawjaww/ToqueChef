@@ -51,7 +51,6 @@ class ManualScreen(a: MainActivity, preset: app.toque.core.recipes.StepMachine? 
     private lateinit var hint: TextView
     private lateinit var turbo: HoldRoundButton
     private lateinit var weightMini: MiniCircle
-    private lateinit var tempMini: MiniCircle
     private lateinit var dialGroup: LinearLayout
 
     private var live = false
@@ -70,7 +69,6 @@ class ManualScreen(a: MainActivity, preset: app.toque.core.recipes.StepMachine? 
         // --- Coins hauts : poids à gauche, température à droite. Pastilles calées sur la marge
         // du contenu, et assez petites pour rester en dehors des couronnes de crans.
         weightMini = MiniCircle(c, Icon.Kind.SCALE, showBar = true, size = BADGE)
-        tempMini = MiniCircle(c, Icon.Kind.THERMO, size = BADGE)
 
         // --- Les trois cadrans, à taille et à position FIXES. La hauteur retenue est celle du cas
         // le plus contraint (barre machine affichée) : rien ne bouge plus quand un programme
@@ -156,7 +154,6 @@ class ManualScreen(a: MainActivity, preset: app.toque.core.recipes.StepMachine? 
 
         // Pastilles d'angle.
         dash.addView(weightMini, FrameLayout.LayoutParams(Ui.u(BADGE), Ui.u(BADGE), Gravity.TOP or Gravity.START))
-        dash.addView(tempMini, FrameLayout.LayoutParams(Ui.u(BADGE), Ui.u(BADGE), Gravity.TOP or Gravity.END))
 
         // Message d'aide : superposé dans la bande libre du haut, entre les deux pastilles. Il ne
         // participe à aucune mesure, donc il ne peut rien déplacer quand il apparaît.
@@ -391,7 +388,6 @@ class ManualScreen(a: MainActivity, preset: app.toque.core.recipes.StepMachine? 
         speedDial.set(speed.toString(), "", speedLegend(), speed / 10f,
             if (s.speedLevel > 0) (s.speedLevel / 10f).coerceIn(0f, 1f) else null)
 
-        tempMini.set(if (s.hasSample) "${s.actualTempC} °C" else "—", s.hasSample)
         weightMini.set(if (s.hasSample) "${s.weightG} g" else "—", s.hasSample)
         weightMini.contentDescription =
             if (s.hasSample) tr("Balance : %d g", s.weightG) else tr("Base non connectée")

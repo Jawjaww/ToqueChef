@@ -64,14 +64,12 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         // Transparent : le dégradé de fond de l'activité passe dessous, sans bande ivoire.
         setBackgroundColor(android.graphics.Color.TRANSPARENT)
 
-        // Conteneur large et dessiné : la flèche était un pictogramme nu sur fond de page, trop
-        // serrée pour être visée au doigt comme à la molette.
-        back.setPadding(Ui.u(16), Ui.u(16), Ui.u(16), Ui.u(16))
-        Ui.focusable(back, 32f, normal = Ui.SURFACE, pressed = Ui.SURFACE3)
+        // Pictogramme nu : pas de conteneur, pas de contour. La zone tactile reste large.
+        back.setPadding(Ui.u(18), Ui.u(18), Ui.u(18), Ui.u(18))
         back.setOnClickListener { a.back() }
 
         val left = Ui.horizontal(a)
-        left.addView(back, LayoutParams(Ui.u(72), Ui.u(72)).apply { topMargin = Ui.u(4); bottomMargin = Ui.u(4) })
+        left.addView(back, LayoutParams(Ui.u(68), Ui.u(68)))
         left.addView(titleView, LayoutParams(0, Ui.WRAP, 1f).apply { leftMargin = Ui.u(6) })
         addView(left, LayoutParams(0, Ui.MATCH, 1f))
 
@@ -88,10 +86,9 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         right.addView(link, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
         right.addView(separator(), LayoutParams(Ui.u(1), Ui.u(26)).apply { rightMargin = Ui.u(12) })
         right.addView(clock, Ui.lp(Ui.WRAP, Ui.WRAP, r = 6))
-        home.setPadding(Ui.u(16), Ui.u(16), Ui.u(16), Ui.u(16))
-        Ui.focusable(home, 32f, normal = Ui.SURFACE, pressed = Ui.SURFACE3)
+        home.setPadding(Ui.u(18), Ui.u(18), Ui.u(18), Ui.u(18))
         home.setOnClickListener { a.home() }
-        right.addView(home, LayoutParams(Ui.u(72), Ui.u(72)).apply { topMargin = Ui.u(4); bottomMargin = Ui.u(4) })
+        right.addView(home, LayoutParams(Ui.u(68), Ui.u(68)))
         addView(right, LayoutParams(0, Ui.MATCH, 1f))
 
         lid.visibility = View.GONE

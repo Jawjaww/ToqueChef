@@ -67,3 +67,5 @@ sous 60 Ko.
 | `programs/steam.webp` | Cuisson vapeur | Meta AI, fournie par le propriétaire |
 | `programs/saute.webp` | Sauter | Meta AI, fournie par le propriétaire |
 | `programs/rice.webp` | Riz | Meta AI, fournie par le propriétaire |
+| `programs/eggs.webp` | Œufs | [Boiled eggs on a white plate.jpg](https://commons.wikimedia.org/wiki/File:Boiled_eggs_on_a_white_plate.jpg) | CC0 1.0 |
+

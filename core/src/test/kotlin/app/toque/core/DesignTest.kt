@@ -122,6 +122,6 @@ class DesignTest {
             assertTrue("Crédit manquant pour " + image.name, documentation.contains("programs/" + image.name))
             assertTrue("Image trop lourde : " + image.name, image.length() <= 60_000L)
         }
-        assertTrue("Jeu de programmes incomplet : " + programImages.joinToString { it.name }, programImages.isEmpty() || programImages.size == 4)
+        assertTrue("Jeu de programmes incomplet : " + programImages.joinToString { it.name }, programImages.isEmpty() || programImages.size == 5)
     }
 }

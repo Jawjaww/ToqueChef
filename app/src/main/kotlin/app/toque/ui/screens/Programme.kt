@@ -4,48 +4,84 @@ import app.toque.core.i18n.tr
 import app.toque.ui.Icon
 
 /**
- * Catalogue des programmes automatiques : c'est la seule définition, partagée par la barre de
- * cartes et par l'écran de détail. Ajouter un programme, c'est ajouter une entrée ici et sa photo
- * dans `assets/programs/`.
+ * Catalogue des programmes automatiques : une seule définition, partagée par la barre de cartes
+ * et par l'écran de détail.
  *
- * Les photos sont fournies par le propriétaire du projet et générées par IA (voir
- * `docs/ASSETS-CREDITS.md`) : elles ne viennent d'aucune banque d'images.
+ * Chaque programme porte deux textes distincts, et c'est volontaire :
+ *  - [description] tient en une ligne sur la carte, elle dit *ce que fait* le programme ;
+ *  - [steps] est la marche à suivre affichée dans l'écran de détail, elle dit *ce que
+ *    l'utilisateur doit faire*. La répéter sur la carte était inutile.
  */
 enum class Programme(
     val key: String,
     val photo: String,
     val title: String,
     val description: String,
+    val steps: List<String>,
     val icon: Icon.Kind,
 ) {
     KNEAD(
         key = "knead",
         photo = "programs/knead.webp",
         title = tr("Pétrir"),
-        description = tr("Pâtes à pain, pizza, brioche. Alterne sens inverse et normal à vitesse 4."),
+        description = tr("Pâtes à pain, pizza, brioche."),
+        steps = listOf(
+            tr("Versez la farine puis les liquides dans le bol, dans cet ordre."),
+            tr("Le pétrissage alterne sens inverse puis sens normal, à vitesse 4."),
+            tr("Ne dépassez pas 2 minutes : au-delà, la pâte se réchauffe et perd son réseau."),
+        ),
         icon = Icon.Kind.KNEAD,
     ),
     STEAM(
         key = "steam",
         photo = "programs/steam.webp",
         title = tr("Cuisson vapeur"),
-        description = tr("Mettez au moins 500 g d'eau dans le bol. 120 °C, la lame reste immobile."),
+        description = tr("Légumes, poissons, viandes à l'étouffée."),
+        steps = listOf(
+            tr("Versez au moins 500 g d'eau dans le bol, jamais moins : la vapeur doit durer."),
+            tr("Remplissez le panier sans tasser, et posez-le sur les supports."),
+            tr("La lame reste immobile pendant toute la cuisson : c'est normal."),
+        ),
         icon = Icon.Kind.STEAM,
     ),
     SAUTE(
         key = "saute",
         photo = "programs/saute.webp",
         title = tr("Sauter"),
-        description = tr("Dorer oignons, lardons, viandes à 130 °C, avec un brassage doux en sens inverse."),
+        description = tr("Viande hachée, oignons, légumes saisis à 130 °C."),
+        steps = listOf(
+            tr("Coupez viande hachée, oignons et légumes en morceaux réguliers, sans les écraser."),
+            tr("Le brassage se fait en sens inverse, à vitesse 1, pour ne pas réduire en purée."),
+            tr("Ne remplissez pas le bol au-delà des deux tiers : la préparation doit remuer librement."),
+        ),
         icon = Icon.Kind.FLAME,
     ),
     RICE(
         key = "rice",
         photo = "programs/rice.webp",
         title = tr("Riz"),
-        description = tr("Cuisson par absorption, puis repos couvercle fermé. Le riz ne colle pas."),
+        description = tr("Cuisson par absorption puis repos."),
+        steps = listOf(
+            tr("Rincez le riz jusqu'à ce que l'eau soit presque claire, puis égouttez-le."),
+            tr("Respectez le poids d'eau indiqué pour la variété : c'est lui qui fait la cuisson."),
+            tr("À la fin, laissez reposer couvercle fermé, puis égrenez à la spatule. Ne mixez pas."),
+        ),
+        icon = Icon.Kind.POT,
+    ),
+    EGGS(
+        key = "eggs",
+        photo = "programs/eggs.webp",
+        title = tr("Œufs"),
+        description = tr("À la coque, mollet ou dur, au panier vapeur."),
+        steps = listOf(
+            tr("Piquez le gros bout des œufs, puis posez-les dans le panier vapeur."),
+            tr("Versez 500 ml d'eau froide dans le bol et refermez."),
+            tr("À la fin, plongez les œufs dans l'eau froide : la cuisson s'arrête net."),
+        ),
         icon = Icon.Kind.POT,
     );
 
-
+    companion object {
+        fun of(key: String?): Programme? = values().firstOrNull { it.key == key }
+    }
 }
