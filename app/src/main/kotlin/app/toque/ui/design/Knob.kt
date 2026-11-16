@@ -42,7 +42,12 @@ internal object Knob {
      * valeur, la face droite descend d'autant : ~13 niveaux d'écart au total. Assez appuyé pour que
      * le creux se lise franchement, sans devenir un aplat contrasté.
      */
-    private const val FACE_LIGHT = 7.0f
+    /** Écart entre la pente éclairée (à droite) et celle qui s'en détourne (à gauche). */
+    private const val FACE_SLOPE = 15.0f
+    /** Le centre reçoit un peu moins que la pente de droite : c'est ce qui fait le creux. */
+    private const val FACE_CENTRE = 6.0f
+    /** Les bords remontent vers le cerclage : ils reçoivent moins de lumière que la pente. */
+    private const val FACE_RIM = 10.0f
 
     /** Position du repère : près du bord de la face (la référence le place à 0,77 R). */
     private const val MARKER_DISTANCE = 0.730f
@@ -157,13 +162,14 @@ internal object Knob {
      */
     private fun faceAt(nx: Float, rho: Float): FloatArray {
         val f = (rho / DOME_EDGE).coerceIn(0f, 1f)
-        // +1 au bord gauche du disque, -1 au bord droit : le dégradé occupe toute la face.
-        val across = (-nx / DOME_EDGE).coerceIn(-1f, 1f)
-        val light = FACE_LIGHT * across
-        // Vignette : la face se referme vers son bord, ce qui accuse le creux. Reste douce pour
-        // ne pas dessiner d'anneau.
-        val vignette = -1.8f * smooth(0.62f, 1f, f)
-        val k = light + vignette
+        // Lumière venant de la DROITE. La face est blanche : on ne peut qu'assombrir, donc la
+        // zone la plus claire est la pente de droite à mi-rayon, et tout le reste descend.
+        val across = (nx / DOME_EDGE).coerceIn(-1f, 1f)      // -1 à gauche, +1 à droite
+        val lit = 0.5f + 0.5f * across                        // 0 à gauche, 1 à droite
+        val slope = FACE_SLOPE * (1f - lit)                   // la gauche s'en détourne
+        val centre = FACE_CENTRE * (1f - across * across)     // le centre reçoit un peu moins
+        val rim = FACE_RIM * smooth(0.55f, 1f, f)             // les bords remontent : plus d'ombre
+        val k = -(slope + centre + rim)
         return floatArrayOf(face[0] + k, face[1] + k, face[2] + k)
     }
 
