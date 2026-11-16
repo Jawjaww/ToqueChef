@@ -61,6 +61,7 @@ class ProgrammeScreen(a: MainActivity, private val prog: Programme) : Screen(a) 
 
     private lateinit var durationLabel: TextView
     private lateinit var gramsLabel: TextView
+    private lateinit var eggTimeLabel: TextView
     private lateinit var action: View
 
     private val tileRows = ArrayList<Pair<FrameLayout, TextView>>()
@@ -105,11 +106,11 @@ class ProgrammeScreen(a: MainActivity, private val prog: Programme) : Screen(a) 
         val block = Ui.vertical(c)
         for ((i, step) in prog.steps.withIndex()) {
             val row = Ui.horizontal(c, Gravity.TOP)
-            val number = Ui.text(c, "${i + 1}", 18f, Ui.ACCENT, Ui.MEDIUM)
+            val number = Ui.text(c, "${i + 1}", 16f, Ui.ACCENT, Ui.MEDIUM)
             row.addView(number, Ui.lp(Ui.u(26), Ui.WRAP))
-            row.addView(Ui.text(c, step, 17f, Ui.TEXT2).apply { setLineSpacing(0f, 1.0f) },
+            row.addView(Ui.text(c, step, 15f, Ui.TEXT2).apply { setLineSpacing(0f, 1.0f) },
                 LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-            block.addView(row, Ui.lp(t = 6))
+            block.addView(row, Ui.lp(t = 4))
         }
         return block
     }
@@ -176,7 +177,7 @@ class ProgrammeScreen(a: MainActivity, private val prog: Programme) : Screen(a) 
         }, Ui.lp(Ui.u(70), Ui.WRAP))
         panel.addView(gramsRow, Ui.lp(Ui.MATCH, Ui.WRAP, t = 6))
 
-        action = Ui.button(c, tr("Lancer le guide"), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 80, textSize = 22f) {
+        action = Ui.button(c, tr("Lancer le guide"), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 76, textSize = 21f) {
             a.push(CookScreen(a, RicePilot.recipe(variety, grams), 0))
         }
         panel.addView(action, Ui.lp(Ui.MATCH, Ui.WRAP, t = 14))
@@ -190,10 +191,10 @@ class ProgrammeScreen(a: MainActivity, private val prog: Programme) : Screen(a) 
         val sizeLine = Ui.horizontal(c)
         panel.addView(sizeLine, Ui.lp(Ui.MATCH, Ui.WRAP, t = 8))
         for (s in EggSize.values()) {
-            val tile = tile(s.label, 72)
+            val tile = tile(s.label, 64)
             tile.first.setOnClickListener { eggSize = s; refresh() }
             sizeTiles += tile
-            sizeLine.addView(tile.first, LinearLayout.LayoutParams(0, Ui.u(72), 1f).apply {
+            sizeLine.addView(tile.first, LinearLayout.LayoutParams(0, Ui.u(64), 1f).apply {
                 if (s != EggSize.LARGE) rightMargin = Ui.u(10)
             })
         }
@@ -202,15 +203,20 @@ class ProgrammeScreen(a: MainActivity, private val prog: Programme) : Screen(a) 
         val doneLine = Ui.horizontal(c)
         panel.addView(doneLine, Ui.lp(Ui.MATCH, Ui.WRAP, t = 8))
         for (d in EggDoneness.values()) {
-            val tile = tile(d.label, 72)
+            val tile = tile(d.label, 64)
             tile.first.setOnClickListener { eggDone = d; refresh() }
             doneTiles += tile
-            doneLine.addView(tile.first, LinearLayout.LayoutParams(0, Ui.u(72), 1f).apply {
+            doneLine.addView(tile.first, LinearLayout.LayoutParams(0, Ui.u(64), 1f).apply {
                 if (d != EggDoneness.HARD) rightMargin = Ui.u(10)
             })
         }
 
-        action = Ui.button(c, tr("Lancer le guide"), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 80, textSize = 22f) {
+        // Le temps est calculé, pas saisi : on l'affiche comme la référence affiche « min / sec ».
+        panel.addView(sectionLabel(tr("Temps de cuisson")), Ui.lp(t = 14))
+        eggTimeLabel = Ui.text(c, "", 40f, Ui.TEXT, Ui.LIGHT)
+        panel.addView(eggTimeLabel, Ui.lp(t = 2))
+
+        action = Ui.button(c, tr("Lancer le guide"), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 76, textSize = 21f) {
             a.push(CookScreen(a, EggPilot.recipe(eggSize, eggDone), 0))
         }
         panel.addView(action, Ui.lp(Ui.MATCH, Ui.WRAP, t = 16))
@@ -219,7 +225,7 @@ class ProgrammeScreen(a: MainActivity, private val prog: Programme) : Screen(a) 
     // ------------------------------------------------------------------ outils
 
     private fun sectionLabel(text: String) =
-        Ui.text(c, text.uppercase(), 18f, Ui.TEXT3, Ui.MEDIUM)
+        Ui.text(c, text.uppercase(), 16f, Ui.TEXT3, Ui.MEDIUM)
 
     private fun tile(label: String, heightUnits: Int): Pair<FrameLayout, TextView> {
         val box = FrameLayout(c)
@@ -250,6 +256,7 @@ class ProgrammeScreen(a: MainActivity, private val prog: Programme) : Screen(a) 
             Programme.EGGS -> {
                 paint(sizeTiles, eggSize.ordinal)
                 paint(doneTiles, eggDone.ordinal)
+                eggTimeLabel.text = Ui.duration(EggPilot.plan(eggSize, eggDone).seconds)
             }
             else -> durationLabel.text = Ui.duration(seconds)
         }
