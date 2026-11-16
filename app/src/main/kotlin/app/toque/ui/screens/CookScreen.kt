@@ -64,16 +64,24 @@ class CookScreen(
 
     override fun build(): View {
         val root = Ui.vertical(c)
-        root.setPadding(Ui.u(24), Ui.u(4), Ui.u(24), Ui.u(18))
+        root.setPadding(0, Ui.u(4), 0, 0)
         segments = Ui.horizontal(c)
-        root.addView(segments, Ui.lp(Ui.MATCH, Ui.u(6), b = 14))
+        root.addView(segments, Ui.lp(Ui.MATCH, Ui.u(6), b = 14).apply { leftMargin = Ui.u(24); rightMargin = Ui.u(24) })
 
         val body = Ui.horizontal(c, Gravity.TOP)
+
+        // Colonne de gauche : consigne sur trois lignes, puis les réglages. Le texte ne prend plus
+        // la place de la photo.
         val left = Ui.vertical(c)
+        left.setPadding(Ui.u(24), 0, Ui.u(20), Ui.u(12))
         counter = Ui.text(c, "", 20f, Ui.TEXT2, Ui.MEDIUM).apply { letterSpacing = 0.06f }
         left.addView(counter)
-        text = Ui.text(c, "", 31f, Ui.TEXT, Ui.LIGHT).apply { setLineSpacing(0f, 1.18f) }
-        left.addView(Ui.scroll(c, text), LinearLayout.LayoutParams(Ui.MATCH, 0, 1f).apply { topMargin = Ui.u(12) })
+        text = Ui.text(c, "", 30f, Ui.TEXT, Ui.LIGHT).apply {
+            setLineSpacing(0f, 1.14f)
+            maxLines = 3
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }
+        left.addView(text, Ui.lp(t = 10))
 
         weighBox = Ui.vertical(c)
         weighBox.background = Ui.round(Ui.SURFACE, 22f)
@@ -88,35 +96,40 @@ class CookScreen(
         weighBox.addView(wRow)
         weighBar = ProgressLine(c).apply { color = Ui.COOL }
         weighBox.addView(weighBar, Ui.lp(Ui.MATCH, Ui.u(8), t = 10))
-        left.addView(weighBox, Ui.lp(t = 12))
-        body.addView(left, LinearLayout.LayoutParams(0, Ui.MATCH, 1f).apply { rightMargin = Ui.u(22) })
+        left.addView(weighBox, Ui.lp(t = 14))
 
-        // Colonne de droite : la photo occupe toute la hauteur, les réglages se posent dessous.
-        val side = Ui.vertical(c)
+        panel = Ui.vertical(c)
+        panel.setPadding(0, Ui.u(14), 0, 0)
+        left.addView(panel, Ui.lp(Ui.MATCH, Ui.WRAP))
+        left.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 0, 1f))
+
+        // Colonne de droite : la photo, à même la page, sur la moitié de l'écran.
+        val side = FrameLayout(c)
         photo?.let { path ->
             app.toque.ui.design.DesignAssets.bitmap(c, path)?.let { bmp ->
                 val img = android.widget.ImageView(c)
-                img.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                img.scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
                 img.setImageBitmap(bmp)
-                img.background = Ui.round(app.toque.ui.design.T.CARD_WHITE, 24f, Ui.STROKE, 1.2f)
-                side.addView(img, LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
+                side.addView(img, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
             }
         }
-        panel = Ui.vertical(c)
-        panel.setPadding(0, Ui.u(14), 0, 0)
-        side.addView(panel, Ui.lp(Ui.MATCH, Ui.WRAP))
-        // 42 % de la largeur, pleine hauteur : la photo n'est plus un timbre posé par erreur.
-        body.addView(side, LinearLayout.LayoutParams(0, Ui.MATCH, 0.42f))
-        root.addView(body, LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
-
-        val nav = Ui.horizontal(c)
-        prevBtn = Ui.button(c, tr("Précédent"), Ui.Style.GHOST, Icon.Kind.BACK, height = 64) { go(index - 1) }
+        // La navigation se pose sur la photo, plus sous elle.
+        val nav = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
+        // Pastille blanche : sur une photo chargée, un bouton transparent disparaît.
+        prevBtn = Ui.button(c, tr("Précédent"), Ui.Style.SECONDARY, Icon.Kind.BACK, height = 64) { go(index - 1) }
         nav.addView(prevBtn)
         nav.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(0, 1, 1f))
         nextBtn = Ui.button(c, tr("Suivant"), Ui.Style.SECONDARY, Icon.Kind.CHEVRON, height = 64) { next() }
         nextLabel = nextBtn.getChildAt(1) as TextView
         nav.addView(nextBtn)
-        root.addView(nav, Ui.lp(t = 14))
+        side.addView(nav, FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP, Gravity.BOTTOM).apply {
+            leftMargin = Ui.u(16); rightMargin = Ui.u(16); bottomMargin = Ui.u(16)
+        })
+
+        body.addView(left, LinearLayout.LayoutParams(0, Ui.MATCH, 0.48f))
+        body.addView(side, LinearLayout.LayoutParams(0, Ui.MATCH, 0.52f))
+        root.addView(body, LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
+
         render()
         return root
     }
