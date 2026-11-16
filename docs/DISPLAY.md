@@ -1,5 +1,20 @@
 # Afficher l'application à sa vraie taille
 
+## L'émulateur de la cible
+
+`tools/emulator/mcc-target.sh` démarre un AVD qui imite la machine réelle :
+
+| Caractéristique | Valeur | Pourquoi |
+|---|---|---|
+| Système | **Android 6.0 (API 23)** | c'est le système du Monsieur Cuisine Connect première version |
+| Écran | **1024 × 600**, densité 160 | la cible, 1 unité = 1 pixel |
+| Mémoire | **1 Go** | comme la machine |
+| Processeurs | **4 cœurs** | comme la machine |
+| GPU | logiciel (SwiftShader) | tient la charge d'un Mali-400, pas d'un GPU récent |
+
+AVD : `ToqueMCC6` (image `system-images;android-23;default;arm64-v8a`).
+Aucune surcharge `wm size` / `wm density` : tout est dans l'AVD.
+
 Trois couches se ressemblent et se confondent vite. Elles n'ont pas le même rôle.
 
 | Couche | Valeur | Qui la fixe |
