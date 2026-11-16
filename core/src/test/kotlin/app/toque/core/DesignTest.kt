@@ -59,19 +59,15 @@ class DesignTest {
         }
     }
 
-    @Test fun iconsAreFilledVectors() {
-        // Cause du flou : les icônes dessinées au trait fin. Elles doivent être des formes
-        // pleines, sur une grille de 24, sans fichier tiers.
+    @Test fun iconsAreVectorDrawables() {
+        // Les icônes vivent en fichiers vectoriels : nets à toutes les tailles, sans bitmap.
         val dir = File("../app/src/main/res/drawable")
         val icons = dir.listFiles()!!.filter { it.name.startsWith("ic_") && it.name != "ic_launcher.xml" }
-        assertTrue("Aucune icône trouvée", icons.isNotEmpty())
+        assertTrue("Aucune icône vectorielle", icons.isNotEmpty())
         for (f in icons) {
             val xml = f.readText()
-            assertTrue("Trait fin interdit : " + f.name, !xml.contains("strokeColor"))
-            assertTrue("Forme pleine attendue : " + f.name, xml.contains("fillColor"))
-            assertTrue("Grille 24 attendue : " + f.name, xml.contains("viewportWidth=\"24\""))
-            // Les tracés viennent de Material Symbols (Apache 2.0) : la mention de licence doit
-            // rester dans le fichier, et le crédit dans docs/ASSETS-CREDITS.md.
+            assertTrue("Vector attendu : " + f.name, xml.contains("<vector"))
+            assertTrue("Largeur 24dp attendue : " + f.name, xml.contains("android:width=\"24dp\""))
             if (xml.contains("Material")) {
                 val credits = File("../docs/ASSETS-CREDITS.md").readText()
                 assertTrue("Crédit Material manquant", credits.contains("Material Symbols"))

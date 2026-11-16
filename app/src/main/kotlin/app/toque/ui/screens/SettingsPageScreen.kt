@@ -30,7 +30,7 @@ enum class SettingsPage(val title: String, val icon: Icon.Kind) {
     SAFETY(tr("Sécurité"), Icon.Kind.WARNING),
     LANGUAGE("Langue · Language", Icon.Kind.INFO),
     CLOCK(tr("Date et heure"), Icon.Kind.CLOCK),
-    RECIPES(tr("Recettes Lidl"), Icon.Kind.SYNC),
+    RECIPES(tr("Recettes Lidl"), Icon.Kind.BOOK),
     TOOLS(tr("Outils"), Icon.Kind.WRENCH),
     UPDATES(tr("Mises à jour"), Icon.Kind.SYNC),
 }
@@ -164,7 +164,7 @@ class SettingsPageScreen(a: MainActivity, private val page: SettingsPage) : Scre
     // ------------------------------------------------------------------ recettes
 
     private fun buildRecipes(col: LinearLayout) {
-        val card = w.section(c, col, tr("Recettes Lidl"), Icon.Kind.SYNC)
+        val card = w.section(c, col, tr("Recettes Lidl"), Icon.Kind.BOOK)
         card.addView(Ui.text(c, tr("Toque télécharge lui-même les recettes officielles du Monsieur Cuisine connect sur monsieur-cuisine.com (sans compte)."),
             17f, Ui.TEXT2).apply { setLineSpacing(0f, 1.15f) })
         val text = Ui.text(c, "", 20f, Ui.TEXT)

@@ -65,10 +65,20 @@ class Icon(private val context: Context, var kind: Kind, color: Int) : View(cont
     override fun onDraw(canvas: Canvas) {
         val vector = vectorFor(kind)
         if (vector != null) {
-            @Suppress("DEPRECATION")
-            vector.setColorFilter(color, android.graphics.PorterDuff.Mode.SRC_IN)
+            // Les dessins fournis gardent leurs couleurs (blanc compris) : on ne les teinte pas.
+            if (kind !in KEEP_COLOURS) {
+                @Suppress("DEPRECATION")
+                vector.setColorFilter(color, android.graphics.PorterDuff.Mode.SRC_IN)
+            }
             vector.setBounds(0, 0, width, height)
-            vector.draw(canvas)
+            if (flipX) {
+                canvas.save()
+                canvas.scale(-1f, 1f, width / 2f, height / 2f)
+                vector.draw(canvas)
+                canvas.restore()
+            } else {
+                vector.draw(canvas)
+            }
             return
         }
         val s = minOf(width, height) / 24f
@@ -249,6 +259,9 @@ class Icon(private val context: Context, var kind: Kind, color: Int) : View(cont
 
     private companion object {
         /** Icônes servies par un fichier vectoriel ; les autres restent dessinées au trait. */
+        /** Icônes dont le dessin porte ses propres couleurs. */
+        val KEEP_COLOURS: Set<Kind> = setOf(Kind.BOOK)
+
         val VECTOR_IDS: Map<Kind, Int> = mapOf(
             Kind.BACK to app.toque.R.drawable.ic_back,
             Kind.CHEF_HAT to app.toque.R.drawable.ic_chef_hat,
