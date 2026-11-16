@@ -102,9 +102,13 @@ class ProgrammeScreen(
             Programme.RICE -> riceStep(panel)
             else -> simpleStep(panel)
         }
-        root.addView(panel, LinearLayout.LayoutParams(0, Ui.MATCH, 0.46f))
+        // La photo garde une zone carrée : sur un écran large, une colonne plus large que haute
+        // laisserait des bandes blanches et le bouton déborderait du dessin.
+        val usableWidth = Ui.widthUnits - 24f
+        val photoWidth = minOf((usableWidth * 0.54f), Ui.heightUnits - 8f)
+        root.addView(panel, LinearLayout.LayoutParams(0, Ui.MATCH, 1f))
 
-        root.addView(photoPanel(), LinearLayout.LayoutParams(0, Ui.MATCH, 0.56f))
+        root.addView(photoPanel(), LinearLayout.LayoutParams(Ui.u(photoWidth), Ui.MATCH))
         refresh()
         return root
     }
