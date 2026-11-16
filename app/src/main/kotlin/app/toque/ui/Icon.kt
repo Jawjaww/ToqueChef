@@ -8,9 +8,7 @@ import android.graphics.RectF
 import android.view.View
 
 /** Icônes vectorielles dessinées au trait (grille 24×24), sans fichier de ressources. */
-class Icon(private val ctx: Context, var kind: Kind, color: Int) : View(ctx) {
-    /** Drawables déjà chargés : un par genre migré, teinté à chaque dessin. */
-    private val vectors = HashMap<Kind, android.graphics.drawable.Drawable?>()
+class Icon(private val context: Context, var kind: Kind, color: Int) : View(context) {
     enum class Kind {
         BACK, SEARCH, PLAY, PAUSE, STOP, THERMO, SPEED, CLOCK, REVERSE, SCALE, BOOK, STAR, STAR_FILLED,
         SETTINGS, PLUS, MINUS, CHECK, CLOSE, KNEAD, STEAM, FLAME, BOLT, SYNC, LID, WARNING, HOME, WHISK, EGG,
@@ -36,12 +34,6 @@ class Icon(private val ctx: Context, var kind: Kind, color: Int) : View(ctx) {
             invalidate()
         }
 
-    private fun vectorFor(k: Kind): android.graphics.drawable.Drawable? = vectors.getOrPut(k) {
-        val id = VECTOR_IDS[k] ?: return@getOrPut null
-        @Suppress("DEPRECATION")
-        ctx.resources.getDrawable(id)?.mutate()
-    }
-
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
@@ -63,9 +55,10 @@ class Icon(private val ctx: Context, var kind: Kind, color: Int) : View(ctx) {
     }
 
     override fun onDraw(canvas: Canvas) {
-        // Icône migrée : le framework rastérise le vector à la taille exacte de la vue, formes
-        // pleines, sans trait fin — donc nette à toutes les tailles.
-        val vector = vectorFor(kind)
+        // Étoiles : fichier vectoriel (Material), parce que le tracé maison était flou.
+        val vector = if (kind == Kind.STAR || kind == Kind.STAR_FILLED) {
+            (context.getDrawable(if (kind == Kind.STAR) app.toque.R.drawable.ic_star else app.toque.R.drawable.ic_star_filled))
+        } else null
         if (vector != null) {
             @Suppress("DEPRECATION")
             vector.setColorFilter(color, android.graphics.PorterDuff.Mode.SRC_IN)
@@ -136,16 +129,13 @@ class Icon(private val ctx: Context, var kind: Kind, color: Int) : View(ctx) {
                 canvas.drawPath(p, if (kind == Kind.STAR_FILLED) fill else stroke)
             }
             Kind.SETTINGS -> {
-                // Réglages : trois curseurs. Lisible à petite taille, là où un engrenage à huit
-                // dents se transforme en soleil.
-                canvas.drawLine(4f, 7f, 20f, 7f, stroke)
-                canvas.drawLine(4f, 12f, 20f, 12f, stroke)
-                canvas.drawLine(4f, 17f, 20f, 17f, stroke)
-                fill.style = Paint.Style.FILL
-                canvas.drawCircle(9f, 7f, 2.3f, fill)
-                canvas.drawCircle(15f, 12f, 2.3f, fill)
-                canvas.drawCircle(7.5f, 17f, 2.3f, fill)
-                fill.style = Paint.Style.FILL
+                canvas.drawCircle(12f, 12f, 3.2f, stroke)
+                for (i in 0 until 8) {
+                    val a = Math.toRadians((i * 45).toDouble())
+                    canvas.drawLine(12f + 6.2f * Math.cos(a).toFloat(), 12f + 6.2f * Math.sin(a).toFloat(),
+                        12f + 9.2f * Math.cos(a).toFloat(), 12f + 9.2f * Math.sin(a).toFloat(), stroke)
+                }
+                canvas.drawCircle(12f, 12f, 6.2f, stroke)
             }
             Kind.PLUS -> { canvas.drawLine(12f, 5f, 12f, 19f, stroke); canvas.drawLine(5f, 12f, 19f, 12f, stroke) }
             Kind.MINUS -> canvas.drawLine(5f, 12f, 19f, 12f, stroke)
@@ -213,20 +203,16 @@ class Icon(private val ctx: Context, var kind: Kind, color: Int) : View(ctx) {
                 }
             }
             Kind.WRENCH -> {
-                // Outils : la clé et le tournevis croisés, le glyphe universel.
-                // Clé : tête ouverte en haut à gauche, manche vers le bas à droite.
-                rect.set(2.6f, 2.6f, 10.6f, 10.6f)
-                p.addArc(rect, 135f, 250f)
+                // Outils : clé à tête ouverte et tournevis, croisés. Trait épais, formes simples.
+                rect.set(3.4f, 3.4f, 11.4f, 11.4f)
+                p.addArc(rect, 45f, 250f)
                 canvas.drawPath(p, stroke)
                 p.reset()
-                p.moveTo(8.1f, 8.1f); p.lineTo(19.4f, 19.4f)
+                p.moveTo(8.6f, 8.6f); p.lineTo(19.6f, 19.6f)
                 canvas.drawPath(p, stroke)
-                // Tournevis : manche en haut à droite, lame vers le bas à gauche.
                 p.reset()
-                p.moveTo(19.6f, 4.4f); p.lineTo(5.2f, 18.8f)
+                p.moveTo(19.4f, 4.6f); p.lineTo(5.4f, 18.6f)
                 canvas.drawPath(p, stroke)
-                fill.style = Paint.Style.FILL
-                canvas.drawCircle(19.8f, 4.2f, 2.1f, fill)
             }
             Kind.MENU -> {
                 canvas.drawLine(4f, 6f, 20f, 6f, stroke)
@@ -254,44 +240,5 @@ class Icon(private val ctx: Context, var kind: Kind, color: Int) : View(ctx) {
             }
         }
         canvas.restore()
-    }
-
-    private companion object {
-        /** Genres déjà servis par un fichier vectoriel : dessins du projet, formes pleines. */
-        val VECTOR_IDS: Map<Kind, Int> = mapOf(
-            Kind.BACK to app.toque.R.drawable.ic_back,
-            Kind.HOME to app.toque.R.drawable.ic_home,
-            Kind.PLAY to app.toque.R.drawable.ic_play,
-            Kind.PAUSE to app.toque.R.drawable.ic_pause,
-            Kind.STOP to app.toque.R.drawable.ic_stop,
-            Kind.CHEVRON to app.toque.R.drawable.ic_chevron,
-            Kind.CHECK to app.toque.R.drawable.ic_check,
-            Kind.CLOSE to app.toque.R.drawable.ic_close,
-            Kind.PLUS to app.toque.R.drawable.ic_plus,
-            Kind.MINUS to app.toque.R.drawable.ic_minus,
-            Kind.SEARCH to app.toque.R.drawable.ic_search,
-            Kind.INFO to app.toque.R.drawable.ic_info,
-            Kind.CLOCK to app.toque.R.drawable.ic_clock,
-            Kind.THERMO to app.toque.R.drawable.ic_thermo,
-            Kind.SPEED to app.toque.R.drawable.ic_speed,
-            Kind.SCALE to app.toque.R.drawable.ic_scale,
-            Kind.BOOK to app.toque.R.drawable.ic_book,
-            Kind.STAR to app.toque.R.drawable.ic_star,
-            Kind.STAR_FILLED to app.toque.R.drawable.ic_star_filled,
-            Kind.SETTINGS to app.toque.R.drawable.ic_settings,
-            Kind.WRENCH to app.toque.R.drawable.ic_wrench,
-            Kind.BOLT to app.toque.R.drawable.ic_bolt,
-            Kind.WARNING to app.toque.R.drawable.ic_warning,
-            Kind.LINK to app.toque.R.drawable.ic_link,
-            Kind.MENU to app.toque.R.drawable.ic_menu,
-            Kind.CHEF_HAT to app.toque.R.drawable.ic_chef_hat,
-            Kind.POT to app.toque.R.drawable.ic_pot,
-            Kind.SYNC to app.toque.R.drawable.ic_sync,
-            Kind.FLAME to app.toque.R.drawable.ic_flame,
-            Kind.LID to app.toque.R.drawable.ic_lid,
-            Kind.EGG to app.toque.R.drawable.ic_egg,
-            Kind.TIMER to app.toque.R.drawable.ic_timer,
-            Kind.REVERSE to app.toque.R.drawable.ic_reverse,
-        )
     }
 }

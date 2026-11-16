@@ -1,29 +1,21 @@
-# Icônes : le dessin maison
+# Icônes
 
-Toutes les icônes de Toque sont **dessinées pour le projet**, sous forme de *vector drawables*
-Android (`app/src/main/res/drawable/ic_*.xml`). Aucune icône tierce n'est utilisée, donc aucune
-licence à respecter : les fichiers sont notre propriété.
+Deux familles, et une seule règle : **ne jamais livrer une icône sans l'avoir regardée**.
 
-## Pourquoi des formes pleines
+## 1. Les pictogrammes du projet (31)
 
-Les premières icônes étaient **dessinées au trait fin** dans une grille de 24 unités, mise à
-l'échelle de la vue. À 30 px, l'échelle vaut 1,25 : un trait de 2 px tombe alors sur 2,5 pixels,
-donc **entièrement dans l'anti-aliasing** — d'où l'aspect flou, « comme une image zoomée ».
-Une forme **pleine** n'a que son contour qui s'adoucit : elle reste nette à toutes les tailles.
+Dessinés au trait dans `Icon.kt`, sur la grille de 24 unités, avec une épaisseur arrondie au pixel
+entier pour éviter le flou. C'est le jeu historique, celui qui est validé visuellement.
 
-## Règles
+Le dessin au trait reste imparfait aux petites tailles : un trait de 2 unités vaut 2,5 px à 30 px,
+donc il s'adoucit. Toute migration vers un fichier vectoriel doit être faite **une icône à la
+fois**, contrôlée sur la planche ci-dessous, pas en série.
 
-| Règle | Valeur |
-|---|---|
-| Grille | 24 × 24 unités, contenu utile entre 2 et 22 |
-| Style | formes pleines (`fillColor`), **jamais de `strokeColor`** |
-| Épaisseur optique | 2 unités pour les barres, 1,5 minimum pour les jours |
-| Angles | rayon ≤ 1,5 pour les formes arrondies |
-| Couleur | noir `#FF000000` dans le fichier, **teinté à l'exécution** (`Ui.ACCENT`) |
-| Tailles | 24, 32, 36, 40, 48 — jamais de valeur impaire |
+## 2. Les icônes de navigation et l'étoile (4)
 
-Le test `DesignTest.iconsAreFilledVectors` **fait échouer le build** si un fichier d'icône contient
-un trait, n'utilise pas la grille 24 ou trahit une icône tierce.
+`res/drawable/ic_back.xml`, `ic_home.xml`, `ic_star.xml`, `ic_star_filled.xml` : tracés
+**Material Symbols** (Apache 2.0), normalisés sur la grille 24, teintés à l'exécution. Ce sont les
+quatre qui étaient les plus visibles et les plus ratées au trait.
 
 ## Contrôle avant livraison
 
@@ -31,18 +23,14 @@ un trait, n'utilise pas la grille 24 ou trahit une icône tierce.
 python3 tools/icons/render.py docs/icon-sheet.png
 ```
 
-La planche rastérise **tous** les fichiers, à 24, 32 et 40 px, sur fond blanc puis gris. C'est le
-seul moyen de voir une icône ratée avant qu'elle arrive à l'écran : la clé en virgule a été livrée
-faute de cette étape.
+La planche rastérise les fichiers vectoriels à 24, 32 et 40 px, sur fond blanc puis gris. Le
+moteur de rendu maison ne sait pas encore lire tous les tracés Material ; il sert surtout aux
+prochains dessins maison.
 
-## État
+## Règle de travail
 
-33 icônes en vectoriel, branchées dans `Icon.VECTOR_IDS`. Restent au moteur de tracé historique :
-`KNEAD`, `STEAM`, `WHISK`, `BLADE` — les pictogrammes de programme, à redessiner un par un.
-
-## Ajouter une icône
-
-1. Dessiner sur la grille 24, en aplats.
-2. Créer `app/src/main/res/drawable/ic_<nom>.xml` sur le modèle des existantes.
-3. Ajouter le genre dans `Icon.Kind` et la correspondance dans `Icon.VECTOR_IDS`.
-4. Relire au zoom ×4 avant d'accepter.
+1. une icône à la fois ;
+2. dessin, puis planche de contrôle ;
+3. validation visuelle ;
+4. intégration ;
+5. test `DesignTest.iconsAreFilledVectors` pour les fichiers vectoriels.

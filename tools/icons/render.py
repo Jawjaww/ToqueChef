@@ -16,7 +16,7 @@ from PIL import Image, ImageDraw, ImageChops
 SUP = 8  # suréchantillonnage
 
 def tokens(d):
-    return re.findall(r"[MmLlHhVvCcQqAaZz]|-?\d*\.?\d+(?:e-?\d+)?", d)
+    return re.findall(r"[MmLlHhVvCcSsQqTtAaZz]|-?\d*\.?\d+(?:e-?\d+)?", d)
 
 def flatten(d, samples=16):
     """Retourne une liste de sous-chemins (listes de points) en coordonnées 24x24."""
@@ -26,6 +26,7 @@ def flatten(d, samples=16):
     start = (0.0, 0.0)
     paths, pts = [], []
     cmd = None
+    last_c = None   # dernier point de contrôle (pour S et T)
     def num():
         nonlocal i
         v = float(t[i]); i += 1
@@ -40,6 +41,8 @@ def flatten(d, samples=16):
             if rel: x, y = cur[0] + x, cur[1] + y
             if pts: paths.append(pts)
             cur = (x, y); start = cur; pts = [cur]
+            # Après le premier couple, les suivants sont des lignes implicites (SVG).
+            cmd = "l" if rel else "L"
         elif c == "L":
             x, y = num(), num()
             if rel: x, y = cur[0] + x, cur[1] + y
@@ -77,6 +80,30 @@ def flatten(d, samples=16):
                 my = (1-u)**2*p0[1] + 2*(1-u)*u*y1 + u*u*y
                 pts.append((mx, my))
             cur = (x, y)
+        elif c == "S":
+            x2, y2, x, y = (num() for _ in range(4))
+            if rel:
+                x2, y2 = cur[0] + x2, cur[1] + y2
+                x, y = cur[0] + x, cur[1] + y
+            x1, y1 = (2*cur[0]-last_c[0], 2*cur[1]-last_c[1]) if last_c else cur
+            p0 = cur
+            for k in range(1, samples + 1):
+                u = k / samples
+                mx = (1-u)**3*p0[0] + 3*(1-u)**2*u*x1 + 3*(1-u)*u*u*x2 + u**3*x
+                my = (1-u)**3*p0[1] + 3*(1-u)**2*u*y1 + 3*(1-u)*u*u*y2 + u**3*y
+                pts.append((mx, my))
+            last_c = (x2, y2); cur = (x, y)
+        elif c == "T":
+            x, y = num(), num()
+            if rel: x, y = cur[0] + x, cur[1] + y
+            x1, y1 = (2*cur[0]-last_c[0], 2*cur[1]-last_c[1]) if last_c else cur
+            p0 = cur
+            for k in range(1, samples + 1):
+                u = k / samples
+                mx = (1-u)**2*p0[0] + 2*(1-u)*u*x1 + u*u*x
+                my = (1-u)**2*p0[1] + 2*(1-u)*u*y1 + u*u*y
+                pts.append((mx, my))
+            last_c = (x1, y1); cur = (x, y)
         elif c == "A":
             rx, ry, rot, large, sweep, x, y = (num() for _ in range(7))
             if rel: x, y = cur[0] + x, cur[1] + y
@@ -119,9 +146,17 @@ def load(path):
     xml = open(path, encoding="utf-8").read()
     even = 'fillType="evenOdd"' in xml
     ds = re.findall(r'android:pathData="([^"]+)"', xml)
+    vw = re.search(r'android:viewportWidth="([\d.]+)"', xml)
+    vh = re.search(r'android:viewportHeight="([\d.]+)"', xml)
+    ty = re.search(r'android:translateY="(-?[\d.]+)"', xml)
+    w = float(vw.group(1)) if vw else 24.0
+    h = float(vh.group(1)) if vh else 24.0
+    dy = float(ty.group(1)) if ty else 0.0
     subs = []
     for d in ds:
-        subs.extend(flatten(d))
+        for sp in flatten(d):
+            # Normalise vers la grille 24 et applique la translation du groupe.
+            subs.append([(x * 24.0 / w, (y + dy) * 24.0 / h) for x, y in sp])
     return subs, even
 
 def draw_icon(img, subpaths, size, ox, oy, colour, bg, even):

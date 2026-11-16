@@ -80,6 +80,8 @@ sous 60 Ko.
 
 ## Icônes
 
-Dessins originaux du projet (`res/drawable/ic_*.xml`), formes pleines sur grille 24. Aucune icône
-tierce, aucune licence à respecter. Voir `docs/ICONS.md`.
+| Fichiers | Source | Licence |
+|---|---|---|
+| `res/drawable/ic_back.xml`, `ic_home.xml`, `ic_star.xml`, `ic_star_filled.xml` | [Material Symbols](https://fonts.google.com/icons), style *outlined filled*, normalisés sur grille 24 | Apache 2.0 |
+| Tous les autres pictogrammes | dessins du projet (`Icon.kt`) | — |
 

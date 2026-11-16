@@ -70,7 +70,13 @@ class DesignTest {
             assertTrue("Trait fin interdit : " + f.name, !xml.contains("strokeColor"))
             assertTrue("Forme pleine attendue : " + f.name, xml.contains("fillColor"))
             assertTrue("Grille 24 attendue : " + f.name, xml.contains("viewportWidth=\"24\""))
-            assertTrue("Icône tierce : " + f.name, !xml.contains("Material"))
+            // Les tracés viennent de Material Symbols (Apache 2.0) : la mention de licence doit
+            // rester dans le fichier, et le crédit dans docs/ASSETS-CREDITS.md.
+            if (xml.contains("Material")) {
+                val credits = File("../docs/ASSETS-CREDITS.md").readText()
+                assertTrue("Crédit Material manquant", credits.contains("Material Symbols"))
+                assertTrue("Licence absente de l'icône", xml.contains("Apache 2.0"))
+            }
         }
     }
 
