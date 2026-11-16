@@ -187,8 +187,8 @@ class ProgrammeScreen(
 
         val cta = ctaButton()
         if (cta != null) {
-            frame.addView(cta, FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP, Gravity.BOTTOM).apply {
-                marginStart = Ui.u(16); marginEnd = Ui.u(16); bottomMargin = Ui.u(16)
+            frame.addView(cta, FrameLayout.LayoutParams(Ui.u(72), Ui.u(72), Gravity.BOTTOM or Gravity.END).apply {
+                rightMargin = Ui.u(20); bottomMargin = Ui.u(20)
             })
         }
         return frame
@@ -205,19 +205,23 @@ class ProgrammeScreen(
     }
 
     /** Le bouton d'action, posé sur la photo comme dans la référence. */
-    private fun ctaButton(): View? = when {
-        prog == Programme.RICE && isSummary ->
-            Ui.button(c, tr("Continuer"), Ui.Style.PRIMARY, Icon.Kind.CHEVRON, height = 88, textSize = 26f) {
-                a.push(ProgrammeRunScreen(a, prog, RicePilot.recipe(choice.variety, grams)))
-            }
-        prog == Programme.EGGS && isSummary ->
-            Ui.button(c, tr("Continuer"), Ui.Style.PRIMARY, Icon.Kind.CHEVRON, height = 88, textSize = 26f) {
-                a.push(ProgrammeRunScreen(a, prog, EggPilot.recipe(choice.eggSize, choice.eggDone)))
-            }
-        prog == Programme.EGGS || prog == Programme.RICE -> null
-        else -> Ui.button(c, tr("Continuer"), Ui.Style.PRIMARY, Icon.Kind.CHEVRON, height = 88, textSize = 26f) {
-            a.push(ProgrammeRunScreen(a, prog, simpleRecipe()))
-        }.also { action = it }
+    private fun ctaButton(): View? {
+        val onClick: (() -> Unit) = when (prog) {
+            Programme.RICE -> ({ a.push(ProgrammeRunScreen(a, prog, RicePilot.recipe(choice.variety, grams))) })
+            Programme.EGGS -> ({ a.push(ProgrammeRunScreen(a, prog, EggPilot.recipe(choice.eggSize, choice.eggDone))) })
+            else -> ({ a.push(ProgrammeRunScreen(a, prog, simpleRecipe())) })
+        }
+        // Une flèche dans un rond, posée sur le coin bas-droit de la photo : la page n'a plus de
+        // barre d'action pleine largeur, le geste se lit comme « on avance ».
+        val ring = FrameLayout(c)
+        ring.background = Ui.round(Ui.ACCENT, 999f)
+        val glyph = Icon(c, Icon.Kind.CHEVRON, Ui.SURFACE)
+        ring.addView(glyph, FrameLayout.LayoutParams(Ui.u(30), Ui.u(30), Gravity.CENTER))
+        ring.isClickable = true
+        ring.contentDescription = tr("Continuer")
+        ring.setOnClickListener { onClick() }
+        action = ring
+        return ring
     }
 
     /**

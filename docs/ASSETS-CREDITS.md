@@ -69,4 +69,7 @@ sous 60 Ko.
 | `programs/rice.webp` | Riz | Meta AI, fournie par le propriétaire |
 | `programs/eggs-pipeline.webp` | Œufs (guide) | Fournie par le propriétaire du projet | — |
 | `programs/eggs.webp` | Œufs | [Boiled eggs on a white plate.jpg](https://commons.wikimedia.org/wiki/File:Boiled_eggs_on_a_white_plate.jpg) | CC0 1.0 |
-
+| `programs/knead.webp` | Pétrir | Fournie par le propriétaire du projet | — |
+| `programs/steam.webp` | Cuisson vapeur | Fournie par le propriétaire du projet | — |
+| `programs/saute.webp` | Sauter | Fournie par le propriétaire du projet | — |
+| `programs/rice.webp` | Riz | Fournie par le propriétaire du projet | — |
