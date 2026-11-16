@@ -54,11 +54,16 @@ class Icon(private val context: Context, var kind: Kind, color: Int) : View(cont
         }
     }
 
+    private fun vectorFor(k: Kind): android.graphics.drawable.Drawable? = vectors.getOrPut(k) {
+        val id = VECTOR_IDS[k] ?: return@getOrPut null
+        @Suppress("DEPRECATION")
+        context.resources.getDrawable(id)?.mutate()
+    }
+
+    private val vectors = HashMap<Kind, android.graphics.drawable.Drawable?>()
+
     override fun onDraw(canvas: Canvas) {
-        // Étoiles : fichier vectoriel (Material), parce que le tracé maison était flou.
-        val vector = if (kind == Kind.STAR || kind == Kind.STAR_FILLED) {
-            (context.getDrawable(if (kind == Kind.STAR) app.toque.R.drawable.ic_star else app.toque.R.drawable.ic_star_filled))
-        } else null
+        val vector = vectorFor(kind)
         if (vector != null) {
             @Suppress("DEPRECATION")
             vector.setColorFilter(color, android.graphics.PorterDuff.Mode.SRC_IN)
@@ -240,5 +245,22 @@ class Icon(private val context: Context, var kind: Kind, color: Int) : View(cont
             }
         }
         canvas.restore()
+    }
+
+    private companion object {
+        /** Icônes servies par un fichier vectoriel ; les autres restent dessinées au trait. */
+        val VECTOR_IDS: Map<Kind, Int> = mapOf(
+            Kind.BACK to app.toque.R.drawable.ic_back,
+            Kind.CHEF_HAT to app.toque.R.drawable.ic_chef_hat,
+            Kind.BLADE to app.toque.R.drawable.ic_blade,
+            Kind.WHISK to app.toque.R.drawable.ic_whisk,
+            Kind.REVERSE to app.toque.R.drawable.ic_reverse,
+            Kind.SYNC to app.toque.R.drawable.ic_sync,
+            Kind.WRENCH to app.toque.R.drawable.ic_wrench,
+            Kind.SETTINGS to app.toque.R.drawable.ic_settings,
+            Kind.STAR to app.toque.R.drawable.ic_star,
+            Kind.STAR_FILLED to app.toque.R.drawable.ic_star_filled,
+            Kind.HOME to app.toque.R.drawable.ic_home,
+        )
     }
 }

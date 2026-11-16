@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lame : quatre pales et moyeu, dessin du projet, grille 24. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M12.00,12.00L14.60,9.60L12.60,3.20L9.40,3.20L9.40,9.60Z" />
+    <path
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M12.00,12.00L14.40,14.60L20.80,12.60L20.80,9.40L14.40,9.40Z" />
+    <path
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M12.00,12.00L9.40,14.40L11.40,20.80L14.60,20.80L14.60,14.40Z" />
+    <path
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M12.00,12.00L9.60,9.40L3.20,11.40L3.20,14.60L9.60,14.60Z" />
+    <path
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M12,9.6 a2.4,2.4 0 1 1 0,4.8 a2.4,2.4 0 1 1 0,-4.8 z M12,11 a1,1 0 1 0 0,2 a1,1 0 1 0 0,-2 z" />
+</vector>

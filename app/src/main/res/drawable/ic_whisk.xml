@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fouet de pâtissier : manche et boucles, dessin du projet, grille 24. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M10.9,21.6 h2.2 v-3.4 h-2.2 z" />
+    <path
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M12,2.4 a5.4,7.2 0 1 1 0,14.4 a5.4,7.2 0 1 1 0,-14.4 z M12,4.4 a3.6,5.4 0 1 0 0,10.8 a3.6,5.4 0 1 0 0,-10.8 z" />
+    <path
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M12,3.2 a1.5,6.6 0 1 1 0,13.2 a1.5,6.6 0 1 1 0,-13.2 z M12,5 a0.6,5.2 0 1 0 0,10.4 a0.6,5.2 0 1 0 0,-10.4 z" />
+</vector>
