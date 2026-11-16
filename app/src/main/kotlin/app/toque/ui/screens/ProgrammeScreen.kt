@@ -7,9 +7,11 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import app.toque.core.i18n.tr
+import app.toque.core.machine.DoughType
 import app.toque.core.machine.EggDoneness
 import app.toque.core.machine.EggPilot
 import app.toque.core.machine.EggSize
+import app.toque.core.machine.KneadPilot
 import app.toque.core.machine.Programs
 import app.toque.core.machine.RicePilot
 import app.toque.core.machine.RiceVariety
@@ -74,6 +76,7 @@ class ProgrammeScreen(
     private var variety = choice.variety
     private var eggSize = choice.eggSize
     private var eggDone = choice.eggDone
+    private var dough = DoughType.PIZZA
     private var durationLabel: TextView? = null
     private var gramsLabel: TextView? = null
     private var eggTimeLabel: TextView? = null
@@ -81,6 +84,8 @@ class ProgrammeScreen(
     private val sizeTiles = ArrayList<FrameLayout>()
     private val doneTiles = ArrayList<FrameLayout>()
     private val riceTiles = ArrayList<FrameLayout>()
+    private val doughTiles = ArrayList<FrameLayout>()
+    private var doughLabel: TextView? = null
 
     // Toutes les questions d'un programme tiennent sur un seul écran : le découpage en étapes
     // séparées obligeait à toucher trois fois pour un œuf.
@@ -100,6 +105,7 @@ class ProgrammeScreen(
         when (prog) {
             Programme.EGGS -> eggStep(panel)
             Programme.RICE -> riceStep(panel)
+            Programme.KNEAD -> kneadStep(panel)
             else -> simpleStep(panel)
         }
         root.addView(panel, LinearLayout.LayoutParams(0, Ui.MATCH, 0.44f))
@@ -119,6 +125,21 @@ class ProgrammeScreen(
         row.addView(durationLabel, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         row.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.PLUS, height = 76) { bump(1) }, Ui.lp(Ui.u(80), Ui.WRAP))
         panel.addView(row, Ui.lp(Ui.MATCH, Ui.WRAP, t = 10))
+    }
+
+    /** Pétrir d'abord : quelle pâte ? Le type fixe la durée et la vitesse. */
+    private fun kneadStep(panel: LinearLayout) {
+        panel.addView(sectionLabel(tr("Type de pâte")), Ui.lp(t = 8))
+        val row = Ui.horizontal(c)
+        panel.addView(row, Ui.lp(Ui.MATCH, Ui.WRAP, t = 12))
+        for (d in DoughType.values()) {
+            val tile = square(d.label, Icon.Kind.KNEAD, 2) { dough = d; refresh() }
+            doughTiles += tile
+            row.addView(tile, squareLp(d != DoughType.LIQUID))
+        }
+        panel.addView(sectionLabel(tr("Pétrissage")), Ui.lp(t = 20))
+        doughLabel = Ui.text(c, "", 46f, Ui.TEXT, Ui.LIGHT)
+        panel.addView(doughLabel, Ui.lp(t = 2))
     }
 
     private fun eggStep(panel: LinearLayout) {
@@ -209,6 +230,7 @@ class ProgrammeScreen(
         val onClick: (() -> Unit) = when (prog) {
             Programme.RICE -> ({ a.push(ProgrammeRunScreen(a, prog, RicePilot.recipe(choice.variety, grams))) })
             Programme.EGGS -> ({ a.push(ProgrammeRunScreen(a, prog, EggPilot.recipe(choice.eggSize, choice.eggDone))) })
+            Programme.KNEAD -> ({ a.push(ProgrammeRunScreen(a, prog, KneadPilot.recipe(dough))) })
             else -> ({ a.push(ProgrammeRunScreen(a, prog, simpleRecipe())) })
         }
         // Une flèche dans un rond, posée sur le coin bas-droit de la photo : la page n'a plus de
@@ -300,6 +322,8 @@ class ProgrammeScreen(
         paint(sizeTiles, eggSize.ordinal)
         paint(doneTiles, eggDone.ordinal)
         paint(riceTiles, variety.ordinal)
+        paint(doughTiles, dough.ordinal)
+        doughLabel?.text = Ui.duration(dough.seconds)
         eggTimeLabel?.text = Ui.duration(EggPilot.plan(eggSize, eggDone).seconds)
     }
 
@@ -329,6 +353,10 @@ class ProgrammeScreen(
             }
             Programme.EGGS -> {
                 eggDone = EggDoneness.values()[(eggDone.ordinal + delta).coerceIn(0, 2)]
+                refresh()
+            }
+            Programme.KNEAD -> {
+                dough = DoughType.values()[(dough.ordinal + delta).coerceIn(0, 2)]
                 refresh()
             }
             else -> bump(delta)

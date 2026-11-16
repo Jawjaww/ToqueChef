@@ -122,11 +122,7 @@ class ProgrammeRunScreen(
                 phase = Phase.RUNNING
                 refresh()
             }
-            Phase.RUNNING -> {
-                a.machine.stop()
-                phase = Phase.DONE
-                refresh()
-            }
+            Phase.RUNNING -> Unit
             Phase.DONE -> a.back()
         }
     }
@@ -140,18 +136,21 @@ class ProgrammeRunScreen(
             Phase.PREP -> {
                 heading.text = tr("Préparation")
                 status.text = if (machine == null) "" else tr("Cochez chaque geste fait, puis démarrez.")
+                action.visibility = android.view.View.VISIBLE
                 actionLabel.text = tr("Démarrer")
                 Ui.setButtonEnabled(action, allChecked())
             }
             Phase.RUNNING -> {
                 heading.text = tr("Cuisson en cours")
-                status.text = tr("La machine travaille. Vous pouvez arrêter à tout moment.")
-                actionLabel.text = tr("Arrêter")
-                Ui.setButtonEnabled(action, true)
+                status.text = tr("Pause et arrêt se font depuis la barre du bas.")
+                // La barre machine porte déjà Pause et Stop : pas de seconde commande ici.
+                action.visibility = android.view.View.GONE
+                return
             }
             Phase.DONE -> {
                 heading.text = tr("Cuisson terminée")
                 status.text = finalText
+                action.visibility = android.view.View.VISIBLE
                 actionLabel.text = tr("Terminer")
                 Ui.setButtonEnabled(action, true)
             }
@@ -176,6 +175,7 @@ class ProgrammeRunScreen(
     }
 
     override fun onKnobPress(): Boolean {
+        if (phase == Phase.RUNNING) return true
         action.performClick()
         return true
     }

@@ -86,7 +86,8 @@ data class StepMachine(
                 if (reverse) Direction.COUNTER_CLOCKWISE else Direction.CLOCKWISE,
                 ms, accessory, hotBlendConfirmed, label,
             )
-            StepProgram.KNEAD -> Programs.knead(ms).copy(label = label)
+            // La vitesse du pétrissage dépend de la pâte : une pâte liquide tourne plus lentement.
+            StepProgram.KNEAD -> Programs.knead(ms, if (speed > 0) speed else 4).copy(label = label)
             StepProgram.STEAM -> Programs.steam(ms).copy(label = label)
             StepProgram.TOAST -> Programs.toast(ms).copy(label = label)
             StepProgram.REST -> Programs.rest(ms).copy(label = label)

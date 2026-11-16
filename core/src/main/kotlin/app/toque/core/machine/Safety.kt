@@ -200,14 +200,17 @@ object Programs {
         hotBlendConfirmed = hotBlendConfirmed,
     )
 
-    /** Pétrir : 15 s inverse, repos, puis sens normal, vitesse 4. 45 s par défaut, 2 min max. */
-    fun knead(durationMs: Long = 45_000L) = JobSpec(
+    /**
+     * Pétrir : 15 s inverse, repos, puis sens normal. La vitesse dépend de la pâte — une pâte
+     * liquide se travaille plus doucement qu'une pâte à pain. 45 s par défaut, 2 min max.
+     */
+    fun knead(durationMs: Long = 45_000L, speed: Int = 4) = JobSpec(
         kind = JobKind.KNEAD,
         label = JobKind.KNEAD.label,
         phases = listOf(
-            Phase(Setting(Operation.KNEAD, 4, 0, CCW), 15_000L),
+            Phase(Setting(Operation.KNEAD, speed, 0, CCW), 15_000L),
             Phase(Setting.rest(CCW), 1_000L),
-            Phase(Setting(Operation.KNEAD, 4, 0, CW), 104_000L),
+            Phase(Setting(Operation.KNEAD, speed, 0, CW), 104_000L),
         ),
         totalMs = durationMs,
         cyclic = true,

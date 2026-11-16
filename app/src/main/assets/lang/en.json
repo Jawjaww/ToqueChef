@@ -461,10 +461,18 @@
   "Préparation": "Preparation",
   "Cochez chaque geste fait, puis démarrez.": "Tick each step you have done, then start.",
   "Cuisson en cours": "Cooking",
-  "La machine travaille. Vous pouvez arrêter à tout moment.": "The machine is working. You can stop at any time.",
-  "Arrêter": "Stop",
   "Cuisson terminée": "Cooking finished",
   "Température actuelle : %d °C": "Current temperature: %d °C",
   "Pesée indisponible en cuisson": "Weighing unavailable while cooking",
-  "Température inconnue": "Unknown temperature"
+  "Température inconnue": "Unknown temperature",
+  "Type de pâte": "Dough type",
+  "Pâte à pizza": "Pizza dough",
+  "Pâte à pain": "Bread dough",
+  "Pâte liquide": "Liquid dough",
+  "Pétrissage": "Kneading",
+  "Pétrir · %s": "Knead · %s",
+  "Laissez reposer la pâte avant de la façonner.": "Let the dough rest before shaping it.",
+  "Le pétrissage alterne sens inverse puis sens normal, à vitesse %d.": "Kneading alternates reverse then forward, at speed %d.",
+  "Pétrissage en cours.": "Kneading.",
+  "Pause et arrêt se font depuis la barre du bas.": "Pause and stop are on the bottom bar."
 }

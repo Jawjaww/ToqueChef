@@ -68,7 +68,10 @@ class ProgramsScreen(a: MainActivity) : Screen(a) {
         val photo = ImageView(c)
         photo.scaleType = ImageView.ScaleType.CENTER_CROP
         photo.setImageBitmap(DesignAssets.bitmap(c, prog.photo))
-        card.addView(photo, LinearLayout.LayoutParams(Ui.MATCH, Ui.u(380)))
+        // Hauteur souple : quand la barre machine apparaît, la photo se réduit et le titre
+        // reste visible, au lieu d'être coupé avec une bande blanche.
+        card.addView(photo, LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
+        photo.minimumHeight = Ui.u(240)
 
         val titleRow = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
         titleRow.setPadding(Ui.u(14), 0, Ui.u(14), 0)
@@ -79,7 +82,7 @@ class ProgramsScreen(a: MainActivity) : Screen(a) {
             Ui.ellipsize(Ui.text(c, prog.description, 21f, Ui.TEXT2), 4),
             Ui.lp(t = 8).apply { leftMargin = Ui.u(14); rightMargin = Ui.u(14) },
         )
-        card.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 0, 1f))
+        // Pas de ressort : la photo occupe tout l'espace qui reste au-dessus du texte.
 
         card.isClickable = true
         card.setOnClickListener { a.push(ProgrammeScreen(a, prog)) }
