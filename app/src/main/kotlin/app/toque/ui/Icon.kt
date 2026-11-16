@@ -12,7 +12,7 @@ class Icon(context: Context, var kind: Kind, color: Int) : View(context) {
     enum class Kind {
         BACK, SEARCH, PLAY, PAUSE, STOP, THERMO, SPEED, CLOCK, REVERSE, SCALE, BOOK, STAR, STAR_FILLED,
         SETTINGS, PLUS, MINUS, CHECK, CLOSE, KNEAD, STEAM, FLAME, BOLT, SYNC, LID, WARNING, HOME, WHISK, EGG,
-        CHEVRON, LINK, INFO, POT, TIMER, BLADE, MENU, CHEF_HAT,
+        CHEVRON, LINK, INFO, POT, TIMER, BLADE, MENU, CHEF_HAT, WRENCH,
     }
 
     var color: Int = color
@@ -118,13 +118,16 @@ class Icon(context: Context, var kind: Kind, color: Int) : View(context) {
                 canvas.drawPath(p, if (kind == Kind.STAR_FILLED) fill else stroke)
             }
             Kind.SETTINGS -> {
-                canvas.drawCircle(12f, 12f, 3.2f, stroke)
-                for (i in 0 until 8) {
-                    val a = Math.toRadians((i * 45).toDouble())
-                    canvas.drawLine(12f + 6.2f * Math.cos(a).toFloat(), 12f + 6.2f * Math.sin(a).toFloat(),
-                        12f + 9.2f * Math.cos(a).toFloat(), 12f + 9.2f * Math.sin(a).toFloat(), stroke)
-                }
-                canvas.drawCircle(12f, 12f, 6.2f, stroke)
+                // Réglages : trois curseurs. Lisible à petite taille, là où un engrenage à huit
+                // dents se transforme en soleil.
+                canvas.drawLine(4f, 7f, 20f, 7f, stroke)
+                canvas.drawLine(4f, 12f, 20f, 12f, stroke)
+                canvas.drawLine(4f, 17f, 20f, 17f, stroke)
+                fill.style = Paint.Style.FILL
+                canvas.drawCircle(9f, 7f, 2.3f, fill)
+                canvas.drawCircle(15f, 12f, 2.3f, fill)
+                canvas.drawCircle(7.5f, 17f, 2.3f, fill)
+                fill.style = Paint.Style.FILL
             }
             Kind.PLUS -> { canvas.drawLine(12f, 5f, 12f, 19f, stroke); canvas.drawLine(5f, 12f, 19f, 12f, stroke) }
             Kind.MINUS -> canvas.drawLine(5f, 12f, 19f, 12f, stroke)
@@ -190,6 +193,22 @@ class Icon(context: Context, var kind: Kind, color: Int) : View(context) {
                     canvas.drawPath(p, stroke)
                     canvas.restore()
                 }
+            }
+            Kind.WRENCH -> {
+                // Outils : la clé et le tournevis croisés, le glyphe universel.
+                // Clé : tête ouverte en haut à gauche, manche vers le bas à droite.
+                rect.set(2.6f, 2.6f, 10.6f, 10.6f)
+                p.addArc(rect, 135f, 250f)
+                canvas.drawPath(p, stroke)
+                p.reset()
+                p.moveTo(8.1f, 8.1f); p.lineTo(19.4f, 19.4f)
+                canvas.drawPath(p, stroke)
+                // Tournevis : manche en haut à droite, lame vers le bas à gauche.
+                p.reset()
+                p.moveTo(19.6f, 4.4f); p.lineTo(5.2f, 18.8f)
+                canvas.drawPath(p, stroke)
+                fill.style = Paint.Style.FILL
+                canvas.drawCircle(19.8f, 4.2f, 2.1f, fill)
             }
             Kind.MENU -> {
                 canvas.drawLine(4f, 6f, 20f, 6f, stroke)

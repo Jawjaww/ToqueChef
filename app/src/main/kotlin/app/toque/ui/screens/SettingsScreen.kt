@@ -78,7 +78,7 @@ class SettingsScreen(a: MainActivity) : Screen(a) {
         val column = Ui.vertical(c, Gravity.CENTER)
         // Icône au-dessus du titre : trois lignes de contenu, plus élégant, et la hauteur des
         // trois rangées suffit à les loger.
-        column.addView(Icon(c, page.icon, Ui.ACCENT), Ui.lp(Ui.u(34), Ui.u(34)))
+        column.addView(Icon(c, page.icon, Ui.ACCENT), Ui.lp(Ui.u(40), Ui.u(40)))
         column.addView(Ui.text(c, page.title, 22f, Ui.TEXT, Ui.MEDIUM).apply { gravity = Gravity.CENTER }, Ui.lp(t = 8))
         val state = Ui.text(c, "", 20f, Ui.TEXT3).apply { gravity = Gravity.CENTER }
         column.addView(state, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = Ui.u(2) })

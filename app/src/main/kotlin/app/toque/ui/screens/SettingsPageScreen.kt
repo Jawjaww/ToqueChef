@@ -31,7 +31,7 @@ enum class SettingsPage(val title: String, val icon: Icon.Kind) {
     LANGUAGE("Langue · Language", Icon.Kind.INFO),
     CLOCK(tr("Date et heure"), Icon.Kind.CLOCK),
     RECIPES(tr("Recettes Lidl"), Icon.Kind.SYNC),
-    TOOLS(tr("Outils"), Icon.Kind.SETTINGS),
+    TOOLS(tr("Outils"), Icon.Kind.WRENCH),
     UPDATES(tr("Mises à jour"), Icon.Kind.SYNC),
 }
 
