@@ -32,6 +32,15 @@ sh tools/shots/shoot.sh accueil   # capture l'écran courant dans docs/shots/
 sh tools/shots/compare.sh ma.png  # compare une capture fournie au tampon réel
 ```
 
+## La façon fiable de regarder
+
+```sh
+sh tools/emulator/view.sh        # fenêtre scrcpy qui met l'écran entier à l'échelle
+```
+
+scrcpy reçoit **le tampon d'affichage**, comme `screencap`, et l'ajuste à sa fenêtre : il ne peut
+pas recadrer. C'est l'affichage de référence.
+
 ## Si ton bureau est trop petit
 
 L'émulateur ne sait pas réduire proprement sa fenêtre. Utilise **scrcpy**, qui met l'écran entier
