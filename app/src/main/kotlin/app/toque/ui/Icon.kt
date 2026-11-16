@@ -67,9 +67,9 @@ class Icon(context: Context, var kind: Kind, color: Int) : View(context) {
         when (kind) {
             Kind.BACK -> {
                 // Flèche pleine et simple : hampe horizontale + tête, sans le chevron sec d'avant.
-                p.moveTo(4.5f, 12f); p.lineTo(19f, 12f)
-                p.moveTo(4.5f, 12f); p.lineTo(10.5f, 6f)
-                p.moveTo(4.5f, 12f); p.lineTo(10.5f, 18f)
+                p.moveTo(6.5f, 12f); p.lineTo(18f, 12f)
+                p.moveTo(6.5f, 12f); p.lineTo(11.5f, 7f)
+                p.moveTo(6.5f, 12f); p.lineTo(11.5f, 17f)
                 canvas.drawPath(p, stroke)
             }
             Kind.CHEVRON -> { p.moveTo(9f, 5f); p.lineTo(16f, 12f); p.lineTo(9f, 19f); canvas.drawPath(p, stroke) }
@@ -161,13 +161,13 @@ class Icon(context: Context, var kind: Kind, color: Int) : View(context) {
             Kind.HOME -> {
                 // Maison fine : toit, murs et porte, dessinés dans une zone plus petite pour que
                 // le trait reste léger à la taille de la barre.
-                p.moveTo(5f, 12f); p.lineTo(12f, 5.5f); p.lineTo(19f, 12f)
+                p.moveTo(6.5f, 11.5f); p.lineTo(12f, 6.5f); p.lineTo(17.5f, 11.5f)
                 canvas.drawPath(p, stroke)
                 p.reset()
-                p.moveTo(7f, 11.5f); p.lineTo(7f, 19f); p.lineTo(17f, 19f); p.lineTo(17f, 11.5f)
+                p.moveTo(8f, 11f); p.lineTo(8f, 17.5f); p.lineTo(16f, 17.5f); p.lineTo(16f, 11f)
                 canvas.drawPath(p, stroke)
                 p.reset()
-                p.moveTo(10.5f, 19f); p.lineTo(10.5f, 15.2f); p.lineTo(13.5f, 15.2f); p.lineTo(13.5f, 19f)
+                p.moveTo(10.8f, 17.5f); p.lineTo(10.8f, 14.6f); p.lineTo(13.2f, 14.6f); p.lineTo(13.2f, 17.5f)
                 canvas.drawPath(p, stroke)
             }
             Kind.WHISK -> {
