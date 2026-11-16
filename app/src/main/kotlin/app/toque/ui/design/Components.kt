@@ -790,7 +790,7 @@ class Dial(
  */
 class PlayButton(context: Context, private val action: () -> Unit) : LinearLayout(context) {
     private val icon = Icon(context, Icon.Kind.PLAY, T.SURFACE)
-    private val label = Ui.text(context, tr("Démarrer"), 26f, T.SURFACE, Ui.MEDIUM)
+    private val label = Ui.text(context, tr("Démarrer"), 22f, T.SURFACE, Ui.MEDIUM)
 
     init {
         // Rectangle affiné : pictogramme et mot côte à côte, hauteur contenue, beaucoup d'air
@@ -798,8 +798,8 @@ class PlayButton(context: Context, private val action: () -> Unit) : LinearLayou
         orientation = HORIZONTAL
         gravity = Gravity.CENTER
         minimumHeight = Ui.u(START_HEIGHT)
-        setPadding(Ui.u(30), Ui.u(6), Ui.u(34), Ui.u(6))
-        addView(icon, LayoutParams(Ui.u(26), Ui.u(26)).apply { rightMargin = Ui.u(12) })
+        setPadding(Ui.u(46), Ui.u(2), Ui.u(50), Ui.u(2))
+        addView(icon, LayoutParams(Ui.u(22), Ui.u(22)).apply { rightMargin = Ui.u(10) })
         addView(label, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
         background = Pills.accent()
         isClickable = true
@@ -825,7 +825,7 @@ class PlayButton(context: Context, private val action: () -> Unit) : LinearLayou
 
     private companion object {
         /** Hauteur du rectangle, en unités : c'est aussi le double du rayon des coins. */
-        const val START_HEIGHT = 58f
+        const val START_HEIGHT = 46f
     }
 }
 
