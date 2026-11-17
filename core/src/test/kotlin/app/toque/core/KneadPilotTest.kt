@@ -13,12 +13,12 @@ class KneadPilotTest {
 
     @Test fun guidedRecipeWeighsTwiceThenMeasuresTwice() {
         val recipe = KneadPilot.guided(DoughKind.BREAD, waterG = 310, ferment = Ferment.SHORT, freshYeast = true)
-        assertEquals(6, recipe.steps.size)
+        assertEquals(5, recipe.steps.size)
         assertTrue(recipe.steps[0].weigh != null)
         assertTrue(recipe.steps[1].weigh != null)
         // Sel et levure : gestes à la cuillère, aucun poids affiché.
+        // Sel et levure partagent une seule étape, sans poids affiché.
         assertTrue(recipe.steps[2].weigh == null)
-        assertTrue(recipe.steps[3].weigh == null)
         assertEquals(1, recipe.machineSteps)
     }
 

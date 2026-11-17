@@ -55,6 +55,8 @@ class ProgrammeRunScreen(
     private lateinit var actionLabel: TextView
     private lateinit var stepText: TextView
     private lateinit var weighText: TextView
+    private lateinit var weighBox: LinearLayout
+    private lateinit var weighIcon: Icon
     private lateinit var status: TextView
     private lateinit var heading: TextView
 
@@ -67,10 +69,22 @@ class ProgrammeRunScreen(
         heading = Ui.text(c, tr("Préparation"), 20f, Ui.TEXT3, Ui.MEDIUM)
         left.addView(heading)
 
-        stepText = Ui.text(c, "", 26f, Ui.TEXT).apply { setLineSpacing(0f, 1.15f) }
+        stepText = Ui.text(c, "", 26f, Ui.TEXT).apply {
+            setLineSpacing(0f, 1.15f)
+            gravity = Gravity.CENTER
+        }
         left.addView(stepText, Ui.lp(t = 12))
-        weighText = Ui.text(c, "", 40f, Ui.TEXT2, Ui.MEDIUM)
-        left.addView(weighText, Ui.lp(t = 14))
+
+        // Le geste est au centre de l'espace libre, avec le pictogramme de la balance.
+        weighBox = Ui.vertical(c, Gravity.CENTER)
+        weighIcon = Icon(c, Icon.Kind.SCALE, Ui.ACCENT)
+        weighBox.addView(weighIcon, LinearLayout.LayoutParams(Ui.u(96), Ui.u(96)))
+        weighText = Ui.text(c, "", 56f, Ui.TEXT, Ui.LIGHT).apply { gravity = Gravity.CENTER }
+        weighBox.addView(weighText, Ui.lp(t = 8))
+        // Deux ressorts : le geste tombe au milieu de l'espace libre.
+        left.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 0, 1f))
+        left.addView(weighBox, Ui.lp(Ui.MATCH, Ui.WRAP))
+        left.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 0, 1f))
 
         status = Ui.text(c, "", 22f, Ui.TEXT2).apply { setLineSpacing(0f, 1.15f) }
         left.addView(status, Ui.lp(t = 18))
@@ -122,6 +136,7 @@ class ProgrammeRunScreen(
                 heading.text = tr("Préparation %d/%d", prepIndex + 1, total)
                 stepText.text = step?.text ?: ""
                 val w = step?.weigh
+                weighBox.visibility = if (w == null) View.GONE else View.VISIBLE
                 weighText.text = if (w == null) "" else tr("0 / %d g", w.grams)
                 action.visibility = android.view.View.VISIBLE
                 actionLabel.text = if (prepIndex >= total - 1) tr("Démarrer") else tr("Suivant")

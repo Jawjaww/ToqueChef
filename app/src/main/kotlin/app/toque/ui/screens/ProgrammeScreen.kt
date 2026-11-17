@@ -89,7 +89,6 @@ class ProgrammeScreen(
     private val doneTiles = ArrayList<FrameLayout>()
     private val riceTiles = ArrayList<FrameLayout>()
     private val doughTiles = ArrayList<FrameLayout>()
-    private var doughLabel: TextView? = null
 
     // Toutes les questions d'un programme tiennent sur un seul écran : le découpage en étapes
     // séparées obligeait à toucher trois fois pour un œuf.
@@ -141,9 +140,7 @@ class ProgrammeScreen(
             doughTiles += tile
             row.addView(tile, squareLp(k != DoughKind.LIQUID))
         }
-        panel.addView(sectionLabel(tr("Pétrissage")), Ui.lp(t = 20))
-        doughLabel = Ui.text(c, "", 46f, Ui.TEXT, Ui.LIGHT)
-        panel.addView(doughLabel, Ui.lp(t = 2))
+
     }
 
     private fun eggStep(panel: LinearLayout) {
@@ -209,12 +206,7 @@ class ProgrammeScreen(
         image.setImageBitmap(DesignAssets.bitmap(c, prog.photo))
         frame.addView(image, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
 
-        // La marche à suivre vit sur la photo, en encarts blancs — plus dans le panneau.
-        val tips = Ui.vertical(c)
-        for (tip in prog.steps.take(2)) tips.addView(tipCard(tip), Ui.lp(Ui.MATCH, Ui.WRAP, b = 10))
-        frame.addView(tips, FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply {
-            marginStart = Ui.u(16); marginEnd = Ui.u(16); topMargin = Ui.u(16)
-        })
+        // Rien sur la photo : les consignes arrivent au moment où on en a besoin, pas avant.
 
         val cta = ctaButton()
         if (cta != null) {
@@ -333,8 +325,6 @@ class ProgrammeScreen(
         paint(doneTiles, eggDone.ordinal)
         paint(riceTiles, variety.ordinal)
         paint(doughTiles, doughKind.ordinal)
-        val plan = DoughGuide.plan(doughKind, waterG, Ferment.SHORT, freshYeast)
-        doughLabel?.text = tr("%d s · %d g de farine", plan.seconds, plan.flourG)
         eggTimeLabel?.text = Ui.duration(EggPilot.plan(eggSize, eggDone).seconds)
     }
 
