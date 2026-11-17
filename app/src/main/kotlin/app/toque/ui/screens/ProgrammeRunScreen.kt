@@ -198,7 +198,25 @@ class ProgrammeRunScreen(
                 status.text = ""
             }
             Phase.RUNNING -> {
-                heading.text = tr("Cuisson en cours")
+                heading.text = tr("En cours")
+                timeText.text = Ui.duration(baseSeconds)
+                // Pendant le travail, les mêmes pastilles allongent le programme en cours.
+                prolongRow.removeAllViews()
+                val kind = machine?.machine?.program?.kind
+                val extras = if (kind != null) Prolong.available(kind, baseSeconds, 0) else emptyList()
+                prolongRow.visibility = if (extras.isEmpty()) View.GONE else View.VISIBLE
+                for (extra in extras) {
+                    val chip = Ui.button(c, "+" + Ui.duration(extra), Ui.Style.SECONDARY, null, height = 64) {
+                        a.machine.adjust(totalMs = (baseSeconds + extra) * 1000L) { v ->
+                            if (v.ok) {
+                                addedSeconds += extra
+                                baseSeconds += extra
+                            }
+                            refresh()
+                        }
+                    }
+                    prolongRow.addView(chip, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { rightMargin = Ui.u(10) })
+                }
                 status.text = tr("Pause et arrêt se font depuis la barre du bas.")
                 // La barre machine porte déjà Pause et Stop : pas de seconde commande ici.
                 action.visibility = android.view.View.GONE
@@ -215,7 +233,7 @@ class ProgrammeRunScreen(
                 // Prolonger : on relance le même programme avec le temps ajouté.
                 prolongRow.removeAllViews()
                 val kind = machine?.machine?.program?.kind
-                val extras = if (kind != null) Prolong.available(kind, baseSeconds, addedSeconds) else emptyList()
+                val extras = if (kind != null) Prolong.available(kind, baseSeconds, 0) else emptyList()
                 prolongRow.visibility = if (extras.isEmpty()) View.GONE else View.VISIBLE
                 for (extra in extras) {
                     val chip = Ui.button(c, "+" + Ui.duration(extra), Ui.Style.SECONDARY, null, height = 64) {

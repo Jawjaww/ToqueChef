@@ -400,6 +400,31 @@ class MachineController(
     }
 
     /**
+     * Prolonge le travail en cours sans le relancer.
+     *
+     * C'est ce qu'on attend d'un bouton « +30 s » : appuyer trois fois ajoute trois fois, sans
+     * arrêter ni redémarrer le moteur. La dernière phase est allongée, les précédentes ne bougent
+     * pas.
+     */
+    fun extendCurrentJob(extraMs: Long): Verdict {
+        val j = job ?: return Verdict.refuse("idle", tr("Aucun programme"))
+        if (j.ended || j.state == JobState.STOPPING) return Verdict.refuse("state", tr("Programme terminé"))
+        if (extraMs <= 0) return Verdict.refuse("extra", tr("Durée invalide"))
+        val newTotal = j.spec.totalMs + extraMs
+        val phases = j.spec.phases.toMutableList()
+        val last = phases.lastIndex
+        if (last >= 0) {
+            val ph = phases[last]
+            phases[last] = Phase(ph.setting, ph.durationMs + extraMs)
+        }
+        val spec = j.spec.copy(phases = phases, totalMs = newTotal)
+        val v = SafetyPolicy.checkJob(spec, actualTemp())
+        if (v.isNotEmpty()) return Verdict.refuse(v)
+        j.spec = spec
+        return Verdict.OK
+    }
+
+    /**
      * Modifie un travail manuel en cours (vitesse, température, sens, durée totale).
      * Un changement de sens passe par un arrêt confirmé.
      */
@@ -408,7 +433,13 @@ class MachineController(
         val now = clock.nowMs()
         val j = job ?: return Verdict.refuse("idle", tr("Aucun programme"))
         if (j.ended || j.state == JobState.STOPPING) return Verdict.refuse("state", tr("Programme terminé"))
-        if (j.spec.kind != JobKind.MANUAL || j.spec.phases.size != 1) return Verdict.refuse("kind", tr("Réglage fixe pour ce programme"))
+        // Une simple demande de durée sur un programme automatique : c'est une prolongation.
+        if (j.spec.kind != JobKind.MANUAL || j.spec.phases.size != 1) {
+            if (totalMs != null && speed == null && temperatureLevel == null && direction == null) {
+                return extendCurrentJob(totalMs - j.spec.totalMs)
+            }
+            return Verdict.refuse("kind", tr("Réglage fixe pour ce programme"))
+        }
         val old = j.phase.setting
         val s = old.copy(
             speed = speed ?: old.speed,
