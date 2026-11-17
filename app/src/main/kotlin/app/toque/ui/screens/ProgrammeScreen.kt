@@ -82,7 +82,7 @@ class ProgrammeScreen(
     private var freshYeast = true
     private var waterG = 300
     private var durationLabel: TextView? = null
-    private var gramsLabel: TextView? = null
+    private var peopleLabel: TextView? = null
     private var eggTimeLabel: TextView? = null
     private var action: View? = null
     private val sizeTiles = ArrayList<FrameLayout>()
@@ -184,17 +184,19 @@ class ProgrammeScreen(
             riceTiles += tile
             row?.addView(tile, squareLp(i % 2 == 0))
         }
-        panel.addView(sectionLabel(tr("Quantité")), Ui.lp(t = 18))
-        val gramsRow = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
-        gramsRow.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.MINUS, height = 76) {
-            grams = (grams - RicePilot.STEP_GRAMS).coerceAtLeast(RicePilot.MIN_GRAMS); refresh()
+        panel.addView(sectionLabel(tr("Personnes")), Ui.lp(t = 18))
+        val peopleRow = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
+        peopleRow.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.MINUS, height = 76) {
+            a.prefs.people = a.prefs.people - 1
+            refresh()
         }, Ui.lp(Ui.u(80), Ui.WRAP))
-        gramsLabel = Ui.text(c, "", 46f, Ui.TEXT, Ui.LIGHT).apply { gravity = Gravity.CENTER }
-        gramsRow.addView(gramsLabel, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        gramsRow.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.PLUS, height = 76) {
-            grams = (grams + RicePilot.STEP_GRAMS).coerceAtMost(RicePilot.MAX_GRAMS); refresh()
+        peopleLabel = Ui.text(c, "", 46f, Ui.TEXT, Ui.LIGHT).apply { gravity = Gravity.CENTER }
+        peopleRow.addView(peopleLabel, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        peopleRow.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.PLUS, height = 76) {
+            a.prefs.people = a.prefs.people + 1
+            refresh()
         }, Ui.lp(Ui.u(80), Ui.WRAP))
-        panel.addView(gramsRow, Ui.lp(Ui.MATCH, Ui.WRAP, t = 8))
+        panel.addView(peopleRow, Ui.lp(Ui.MATCH, Ui.WRAP, t = 8))
     }
 
     // ------------------------------------------------------------------ photo + consignes
@@ -231,7 +233,7 @@ class ProgrammeScreen(
     /** Le bouton d'action, posé sur la photo comme dans la référence. */
     private fun ctaButton(): View? {
         val onClick: (() -> Unit) = when (prog) {
-            Programme.RICE -> ({ a.push(ProgrammeRunScreen(a, prog, RicePilot.recipe(choice.variety, grams))) })
+            Programme.RICE -> ({ a.push(ProgrammeRunScreen(a, prog, RicePilot.guided(choice.variety, a.prefs.people))) })
             Programme.EGGS -> ({ a.push(ProgrammeRunScreen(a, prog, EggPilot.recipe(choice.eggSize, choice.eggDone))) })
             Programme.KNEAD -> ({ a.push(ProgrammeRunScreen(a, prog, KneadPilot.guided(doughKind, waterG, Ferment.SHORT, freshYeast))) })
             else -> ({ a.push(ProgrammeRunScreen(a, prog, simpleRecipe())) })
@@ -321,7 +323,7 @@ class ProgrammeScreen(
 
     private fun refresh() {
         durationLabel?.text = Ui.duration(seconds)
-        gramsLabel?.text = "$grams g"
+        peopleLabel?.text = a.prefs.people.toString()
         paint(sizeTiles, eggSize.ordinal)
         paint(doneTiles, eggDone.ordinal)
         paint(riceTiles, variety.ordinal)

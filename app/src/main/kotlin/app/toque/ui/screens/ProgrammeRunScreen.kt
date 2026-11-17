@@ -55,6 +55,8 @@ class ProgrammeRunScreen(
     private var baseSeconds = 0
     private var adjustSeconds = 0
     private var addedSeconds = 0
+    /** Cible d'eau recalculée d'après le riz réellement pesé. */
+    private var waterTargetG = 0
 
     private lateinit var action: View
     private lateinit var actionLabel: TextView
@@ -228,16 +230,34 @@ class ProgrammeRunScreen(
         if (phase == Phase.PREP) {
             val step = prep.getOrNull(prepIndex)
             val w = step?.weigh ?: return
-            // La farine se déduit de l'eau déjà pesée sur les étapes précédentes.
-            val baseline = prep.take(prepIndex).sumOf { it.weigh?.grams ?: 0 }
+            // La farine se déduit de l'eau déjà pesée ; l'eau du riz se déduit du riz pesé.
+            val previousWeigh = prep.take(prepIndex).lastOrNull { it.weigh != null }?.weigh
+            val baseline = prep.take(prepIndex).sumOf { st ->
+                val pw = st.weigh
+                if (pw != null && pw.measuredG > 0) pw.measuredG else pw?.grams ?: 0
+            }
             val net = (s.weightG - baseline).coerceAtLeast(0)
-            val done = Math.abs(net - w.grams) <= Math.max(5, w.grams / 20)
+            if (previousWeigh != null && w.derive != app.toque.core.recipes.Derive.NONE) {
+                val prevTarget = previousWeigh.grams.coerceAtLeast(1)
+                val prevNet = previousWeigh.measuredG.coerceAtLeast(1)
+                waterTargetG = (w.grams.toDouble() * prevNet / prevTarget).toInt()
+            } else if (w.derive == app.toque.core.recipes.Derive.NONE) {
+                waterTargetG = w.grams
+            }
+            // Rien n'a encore été pesé : la cible reste celle annoncée dans la consigne.
+            if (waterTargetG <= 0) waterTargetG = w.grams
+            val target = if (w.unit == app.toque.core.recipes.MeasureUnit.CENTILITRE) waterTargetG else w.grams
+            val shown = if (w.unit == app.toque.core.recipes.MeasureUnit.CENTILITRE) net / 10 else net
+            val shownTarget = if (w.unit == app.toque.core.recipes.MeasureUnit.CENTILITRE) target / 10 else target
+            val unit = if (w.unit == app.toque.core.recipes.MeasureUnit.CENTILITRE) "cl" else "g"
+            val done = Math.abs(shown - shownTarget) <= Math.max(5, shownTarget / 20)
             weighText.text = when {
-                done -> tr("%d g · c'est bon", net)
-                net < w.grams -> tr("%d / %d g", net, w.grams)
-                else -> tr("%d g · retire %d g", net, net - w.grams)
+                done -> tr("%d %s · c'est bon", shown, unit)
+                shown < shownTarget -> tr("%d / %d %s", shown, shownTarget, unit)
+                else -> tr("%d %s · retirer %d %s", shown, unit, shown - shownTarget, unit)
             }
             weighText.setTextColor(if (done) Ui.ACCENT else Ui.TEXT2)
+            w.measuredG = net
             return
         }
         if (phase == Phase.RUNNING) {

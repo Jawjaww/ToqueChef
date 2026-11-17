@@ -419,7 +419,6 @@
   "Basmati": "Basmati",
   "Long grain": "Long grain",
   "Riz à sushi": "Sushi rice",
-  "Quantité": "Quantity",
   "Petit": "Small",
   "Gros": "Large",
   "À la coque": "Soft-boiled",
@@ -474,9 +473,6 @@
   "fraîche": "fresh",
   "sèche": "dry",
   "Pizza napolitaine": "Neapolitan pizza",
-  "%d g · c'est bon": "%d g · that's it",
-  "%d / %d g": "%d / %d g",
-  "%d g · retire %d g": "%d g · remove %d g",
   "Pâte très ferme : la mie sera dense": "Very firm dough: the crumb will be dense",
   "Très liquide : à battre plutôt qu'à pétrir": "Very liquid: beat it rather than knead it",
   "Trop peu de pâte pour le bol": "Too little dough for the bowl",
@@ -519,5 +515,13 @@
   "Verser %d g d'eau dans le bol.": "Pour %d g of water into the bowl.",
   "Ajouter la farine jusqu'à %d g.": "Add flour up to %d g.",
   "Prêt": "Ready",
-  "Piquer le gros bout des œufs, puis posez-les dans le panier vapeur.": "Prick the wide end of the eggs, then place them in the steam basket."
+  "Piquer le gros bout des œufs, puis posez-les dans le panier vapeur.": "Prick the wide end of the eggs, then place them in the steam basket.",
+  "Personnes": "People",
+  "Rincer %d g de riz, puis l'égoutter.": "Rinse %d g of rice, then drain it.",
+  "Pour %d personnes, mettre %d g de riz.": "For %d people, add %d g of rice.",
+  "Ajouter l'eau.": "Add the water.",
+  "Laisser reposer 10 minutes avant d'ouvrir.": "Let it rest 10 minutes before opening.",
+  "%d %s · c'est bon": "%d %s · that's it",
+  "%d / %d %s": "%d / %d %s",
+  "%d %s · retirer %d %s": "%d %s · remove %d %s"
 }

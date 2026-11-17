@@ -116,7 +116,20 @@ data class StepMachine(
     val valid: Boolean get() = violations().isEmpty()
 }
 
-data class Weigh(val label: String, val grams: Int)
+/** Unité d'affichage d'une pesée : grammes pour les solides, centilitres pour les liquides. */
+enum class MeasureUnit { GRAM, CENTILITRE }
+
+/** Cible calculée depuis la pesée précédente plutôt que fixée d'avance. */
+enum class Derive { NONE, WATER_FROM_PREVIOUS }
+
+data class Weigh(
+    val label: String,
+    val grams: Int,
+    val unit: MeasureUnit = MeasureUnit.GRAM,
+    val derive: Derive = Derive.NONE,
+    /** Poids réellement mesuré à cette étape : rempli par l'écran, lu par les étapes déduites. */
+    var measuredG: Int = 0,
+)
 
 data class Step(
     val text: String,

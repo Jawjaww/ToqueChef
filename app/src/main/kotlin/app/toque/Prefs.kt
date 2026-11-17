@@ -26,6 +26,13 @@ class Prefs(context: Context) {
         }
     }
 
+    /** Nombre de personnes du dernier programme : la plupart du temps, il ne change pas. */
+    var people: Int
+        get() = p.getInt("people", 3).coerceIn(1, 8)
+        set(v) {
+            p.edit().putInt("people", v.coerceIn(1, 8)).commit()
+        }
+
     var mode: Mode
         get() = Mode.of(p.getString("mode", null))
         set(v) {

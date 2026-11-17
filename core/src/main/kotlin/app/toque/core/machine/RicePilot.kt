@@ -6,7 +6,10 @@ import app.toque.core.recipes.Recipe
 import app.toque.core.recipes.RecipeSource
 import app.toque.core.recipes.Step
 import app.toque.core.recipes.StepMachine
+import app.toque.core.recipes.Derive
+import app.toque.core.recipes.MeasureUnit
 import app.toque.core.recipes.StepProgram
+import app.toque.core.recipes.Weigh
 
 /**
  * Pilotage de la cuisson du riz.
@@ -66,6 +69,52 @@ object RicePilot {
      * Le pipeline guidé, dans l'ordre où l'utilisateur le suit : peser, mouiller, cuire, reposer,
      * égrener. Les deux étapes machine s'enchaînent seules dans l'écran de cuisson.
      */
+
+    /**
+     * Recette guidée par le poids : on annonce le riz pour le nombre de personnes, puis l'eau se
+     * déduit du riz réellement versé. Aucune formule n'apparaît à l'écran.
+     */
+    fun guided(variety: RiceVariety, people: Int): Recipe {
+        val rice = PortionGuide.riceFor(people)
+        val minutes = (plan(variety, rice).cookSeconds / 60).coerceAtLeast(1)
+        return Recipe(
+            id = "riz-" + variety.name.lowercase().replace('_', '-') + "-" + people,
+            title = tr("Riz %s", variety.label.lowercase()),
+            category = tr("Programme"),
+            totalMinutes = minutes + REST_SECONDS / 60,
+            difficulty = 1,
+            source = RecipeSource.USER,
+            steps = listOf(
+                Step(
+                    text = tr("Rincer %d g de riz, puis l'égoutter.", rice),
+                ),
+                Step(
+                    text = tr("Pour %d personnes, mettre %d g de riz.", people, rice),
+                    weigh = Weigh(tr("Riz"), rice),
+                ),
+                Step(
+                    text = tr("Ajouter l'eau."),
+                    weigh = Weigh(
+                        label = tr("Eau"),
+                        grams = plan(variety, rice).waterGrams,
+                        unit = MeasureUnit.CENTILITRE,
+                        derive = Derive.WATER_FROM_PREVIOUS,
+                    ),
+                ),
+                Step(
+                    text = tr("Cuisson par absorption : couvercle fermé, on n'ouvre pas."),
+                    machine = StepMachine(
+                        program = StepProgram.MANUAL,
+                        seconds = plan(variety, rice).cookSeconds,
+                        speed = 1,
+                        tempC = 100,
+                    ),
+                ),
+                Step(text = tr("Laisser reposer 10 minutes avant d'ouvrir.")),
+            ),
+        )
+    }
+
     fun recipe(variety: RiceVariety, riceGrams: Int): Recipe {
         val p = plan(variety, riceGrams)
         val minutes = p.cookSeconds / 60
