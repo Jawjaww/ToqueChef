@@ -62,6 +62,8 @@ class ProgrammeRunScreen(
     /** Dernier instantané : la durée totale vient de la machine, pas d'un compteur d'écran. */
     private var lastSnapshot: Snapshot? = null
     private var shownTotalSec = -1
+    /** Le conseil de repos ne se dit qu'une fois par travail. */
+    private var advisedRest = false
     /** Durée nominale du programme : repartir après un arrêt repart de là. */
     private val nominalSeconds: Int get() = machine?.machine?.seconds ?: baseSeconds
 
@@ -156,6 +158,7 @@ class ProgrammeRunScreen(
     }
 
     private fun start(extraSeconds: Int) {
+        advisedRest = false
         val m = machine?.machine ?: return
         val total = (baseSeconds + adjustSeconds + extraSeconds).coerceAtLeast(5)
         val job = m.withSeconds(total).toJob(prog.title) ?: return
@@ -215,7 +218,17 @@ class ProgrammeRunScreen(
                 for (extra in extras) {
                     val chip = Ui.button(c, "+" + Ui.duration(extra), Ui.Style.SECONDARY, null, height = 64) {
                         a.machine.adjust(totalMs = (totalSec + extra) * 1000L) { v ->
-                            if (!v.ok) a.toast(tr("Pas plus de 2 min d'affilée : laissez le moteur souffler."))
+                            if (!v.ok) {
+                                a.toast(tr("Pas plus de 2 min d'affilée : laissez le moteur souffler."))
+                            } else if (!advisedRest) {
+                                // Conseil, pas une règle : le moteur a assez tourné pour mériter
+                                // une pause, et l'utilisateur reste libre de continuer.
+                                val cap = Prolong.ruleFor(kind!!).maxTotalSeconds
+                                if (totalSec + extra >= cap * 3 / 4) {
+                                    advisedRest = true
+                                    a.toast(tr("Le moteur a beaucoup tourné. Un instant de repos lui fera du bien."))
+                                }
+                            }
                             refresh()
                         }
                     }
