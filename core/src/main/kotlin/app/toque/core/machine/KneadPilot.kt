@@ -9,19 +9,11 @@ import app.toque.core.recipes.StepProgram
 import app.toque.core.recipes.Weigh
 
 /**
- * Pétrissage selon la pâte.
+ * Pétrissage : la recette est construite par [DoughGuide], ici on ne fait que l'assembler.
  *
- * Une pâte à pizza se travaille moins qu'une pâte à pain, qui doit développer son réseau ; une
- * pâte liquide n'a besoin ni d'autant de temps ni d'autant de vitesse. Le type choisi commande
- * donc la durée **et** la vitesse, plutôt que de laisser l'utilisateur deviner un nombre de
- * secondes.
+ * Deux pesées (eau, farine) puis deux gestes à la cuillère (sel, levure) : à la levure, la balance
+ * ne bouge presque pas, et afficher un poids figé ferait douter de la machine.
  */
-enum class DoughType(val label: String, val seconds: Int, val speed: Int) {
-    PIZZA(tr("Pâte à pizza"), 45, 4),
-    BREAD(tr("Pâte à pain"), 90, 4),
-    LIQUID(tr("Pâte liquide"), 30, 3),
-}
-
 object KneadPilot {
 
     /**
@@ -65,22 +57,4 @@ object KneadPilot {
             ),
         )
     }
-
-    fun recipe(type: DoughType): Recipe = Recipe(
-        id = "petrir-" + type.name.lowercase(),
-        title = tr("Pétrir · %s", type.label),
-        category = tr("Programme"),
-        totalMinutes = (type.seconds / 60).coerceAtLeast(1),
-        difficulty = 1,
-        source = RecipeSource.USER,
-        steps = listOf(
-            Step(text = tr("Versez la farine puis les liquides dans le bol, dans cet ordre.")),
-            Step(text = tr("Le pétrissage alterne sens inverse puis sens normal, à vitesse %d.", type.speed)),
-            Step(
-                text = tr("Pétrissage en cours."),
-                machine = StepMachine(program = StepProgram.KNEAD, seconds = type.seconds, speed = type.speed),
-            ),
-            Step(text = tr("Laissez reposer la pâte avant de la façonner.")),
-        ),
-    )
 }

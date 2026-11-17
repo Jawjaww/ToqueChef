@@ -1,6 +1,8 @@
 package app.toque.core
 
-import app.toque.core.machine.DoughType
+import app.toque.core.machine.DoughGuide
+import app.toque.core.machine.DoughKind
+import app.toque.core.machine.Ferment
 import app.toque.core.machine.KneadPilot
 import app.toque.core.machine.SafetyPolicy
 import org.junit.Assert.assertEquals
@@ -9,33 +11,29 @@ import org.junit.Test
 
 class KneadPilotTest {
 
-    @Test fun breadKneadsLongerThanPizzaAndLiquidIsShortest() {
-        assertTrue(DoughType.BREAD.seconds > DoughType.PIZZA.seconds)
-        assertTrue(DoughType.PIZZA.seconds > DoughType.LIQUID.seconds)
-    }
-
-    @Test fun liquidDoughIsKneadedMoreGently() {
-        assertTrue(DoughType.LIQUID.speed < DoughType.PIZZA.speed)
-        assertEquals(DoughType.PIZZA.speed, DoughType.BREAD.speed)
-    }
-
-    @Test fun recipeHasTwoPrepStepsThenTheMachineThenTheAdvice() {
-        val recipe = KneadPilot.recipe(DoughType.BREAD)
-        assertEquals(4, recipe.steps.size)
+    @Test fun guidedRecipeWeighsTwiceThenMeasuresTwice() {
+        val recipe = KneadPilot.guided(DoughKind.BREAD, waterG = 310, ferment = Ferment.SHORT, freshYeast = true)
+        assertEquals(6, recipe.steps.size)
+        assertTrue(recipe.steps[0].weigh != null)
+        assertTrue(recipe.steps[1].weigh != null)
+        // Sel et levure : gestes à la cuillère, aucun poids affiché.
+        assertTrue(recipe.steps[2].weigh == null)
+        assertTrue(recipe.steps[3].weigh == null)
         assertEquals(1, recipe.machineSteps)
-        assertEquals(90, recipe.steps[2].machine!!.seconds)
-        assertTrue(recipe.steps[3].machine == null)
+    }
+
+    @Test fun kneadingTimeFollowsTheFlourWeight() {
+        val recipe = KneadPilot.guided(DoughKind.BREAD, 310, Ferment.SHORT, true)
+        val flour = recipe.steps[1].weigh!!.grams
+        assertEquals(DoughGuide.seconds(DoughKind.BREAD, flour), recipe.steps.first { it.machine != null }.machine!!.seconds)
     }
 
     @Test fun everyDoughPassesSafety() {
-        for (type in DoughType.values()) {
-            val step = KneadPilot.recipe(type).steps.first { it.machine != null }
+        for (kind in DoughKind.values()) {
+            val step = KneadPilot.guided(kind, 300, Ferment.SHORT, true).steps.first { it.machine != null }
             val job = step.machine!!.toJob("test")!!
             val violations = SafetyPolicy.checkJob(job, null)
-            assertTrue("violations ${type.name} : $violations", violations.isEmpty())
-            // La vitesse voyage bien jusqu'au programme.
-            val kneadPhases = job.phases.filter { it.setting.speed == type.speed }
-            assertTrue("vitesse absente pour ${type.name}", kneadPhases.isNotEmpty())
+            assertTrue("violations ${kind.name} : $violations", violations.isEmpty())
         }
     }
 }

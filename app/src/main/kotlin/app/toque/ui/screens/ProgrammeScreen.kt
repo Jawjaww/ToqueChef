@@ -7,7 +7,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import app.toque.core.i18n.tr
-import app.toque.core.machine.DoughType
 import app.toque.core.machine.EggDoneness
 import app.toque.core.machine.EggPilot
 import app.toque.core.machine.EggSize
@@ -139,7 +138,7 @@ class ProgrammeScreen(
         val row = Ui.horizontal(c)
         panel.addView(row, Ui.lp(Ui.MATCH, Ui.WRAP, t = 12))
         for (k in DoughKind.values()) {
-            val tile = square(k.label, Icon.Kind.KNEAD, 2) { doughKind = k; refresh() }
+            val tile = square(k.short, Icon.Kind.KNEAD, 2) { doughKind = k; refresh() }
             doughTiles += tile
             row.addView(tile, squareLp(k != DoughKind.LIQUID))
         }
@@ -148,7 +147,7 @@ class ProgrammeScreen(
         val fermRow = Ui.horizontal(c)
         panel.addView(fermRow, Ui.lp(Ui.MATCH, Ui.WRAP, t = 8))
         for (f in Ferment.values()) {
-            val chip = Ui.button(c, f.label, Ui.Style.SECONDARY, null, height = 56) { ferment = f; refresh() }
+            val chip = Ui.button(c, f.short, Ui.Style.SECONDARY, null, height = 56) { ferment = f; refresh() }
             fermRow.addView(chip, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { rightMargin = Ui.u(8) })
         }
         panel.addView(sectionLabel(tr("Pétrissage")), Ui.lp(t = 20))

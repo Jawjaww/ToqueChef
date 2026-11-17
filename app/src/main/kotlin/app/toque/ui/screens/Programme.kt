@@ -28,8 +28,8 @@ enum class Programme(
         title = tr("Pétrir"),
         description = tr("Pâtes à pain, pizza, brioche."),
         steps = listOf(
-            tr("Versez la farine puis les liquides dans le bol, dans cet ordre."),
-            tr("Le pétrissage alterne sens inverse puis sens normal, à vitesse 4."),
+            tr("On pèse l'eau d'abord : la farine s'en déduit, à 60 %."),
+            tr("Sel et levure se mesurent à la cuillère, pas à la balance."),
             tr("Ne dépassez pas 2 minutes : au-delà, la pâte se réchauffe et perd son réseau."),
         ),
         pipelinePhoto = "programs/knead-pipeline.webp",

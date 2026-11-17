@@ -435,8 +435,6 @@
   "Calibre des œufs": "Egg size",
   "Cuisson voulue": "Doneness",
   "Pâtes à pain, pizza, brioche.": "Bread, pizza and brioche dough.",
-  "Versez la farine puis les liquides dans le bol, dans cet ordre.": "Put the flour in first, then the liquids, in that order.",
-  "Le pétrissage alterne sens inverse puis sens normal, à vitesse 4.": "Kneading alternates reverse then forward, at speed 4.",
   "Ne dépassez pas 2 minutes : au-delà, la pâte se réchauffe et perd son réseau.": "Do not exceed 2 minutes: beyond that the dough warms up and loses its structure.",
   "Légumes, poissons, viandes à l'étouffée.": "Vegetables, fish and meat, gently steamed.",
   "Versez au moins 500 g d'eau dans le bol, jamais moins : la vapeur doit durer.": "Pour at least 500 g of water into the bowl: the steam must last.",
@@ -470,8 +468,6 @@
   "Pétrissage": "Kneading",
   "Pétrir · %s": "Knead · %s",
   "Laissez reposer la pâte avant de la façonner.": "Let the dough rest before shaping it.",
-  "Le pétrissage alterne sens inverse puis sens normal, à vitesse %d.": "Kneading alternates reverse then forward, at speed %d.",
-  "Pétrissage en cours.": "Kneading.",
   "Pause et arrêt se font depuis la barre du bas.": "Pause and stop are on the bottom bar.",
   "Bol absent": "Bowl missing",
   "Automatique": "Automatic",
@@ -515,5 +511,13 @@
   "1½ cuillère à café": "1½ teaspoons",
   "Pétrissage à vitesse %d.": "Kneading at speed %d.",
   "Icônes": "Icons",
-  "Planche": "Sheet"
+  "Planche": "Sheet",
+  "Pizza": "Pizza",
+  "Napolitaine": "Neapolitan",
+  "Pain": "Bread",
+  "Liquide": "Liquid",
+  "48 h froid": "48 h cold",
+  "On pèse l'eau d'abord : la farine s'en déduit, à 60 %.": "Water is weighed first; flour follows at 60 %.",
+  "Sel et levure se mesurent à la cuillère, pas à la balance.": "Salt and yeast are measured with a spoon, not the scale.",
+  "Napoli": "Napoli"
 }

@@ -14,24 +14,25 @@ import kotlin.math.roundToInt
  */
 enum class DoughKind(
     val label: String,
+    val short: String,
     val hydration: Double,
     val saltPct: Double,
     val speed: Int,
     val secondsAtMax: Int,
     val minFlourG: Int,
 ) {
-    PIZZA(tr("Pâte à pizza"), 0.60, 0.020, 4, 45, 150),
-    NAPOLETANA(tr("Pizza napolitaine"), 0.60, 0.025, 4, 30, 200),
-    BREAD(tr("Pâte à pain"), 0.62, 0.020, 4, 90, 200),
-    LIQUID(tr("Pâte liquide"), 1.00, 0.015, 3, 30, 150),
+    PIZZA(tr("Pâte à pizza"), tr("Pizza"), 0.60, 0.020, 4, 45, 150),
+    NAPOLETANA(tr("Pizza napolitaine"), tr("Napoli"), 0.60, 0.025, 4, 30, 200),
+    BREAD(tr("Pâte à pain"), tr("Pain"), 0.62, 0.020, 4, 90, 200),
+    LIQUID(tr("Pâte liquide"), tr("Liquide"), 1.00, 0.015, 3, 30, 150),
 }
 
 /** Durée de fermentation : c'est elle qui fixe la levure, pas une précision de pesée. */
-enum class Ferment(val label: String, val hours: Int, val freshYeastPct: Double) {
-    QUICK(tr("2 h"), 2, 0.0040),
-    SHORT(tr("8 h"), 8, 0.0030),
-    DAY(tr("24 h"), 24, 0.0010),
-    COLD(tr("48 h au froid"), 48, 0.0005),
+enum class Ferment(val label: String, val short: String, val hours: Int, val freshYeastPct: Double) {
+    QUICK(tr("2 h"), tr("2 h"), 2, 0.0040),
+    SHORT(tr("8 h"), tr("8 h"), 8, 0.0030),
+    DAY(tr("24 h"), tr("24 h"), 24, 0.0010),
+    COLD(tr("48 h au froid"), tr("48 h froid"), 48, 0.0005),
 }
 
 /** Farines italiennes : leur force W impose une plage d'hydratation et une durée. */
