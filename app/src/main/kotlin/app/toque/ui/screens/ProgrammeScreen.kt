@@ -133,12 +133,22 @@ class ProgrammeScreen(
     /** Pétrir d'abord : quelle pâte ? Le type fixe la durée et la vitesse. */
     private fun kneadStep(panel: LinearLayout) {
         panel.addView(sectionLabel(tr("Type de pâte")), Ui.lp(t = 8))
-        val row = Ui.horizontal(c)
-        panel.addView(row, Ui.lp(Ui.MATCH, Ui.WRAP, t = 12))
-        for (k in DoughKind.values()) {
-            val tile = square(k.short, Icon.Kind.KNEAD, 2) { doughKind = k; refresh() }
-            doughTiles += tile
-            row.addView(tile, squareLp(k != DoughKind.LIQUID))
+        // Deux carrés par ligne : quatre pâtes, symétriques.
+        val kinds = DoughKind.values()
+        for (pair in kinds.toList().chunked(2)) {
+            val row = Ui.horizontal(c)
+            panel.addView(row, Ui.lp(Ui.MATCH, Ui.WRAP, t = 12))
+            for (k in pair) {
+                val tile = square(k.short, Icon.Kind.KNEAD, 2) { doughKind = k; refresh() }
+                doughTiles += tile
+                row.addView(tile, LinearLayout.LayoutParams(0, Ui.u(150), 1f).apply {
+                    if (k != pair.last()) rightMargin = Ui.u(12)
+                })
+            }
+            // Rangée incomplète : une case vide à droite garde l'alignement.
+            if (pair.size == 1) {
+                row.addView(View(c), LinearLayout.LayoutParams(0, Ui.u(150), 1f).apply { leftMargin = Ui.u(0) })
+            }
         }
 
     }

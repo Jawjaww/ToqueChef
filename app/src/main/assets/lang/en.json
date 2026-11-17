@@ -463,7 +463,6 @@
   "Type de pâte": "Dough type",
   "Pâte à pizza": "Pizza dough",
   "Pâte à pain": "Bread dough",
-  "Pâte liquide": "Liquid dough",
   "Pétrir · %s": "Knead · %s",
   "Pause et arrêt se font depuis la barre du bas.": "Pause and stop are on the bottom bar.",
   "Bol absent": "Bowl missing",
@@ -503,7 +502,6 @@
   "Planche": "Sheet",
   "Pizza": "Pizza",
   "Pain": "Bread",
-  "Liquide": "Liquid",
   "On pèse l'eau d'abord : la farine s'en déduit, à 60 %.": "Water is weighed first; flour follows at 60 %.",
   "Napoli": "Napoli",
   "Le sel et la levure se mettent en dernier, juste avant de pétrir.": "Salt and yeast go in last, just before kneading.",
@@ -519,5 +517,7 @@
   "48 h froid": "48 h cold",
   "Mets %s de sel et %s de levure %s.": "Add %s of salt and %s of %s yeast.",
   "Préparation %d/%d": "Preparation %d/%d",
-  "0 / %d g": "0 / %d g"
+  "0 / %d g": "0 / %d g",
+  "Pâte battue": "Batter",
+  "Battue": "Batter"
 }

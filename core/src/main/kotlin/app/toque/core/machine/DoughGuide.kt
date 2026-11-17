@@ -29,7 +29,7 @@ enum class DoughKind(
         tr("8 h à 24 h à température ambiante, 48 h au frais pour un goût plus profond.")),
     BREAD(tr("Pâte à pain"), tr("Pain"), 0.62, 0.020, 4, 90, 200,
         tr("1 h 30 à 2 h sous un torchon, puis 30 min après avoir façonné.")),
-    LIQUID(tr("Pâte liquide"), tr("Liquide"), 1.00, 0.015, 3, 30, 150,
+    LIQUID(tr("Pâte battue"), tr("Battue"), 1.00, 0.015, 3, 30, 150,
         tr("1 h à 1 h 30, le temps que la pâte double.")),
 }
 
