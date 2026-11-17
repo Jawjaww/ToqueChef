@@ -48,15 +48,13 @@ class ProgrammeRunScreen(
     private val finalText: String =
         recipe.steps.drop(if (machineIndex >= 0) machineIndex + 1 else 0)
             .lastOrNull { it.machine == null }?.text ?: ""
-    private val checked = BooleanArray(prep.size)
+    /** Un écran par geste : on ne montre que l'étape en cours. */
+    private var prepIndex = 0
 
     private lateinit var action: View
     private lateinit var actionLabel: TextView
-    private lateinit var boxes: List<FrameLayout>
-
-    /** Étapes pesées : vue, cible en grammes, et poids déjà dans le bol avant cette étape. */
-    private data class WeighRow(val view: TextView, val target: Int, val baseline: Int)
-    private val weighRows = ArrayList<WeighRow>()
+    private lateinit var stepText: TextView
+    private lateinit var weighText: TextView
     private lateinit var status: TextView
     private lateinit var heading: TextView
 
@@ -69,32 +67,10 @@ class ProgrammeRunScreen(
         heading = Ui.text(c, tr("Préparation"), 20f, Ui.TEXT3, Ui.MEDIUM)
         left.addView(heading)
 
-        val list = Ui.vertical(c)
-        val built = ArrayList<FrameLayout>()
-        for ((i, step) in prep.withIndex()) {
-            val row = Ui.horizontal(c, Gravity.TOP)
-            val box = FrameLayout(c)
-            box.addView(Icon(c, Icon.Kind.CHECK, Ui.SURFACE), FrameLayout.LayoutParams(Ui.u(20), Ui.u(20), Gravity.CENTER))
-            box.isClickable = true
-            box.setOnClickListener { toggle(i) }
-            row.addView(box, LinearLayout.LayoutParams(Ui.u(34), Ui.u(34)).apply { topMargin = Ui.u(2) })
-            row.addView(
-                Ui.text(c, step.text, 22f, Ui.TEXT).apply { setLineSpacing(0f, 1.12f) },
-                LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { leftMargin = Ui.u(14) },
-            )
-            built += box
-            list.addView(row, Ui.lp(Ui.MATCH, Ui.WRAP, t = 14))
-            // Les seules étapes pesées montrent un chiffre : eau et farine.
-            val w = step.weigh
-            if (w != null) {
-                val baseline = weighRows.sumOf { it.target }
-                val value = Ui.text(c, "0 / ${w.grams} g", 26f, Ui.TEXT3, Ui.MEDIUM)
-                list.addView(value, Ui.lp(Ui.MATCH, Ui.WRAP, t = 2, l = 48))
-                weighRows += WeighRow(value, w.grams, baseline)
-            }
-        }
-        boxes = built
-        left.addView(list, Ui.lp(t = 4))
+        stepText = Ui.text(c, "", 26f, Ui.TEXT).apply { setLineSpacing(0f, 1.15f) }
+        left.addView(stepText, Ui.lp(t = 12))
+        weighText = Ui.text(c, "", 40f, Ui.TEXT2, Ui.MEDIUM)
+        left.addView(weighText, Ui.lp(t = 14))
 
         status = Ui.text(c, "", 22f, Ui.TEXT2).apply { setLineSpacing(0f, 1.15f) }
         left.addView(status, Ui.lp(t = 18))
@@ -117,40 +93,40 @@ class ProgrammeRunScreen(
         return root
     }
 
-    private fun toggle(i: Int) {
-        checked[i] = !checked[i]
+    private fun next() {
+        if (prepIndex < prep.size - 1) {
+            prepIndex++
+            refresh()
+            return
+        }
+        val m = machine ?: return
+        val job = m.machine!!.toJob(prog.title) ?: return
+        a.startJob(job, done = {})
+        phase = Phase.RUNNING
         refresh()
     }
 
-    private fun allChecked() = checked.all { it }
-
     private fun onAction() {
         when (phase) {
-            Phase.PREP -> {
-                if (!allChecked()) return
-                val m = machine ?: return
-                val job = m.machine!!.toJob(prog.title) ?: return
-                a.startJob(job, done = {})
-                phase = Phase.RUNNING
-                refresh()
-            }
+            Phase.PREP -> next()
             Phase.RUNNING -> Unit
             Phase.DONE -> a.back()
         }
     }
 
     private fun refresh() {
-        for ((i, box) in boxes.withIndex()) {
-            val on = checked[i]
-            box.background = Ui.round(if (on) Ui.ACCENT else Ui.SURFACE, 10f, if (on) Ui.ACCENT else Ui.STROKE, 1.8f)
-        }
         when (phase) {
             Phase.PREP -> {
-                heading.text = tr("Préparation")
-                status.text = if (machine == null) "" else tr("Cochez chaque geste fait, puis démarrez.")
+                val step = prep.getOrNull(prepIndex)
+                val total = prep.size
+                heading.text = tr("Préparation %d/%d", prepIndex + 1, total)
+                stepText.text = step?.text ?: ""
+                val w = step?.weigh
+                weighText.text = if (w == null) "" else tr("0 / %d g", w.grams)
                 action.visibility = android.view.View.VISIBLE
-                actionLabel.text = tr("Démarrer")
-                Ui.setButtonEnabled(action, allChecked())
+                actionLabel.text = if (prepIndex >= total - 1) tr("Démarrer") else tr("Suivant")
+                Ui.setButtonEnabled(action, true)
+                status.text = ""
             }
             Phase.RUNNING -> {
                 heading.text = tr("Cuisson en cours")
@@ -171,17 +147,18 @@ class ProgrammeRunScreen(
 
     override fun onSnapshot(s: Snapshot) {
         if (phase == Phase.PREP) {
-            for (row in weighRows) {
-                val net = (s.weightG - row.baseline).coerceAtLeast(0)
-                val done = Math.abs(net - row.target) <= Math.max(5, row.target / 20)
-                val rest = row.target - net
-                row.view.text = when {
-                    done -> tr("%d g · c'est bon", net)
-                    rest > 0 -> tr("%d / %d g", net, row.target)
-                    else -> tr("%d g · retire %d g", net, -rest)
-                }
-                row.view.setTextColor(if (done) Ui.ACCENT else Ui.TEXT3)
+            val step = prep.getOrNull(prepIndex)
+            val w = step?.weigh ?: return
+            // La farine se déduit de l'eau déjà pesée sur les étapes précédentes.
+            val baseline = prep.take(prepIndex).sumOf { it.weigh?.grams ?: 0 }
+            val net = (s.weightG - baseline).coerceAtLeast(0)
+            val done = Math.abs(net - w.grams) <= Math.max(5, w.grams / 20)
+            weighText.text = when {
+                done -> tr("%d g · c'est bon", net)
+                net < w.grams -> tr("%d / %d g", net, w.grams)
+                else -> tr("%d g · retire %d g", net, net - w.grams)
             }
+            weighText.setTextColor(if (done) Ui.ACCENT else Ui.TEXT2)
             return
         }
         if (phase == Phase.RUNNING) {

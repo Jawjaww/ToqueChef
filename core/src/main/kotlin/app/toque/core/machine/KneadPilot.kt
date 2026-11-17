@@ -40,9 +40,10 @@ object KneadPilot {
                     text = tr("Ajoute jusqu'à %d g de farine.", plan.flourG),
                     weigh = Weigh(tr("Farine"), plan.flourG),
                 ),
-                Step(text = tr("Mets %s de sel.", DoughGuide.saltGesture(plan.saltG))),
                 Step(
-                    text = tr("Mets %s de levure %s.", DoughGuide.yeastGesture(plan.yeastG),
+                    text = tr("Mets %s de sel et %s de levure %s.",
+                        DoughGuide.saltGesture(plan.saltG),
+                        DoughGuide.yeastGesture(plan.yeastG),
                         if (freshYeast) tr("fraîche") else tr("sèche")),
                 ),
                 Step(

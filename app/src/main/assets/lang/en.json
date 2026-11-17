@@ -455,7 +455,6 @@
   "Temps de cuisson": "Cooking time",
   "Cuisson lancée.": "Cooking started.",
   "Préparation": "Preparation",
-  "Cochez chaque geste fait, puis démarrez.": "Tick each step you have done, then start.",
   "Cuisson en cours": "Cooking",
   "Cuisson terminée": "Cooking finished",
   "Température actuelle : %d °C": "Current temperature: %d °C",
@@ -509,8 +508,6 @@
   "Liquide": "Liquid",
   "On pèse l'eau d'abord : la farine s'en déduit, à 60 %.": "Water is weighed first; flour follows at 60 %.",
   "Napoli": "Napoli",
-  "Mets %s de sel.": "Add %s of salt.",
-  "Mets %s de levure %s.": "Add %s of %s yeast.",
   "Le sel et la levure se mettent en dernier, juste avant de pétrir.": "Salt and yeast go in last, just before kneading.",
   "8 h à 24 h au frais, ou 2 h à température ambiante.": "8 h to 24 h in the fridge, or 2 h at room temperature.",
   "8 h à 24 h à température ambiante, 48 h au frais pour un goût plus profond.": "8 h to 24 h at room temperature, 48 h in the fridge for a deeper flavour.",
@@ -521,5 +518,8 @@
   "8 h": "8 h",
   "24 h": "24 h",
   "48 h au froid": "48 h cold",
-  "48 h froid": "48 h cold"
+  "48 h froid": "48 h cold",
+  "Mets %s de sel et %s de levure %s.": "Add %s of salt and %s of %s yeast.",
+  "Préparation %d/%d": "Preparation %d/%d",
+  "0 / %d g": "0 / %d g"
 }
