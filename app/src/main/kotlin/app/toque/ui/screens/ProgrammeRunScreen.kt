@@ -57,6 +57,8 @@ class ProgrammeRunScreen(
     private var addedSeconds = 0
     /** Cible d'eau recalculée d'après le riz réellement pesé. */
     private var waterTargetG = 0
+    /** Arrêt demandé par l'utilisateur : l'écran le dit, au lieu de laisser « en cours ». */
+    private var stopped = false
 
     private lateinit var action: View
     private lateinit var actionLabel: TextView
@@ -203,8 +205,8 @@ class ProgrammeRunScreen(
                 return
             }
             Phase.DONE -> {
-                heading.text = tr("Cuisson terminée")
-                status.text = finalText
+                heading.text = if (stopped) tr("Arrêté") else tr("Cuisson terminée")
+                status.text = if (stopped) "" else finalText
                 timeRow.visibility = View.GONE
                 weighBox.visibility = View.GONE
                 action.visibility = View.VISIBLE
@@ -261,10 +263,15 @@ class ProgrammeRunScreen(
             return
         }
         if (phase == Phase.RUNNING) {
-            status.text = when (s.state) {
-                JobState.RUNNING, JobState.STARTING -> tr("En cours… reste %s", Ui.clock(s.remainingMs))
-                JobState.STOPPING -> tr("Arrêt du moteur…")
-                else -> tr("Cuisson en cours")
+            when (s.state) {
+                JobState.RUNNING, JobState.STARTING ->
+                    status.text = tr("En cours… reste %s", Ui.clock(s.remainingMs))
+                JobState.PAUSED -> status.text = tr("En pause")
+                JobState.STOPPING -> status.text = tr("Arrêt du moteur…")
+                // Le travail s'est arrêté : plus de « en cours » une fois le moteur à l'arrêt.
+                JobState.FINISHED -> { phase = Phase.DONE; stopped = false; refresh() }
+                JobState.ABORTED -> { phase = Phase.DONE; stopped = true; refresh() }
+                else -> Unit
             }
         }
     }
@@ -272,6 +279,7 @@ class ProgrammeRunScreen(
     override fun onEvent(e: MachineEvent) {
         if (e.type == EventType.JOB_FINISHED && phase == Phase.RUNNING) {
             phase = Phase.DONE
+            stopped = false
             refresh()
         }
     }
