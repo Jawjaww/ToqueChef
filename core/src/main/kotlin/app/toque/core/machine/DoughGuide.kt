@@ -20,11 +20,17 @@ enum class DoughKind(
     val speed: Int,
     val secondsAtMax: Int,
     val minFlourG: Int,
+    /** Ce qu'on dit à la fin : la pousse, adaptée à la pâte. */
+    val rise: String,
 ) {
-    PIZZA(tr("Pâte à pizza"), tr("Pizza"), 0.60, 0.020, 4, 45, 150),
-    NAPOLETANA(tr("Pizza napolitaine"), tr("Napoli"), 0.60, 0.025, 4, 30, 200),
-    BREAD(tr("Pâte à pain"), tr("Pain"), 0.62, 0.020, 4, 90, 200),
-    LIQUID(tr("Pâte liquide"), tr("Liquide"), 1.00, 0.015, 3, 30, 150),
+    PIZZA(tr("Pâte à pizza"), tr("Pizza"), 0.60, 0.020, 4, 45, 150,
+        tr("8 h à 24 h au frais, ou 2 h à température ambiante.")),
+    NAPOLETANA(tr("Pizza napolitaine"), tr("Napoli"), 0.60, 0.025, 4, 30, 200,
+        tr("8 h à 24 h à température ambiante, 48 h au frais pour un goût plus profond.")),
+    BREAD(tr("Pâte à pain"), tr("Pain"), 0.62, 0.020, 4, 90, 200,
+        tr("1 h 30 à 2 h sous un torchon, puis 30 min après avoir façonné.")),
+    LIQUID(tr("Pâte liquide"), tr("Liquide"), 1.00, 0.015, 3, 30, 150,
+        tr("1 h à 1 h 30, le temps que la pâte double.")),
 }
 
 /** Durée de fermentation : c'est elle qui fixe la levure, pas une précision de pesée. */

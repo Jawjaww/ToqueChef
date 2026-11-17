@@ -79,7 +79,6 @@ class ProgrammeScreen(
     private var eggSize = choice.eggSize
     private var eggDone = choice.eggDone
     private var doughKind = DoughKind.PIZZA
-    private var ferment = Ferment.SHORT
     private var freshYeast = true
     private var waterG = 300
     private var durationLabel: TextView? = null
@@ -141,14 +140,6 @@ class ProgrammeScreen(
             val tile = square(k.short, Icon.Kind.KNEAD, 2) { doughKind = k; refresh() }
             doughTiles += tile
             row.addView(tile, squareLp(k != DoughKind.LIQUID))
-        }
-        // Fermentation : c'est elle qui fixe la levure, pas une pesée.
-        panel.addView(sectionLabel(tr("Fermentation")), Ui.lp(t = 16))
-        val fermRow = Ui.horizontal(c)
-        panel.addView(fermRow, Ui.lp(Ui.MATCH, Ui.WRAP, t = 8))
-        for (f in Ferment.values()) {
-            val chip = Ui.button(c, f.short, Ui.Style.SECONDARY, null, height = 56) { ferment = f; refresh() }
-            fermRow.addView(chip, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { rightMargin = Ui.u(8) })
         }
         panel.addView(sectionLabel(tr("Pétrissage")), Ui.lp(t = 20))
         doughLabel = Ui.text(c, "", 46f, Ui.TEXT, Ui.LIGHT)
@@ -249,7 +240,7 @@ class ProgrammeScreen(
         val onClick: (() -> Unit) = when (prog) {
             Programme.RICE -> ({ a.push(ProgrammeRunScreen(a, prog, RicePilot.recipe(choice.variety, grams))) })
             Programme.EGGS -> ({ a.push(ProgrammeRunScreen(a, prog, EggPilot.recipe(choice.eggSize, choice.eggDone))) })
-            Programme.KNEAD -> ({ a.push(ProgrammeRunScreen(a, prog, KneadPilot.guided(doughKind, waterG, ferment, freshYeast))) })
+            Programme.KNEAD -> ({ a.push(ProgrammeRunScreen(a, prog, KneadPilot.guided(doughKind, waterG, Ferment.SHORT, freshYeast))) })
             else -> ({ a.push(ProgrammeRunScreen(a, prog, simpleRecipe())) })
         }
         // Une flèche dans un rond, posée sur le coin bas-droit de la photo : la page n'a plus de
@@ -342,7 +333,7 @@ class ProgrammeScreen(
         paint(doneTiles, eggDone.ordinal)
         paint(riceTiles, variety.ordinal)
         paint(doughTiles, doughKind.ordinal)
-        val plan = DoughGuide.plan(doughKind, waterG, ferment, freshYeast)
+        val plan = DoughGuide.plan(doughKind, waterG, Ferment.SHORT, freshYeast)
         doughLabel?.text = tr("%d s · %d g de farine", plan.seconds, plan.flourG)
         eggTimeLabel?.text = Ui.duration(EggPilot.plan(eggSize, eggDone).seconds)
     }

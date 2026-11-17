@@ -40,9 +40,9 @@ object KneadPilot {
                     text = tr("Ajoute jusqu'à %d g de farine.", plan.flourG),
                     weigh = Weigh(tr("Farine"), plan.flourG),
                 ),
-                Step(text = tr("%s de sel.", DoughGuide.saltGesture(plan.saltG))),
+                Step(text = tr("Mets %s de sel.", DoughGuide.saltGesture(plan.saltG))),
                 Step(
-                    text = tr("%s de levure %s.", DoughGuide.yeastGesture(plan.yeastG),
+                    text = tr("Mets %s de levure %s.", DoughGuide.yeastGesture(plan.yeastG),
                         if (freshYeast) tr("fraîche") else tr("sèche")),
                 ),
                 Step(
@@ -53,7 +53,7 @@ object KneadPilot {
                         speed = plan.speed,
                     ),
                 ),
-                Step(text = tr("Laissez reposer la pâte avant de la façonner.")),
+                Step(text = tr("Mets la pâte dans un bol, couvre d'un torchon : %s", kind.rise)),
             ),
         )
     }

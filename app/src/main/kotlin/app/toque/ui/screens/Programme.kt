@@ -29,7 +29,7 @@ enum class Programme(
         description = tr("Pâtes à pain, pizza, brioche."),
         steps = listOf(
             tr("On pèse l'eau d'abord : la farine s'en déduit, à 60 %."),
-            tr("Sel et levure se mesurent à la cuillère, pas à la balance."),
+            tr("Le sel et la levure se mettent en dernier, juste avant de pétrir."),
             tr("Ne dépassez pas 2 minutes : au-delà, la pâte se réchauffe et perd son réseau."),
         ),
         pipelinePhoto = "programs/knead-pipeline.webp",
