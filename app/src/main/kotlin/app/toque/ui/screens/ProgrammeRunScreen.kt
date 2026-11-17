@@ -68,6 +68,7 @@ class ProgrammeRunScreen(
     private val nominalSeconds: Int get() = machine?.machine?.seconds ?: baseSeconds
 
     private lateinit var action: View
+    private lateinit var backButton: View
     private lateinit var actionLabel: TextView
     private lateinit var stepText: TextView
     private lateinit var weighText: TextView
@@ -121,10 +122,14 @@ class ProgrammeRunScreen(
         left.addView(status, Ui.lp(t = 18))
         left.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 0, 1f))
 
+        val bottom = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
+        backButton = Ui.button(c, tr("Retour"), Ui.Style.SECONDARY, Icon.Kind.BACK, height = 92, textSize = 26f) { goBack() }
+        bottom.addView(backButton, LinearLayout.LayoutParams(0, Ui.WRAP, 0.42f).apply { rightMargin = Ui.u(12) })
         val btn = Ui.button(c, tr("Démarrer"), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 92, textSize = 28f) { onAction() }
         action = btn
         actionLabel = btn.getChildAt(1) as TextView
-        left.addView(action, Ui.lp(Ui.MATCH, Ui.WRAP))
+        bottom.addView(action, LinearLayout.LayoutParams(0, Ui.WRAP, 0.58f))
+        left.addView(bottom, Ui.lp(Ui.MATCH, Ui.WRAP))
 
         // La photo occupe la moitié droite, à même la page, sans marge ni carte.
         val photo = ImageView(c)
@@ -157,6 +162,17 @@ class ProgrammeRunScreen(
         refresh()
     }
 
+    /** Retour : un cran en arrière dans le guide, ou fermeture si on est au premier geste. */
+    private fun goBack() {
+        when (phase) {
+            Phase.READY -> { phase = Phase.PREP; refresh() }
+            Phase.PREP -> {
+                if (prepIndex > 0) { prepIndex--; refresh() } else a.back()
+            }
+            else -> Unit
+        }
+    }
+
     private fun start(extraSeconds: Int) {
         advisedRest = false
         val m = machine?.machine ?: return
@@ -165,6 +181,18 @@ class ProgrammeRunScreen(
         if (extraSeconds > 0) addedSeconds += extraSeconds
         a.startJob(job, done = {})
         phase = Phase.RUNNING
+        refresh()
+    }
+
+    /** Relance uniquement la durée ajoutée, sans reprendre le programme entier. */
+    private fun startOnly(seconds: Int) {
+        val m = machine?.machine ?: return
+        val job = m.withSeconds(seconds).toJob(prog.title) ?: return
+        baseSeconds = seconds
+        shownTotalSec = seconds
+        timeText.text = Ui.duration(seconds)
+        phase = Phase.RUNNING
+        a.startJob(job, done = {})
         refresh()
     }
 
@@ -189,6 +217,7 @@ class ProgrammeRunScreen(
                 weighText.text = if (w == null) "" else tr("0 / %d g", w.grams)
                 timeRow.visibility = View.GONE
                 prolongRow.visibility = View.GONE
+                backButton.visibility = View.VISIBLE
                 action.visibility = android.view.View.VISIBLE
                 actionLabel.text = if (prepIndex >= total - 1) tr("Continuer") else tr("Suivant")
                 Ui.setButtonEnabled(action, true)
@@ -200,6 +229,7 @@ class ProgrammeRunScreen(
                 weighBox.visibility = View.GONE
                 timeRow.visibility = View.VISIBLE
                 timeText.text = Ui.duration((baseSeconds + adjustSeconds).coerceAtLeast(5))
+                backButton.visibility = View.VISIBLE
                 action.visibility = View.VISIBLE
                 actionLabel.text = tr("Démarrer")
                 Ui.setButtonEnabled(action, true)
@@ -235,6 +265,7 @@ class ProgrammeRunScreen(
                     prolongRow.addView(chip, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { rightMargin = Ui.u(10) })
                 }
                 // Rien d'autre : pas de message fugitif, la barre du bas porte déjà Pause et Stop.
+                backButton.visibility = View.GONE
                 action.visibility = android.view.View.GONE
                 return
             }
@@ -255,10 +286,9 @@ class ProgrammeRunScreen(
                 prolongRow.visibility = if (extras.isEmpty()) View.GONE else View.VISIBLE
                 for (extra in extras) {
                     val chip = Ui.button(c, "+" + Ui.duration(extra), Ui.Style.SECONDARY, null, height = 64) {
-                        phase = Phase.DONE
-                        baseSeconds = nominalSeconds
-                        adjustSeconds = 0
-                        start(extra)
+                        // Après la fin, on ne relance pas le programme : on ajoute exactement le
+                        // temps demandé.
+                        startOnly(extra)
                     }
                     prolongRow.addView(chip, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { rightMargin = Ui.u(10) })
                 }
