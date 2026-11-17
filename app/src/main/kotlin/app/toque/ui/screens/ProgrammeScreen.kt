@@ -11,6 +11,9 @@ import app.toque.core.machine.DoughType
 import app.toque.core.machine.EggDoneness
 import app.toque.core.machine.EggPilot
 import app.toque.core.machine.EggSize
+import app.toque.core.machine.DoughGuide
+import app.toque.core.machine.DoughKind
+import app.toque.core.machine.Ferment
 import app.toque.core.machine.KneadPilot
 import app.toque.core.machine.Programs
 import app.toque.core.machine.RicePilot
@@ -76,7 +79,10 @@ class ProgrammeScreen(
     private var variety = choice.variety
     private var eggSize = choice.eggSize
     private var eggDone = choice.eggDone
-    private var dough = DoughType.PIZZA
+    private var doughKind = DoughKind.PIZZA
+    private var ferment = Ferment.SHORT
+    private var freshYeast = true
+    private var waterG = 300
     private var durationLabel: TextView? = null
     private var gramsLabel: TextView? = null
     private var eggTimeLabel: TextView? = null
@@ -132,10 +138,18 @@ class ProgrammeScreen(
         panel.addView(sectionLabel(tr("Type de pâte")), Ui.lp(t = 8))
         val row = Ui.horizontal(c)
         panel.addView(row, Ui.lp(Ui.MATCH, Ui.WRAP, t = 12))
-        for (d in DoughType.values()) {
-            val tile = square(d.label, Icon.Kind.KNEAD, 2) { dough = d; refresh() }
+        for (k in DoughKind.values()) {
+            val tile = square(k.label, Icon.Kind.KNEAD, 2) { doughKind = k; refresh() }
             doughTiles += tile
-            row.addView(tile, squareLp(d != DoughType.LIQUID))
+            row.addView(tile, squareLp(k != DoughKind.LIQUID))
+        }
+        // Fermentation : c'est elle qui fixe la levure, pas une pesée.
+        panel.addView(sectionLabel(tr("Fermentation")), Ui.lp(t = 16))
+        val fermRow = Ui.horizontal(c)
+        panel.addView(fermRow, Ui.lp(Ui.MATCH, Ui.WRAP, t = 8))
+        for (f in Ferment.values()) {
+            val chip = Ui.button(c, f.label, Ui.Style.SECONDARY, null, height = 56) { ferment = f; refresh() }
+            fermRow.addView(chip, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { rightMargin = Ui.u(8) })
         }
         panel.addView(sectionLabel(tr("Pétrissage")), Ui.lp(t = 20))
         doughLabel = Ui.text(c, "", 46f, Ui.TEXT, Ui.LIGHT)
@@ -236,7 +250,7 @@ class ProgrammeScreen(
         val onClick: (() -> Unit) = when (prog) {
             Programme.RICE -> ({ a.push(ProgrammeRunScreen(a, prog, RicePilot.recipe(choice.variety, grams))) })
             Programme.EGGS -> ({ a.push(ProgrammeRunScreen(a, prog, EggPilot.recipe(choice.eggSize, choice.eggDone))) })
-            Programme.KNEAD -> ({ a.push(ProgrammeRunScreen(a, prog, KneadPilot.recipe(dough))) })
+            Programme.KNEAD -> ({ a.push(ProgrammeRunScreen(a, prog, KneadPilot.guided(doughKind, waterG, ferment, freshYeast))) })
             else -> ({ a.push(ProgrammeRunScreen(a, prog, simpleRecipe())) })
         }
         // Une flèche dans un rond, posée sur le coin bas-droit de la photo : la page n'a plus de
@@ -328,8 +342,9 @@ class ProgrammeScreen(
         paint(sizeTiles, eggSize.ordinal)
         paint(doneTiles, eggDone.ordinal)
         paint(riceTiles, variety.ordinal)
-        paint(doughTiles, dough.ordinal)
-        doughLabel?.text = Ui.duration(dough.seconds)
+        paint(doughTiles, doughKind.ordinal)
+        val plan = DoughGuide.plan(doughKind, waterG, ferment, freshYeast)
+        doughLabel?.text = tr("%d s · %d g de farine", plan.seconds, plan.flourG)
         eggTimeLabel?.text = Ui.duration(EggPilot.plan(eggSize, eggDone).seconds)
     }
 
@@ -362,7 +377,8 @@ class ProgrammeScreen(
                 refresh()
             }
             Programme.KNEAD -> {
-                dough = DoughType.values()[(dough.ordinal + delta).coerceIn(0, 2)]
+                val kinds = DoughKind.values()
+                doughKind = kinds[(doughKind.ordinal + delta).coerceIn(0, kinds.size - 1)]
                 refresh()
             }
             else -> bump(delta)

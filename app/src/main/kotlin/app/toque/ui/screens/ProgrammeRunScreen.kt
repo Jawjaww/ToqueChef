@@ -53,6 +53,10 @@ class ProgrammeRunScreen(
     private lateinit var action: View
     private lateinit var actionLabel: TextView
     private lateinit var boxes: List<FrameLayout>
+
+    /** Étapes pesées : vue, cible en grammes, et poids déjà dans le bol avant cette étape. */
+    private data class WeighRow(val view: TextView, val target: Int, val baseline: Int)
+    private val weighRows = ArrayList<WeighRow>()
     private lateinit var status: TextView
     private lateinit var heading: TextView
 
@@ -80,6 +84,14 @@ class ProgrammeRunScreen(
             )
             built += box
             list.addView(row, Ui.lp(Ui.MATCH, Ui.WRAP, t = 14))
+            // Les seules étapes pesées montrent un chiffre : eau et farine.
+            val w = step.weigh
+            if (w != null) {
+                val baseline = weighRows.sumOf { it.target }
+                val value = Ui.text(c, "0 / ${w.grams} g", 26f, Ui.TEXT3, Ui.MEDIUM)
+                list.addView(value, Ui.lp(Ui.MATCH, Ui.WRAP, t = 2, l = 48))
+                weighRows += WeighRow(value, w.grams, baseline)
+            }
         }
         boxes = built
         left.addView(list, Ui.lp(t = 4))
@@ -158,6 +170,20 @@ class ProgrammeRunScreen(
     }
 
     override fun onSnapshot(s: Snapshot) {
+        if (phase == Phase.PREP) {
+            for (row in weighRows) {
+                val net = (s.weightG - row.baseline).coerceAtLeast(0)
+                val done = Math.abs(net - row.target) <= Math.max(5, row.target / 20)
+                val rest = row.target - net
+                row.view.text = when {
+                    done -> tr("%d g · c'est bon", net)
+                    rest > 0 -> tr("%d / %d g", net, row.target)
+                    else -> tr("%d g · retire %d g", net, -rest)
+                }
+                row.view.setTextColor(if (done) Ui.ACCENT else Ui.TEXT3)
+            }
+            return
+        }
         if (phase == Phase.RUNNING) {
             status.text = when (s.state) {
                 JobState.RUNNING, JobState.STARTING -> tr("En cours… reste %s", Ui.clock(s.remainingMs))
