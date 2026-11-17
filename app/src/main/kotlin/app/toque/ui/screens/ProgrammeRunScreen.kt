@@ -62,6 +62,8 @@ class ProgrammeRunScreen(
     /** Dernier instantané : la durée totale vient de la machine, pas d'un compteur d'écran. */
     private var lastSnapshot: Snapshot? = null
     private var shownTotalSec = -1
+    /** Durée nominale du programme : repartir après un arrêt repart de là. */
+    private val nominalSeconds: Int get() = machine?.machine?.seconds ?: baseSeconds
 
     private lateinit var action: View
     private lateinit var actionLabel: TextView
@@ -212,7 +214,10 @@ class ProgrammeRunScreen(
                 prolongRow.visibility = if (extras.isEmpty()) View.GONE else View.VISIBLE
                 for (extra in extras) {
                     val chip = Ui.button(c, "+" + Ui.duration(extra), Ui.Style.SECONDARY, null, height = 64) {
-                        a.machine.adjust(totalMs = (totalSec + extra) * 1000L) { _ -> refresh() }
+                        a.machine.adjust(totalMs = (totalSec + extra) * 1000L) { v ->
+                            if (!v.ok) a.toast(tr("Pas plus de 2 min d'affilée : laissez le moteur souffler."))
+                            refresh()
+                        }
                     }
                     prolongRow.addView(chip, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { rightMargin = Ui.u(10) })
                 }
@@ -231,11 +236,15 @@ class ProgrammeRunScreen(
                 // Prolonger : on relance le même programme avec le temps ajouté.
                 prolongRow.removeAllViews()
                 val kind = machine?.machine?.program?.kind
-                val extras = if (kind != null) Prolong.available(kind, baseSeconds, 0) else emptyList()
+                // Le plafond vaut pour un moteur qui tourne : après l'arrêt, on repart de la
+                // durée nominale, donc une nouvelle tranche complète est disponible.
+                val extras = if (kind != null) Prolong.available(kind, nominalSeconds, 0) else emptyList()
                 prolongRow.visibility = if (extras.isEmpty()) View.GONE else View.VISIBLE
                 for (extra in extras) {
                     val chip = Ui.button(c, "+" + Ui.duration(extra), Ui.Style.SECONDARY, null, height = 64) {
                         phase = Phase.DONE
+                        baseSeconds = nominalSeconds
+                        adjustSeconds = 0
                         start(extra)
                     }
                     prolongRow.addView(chip, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { rightMargin = Ui.u(10) })

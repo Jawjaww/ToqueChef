@@ -522,5 +522,6 @@
   "Laisser reposer 10 minutes avant d'ouvrir.": "Let it rest 10 minutes before opening.",
   "%d %s · c'est bon": "%d %s · that's it",
   "%d / %d %s": "%d / %d %s",
-  "%d %s · retirer %d %s": "%d %s · remove %d %s"
+  "%d %s · retirer %d %s": "%d %s · remove %d %s",
+  "Pas plus de 2 min d'affilée : laissez le moteur souffler.": "No more than 2 min in one go: let the motor cool down."
 }
