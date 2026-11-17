@@ -59,6 +59,9 @@ class ProgrammeRunScreen(
     private var waterTargetG = 0
     /** Arrêt demandé par l'utilisateur : l'écran le dit, au lieu de laisser « en cours ». */
     private var stopped = false
+    /** Dernier instantané : la durée totale vient de la machine, pas d'un compteur d'écran. */
+    private var lastSnapshot: Snapshot? = null
+    private var shownTotalSec = -1
 
     private lateinit var action: View
     private lateinit var actionLabel: TextView
@@ -199,26 +202,21 @@ class ProgrammeRunScreen(
             }
             Phase.RUNNING -> {
                 heading.text = tr("En cours")
-                timeText.text = Ui.duration(baseSeconds)
-                // Pendant le travail, les mêmes pastilles allongent le programme en cours.
+                val totalSec = ((lastSnapshot?.totalMs ?: 0L) / 1000L).toInt()
+                if (totalSec > 0) timeText.text = Ui.duration(totalSec)
+                // Pendant le travail, les pastilles allongent le programme en cours, à partir de
+                // la durée que la machine annonce — jamais d'un compteur tenu par l'écran.
                 prolongRow.removeAllViews()
                 val kind = machine?.machine?.program?.kind
-                val extras = if (kind != null) Prolong.available(kind, baseSeconds, 0) else emptyList()
+                val extras = if (kind != null && totalSec > 0) Prolong.available(kind, totalSec, 0) else emptyList()
                 prolongRow.visibility = if (extras.isEmpty()) View.GONE else View.VISIBLE
                 for (extra in extras) {
                     val chip = Ui.button(c, "+" + Ui.duration(extra), Ui.Style.SECONDARY, null, height = 64) {
-                        a.machine.adjust(totalMs = (baseSeconds + extra) * 1000L) { v ->
-                            if (v.ok) {
-                                addedSeconds += extra
-                                baseSeconds += extra
-                            }
-                            refresh()
-                        }
+                        a.machine.adjust(totalMs = (totalSec + extra) * 1000L) { _ -> refresh() }
                     }
                     prolongRow.addView(chip, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { rightMargin = Ui.u(10) })
                 }
-                status.text = tr("Pause et arrêt se font depuis la barre du bas.")
-                // La barre machine porte déjà Pause et Stop : pas de seconde commande ici.
+                // Rien d'autre : pas de message fugitif, la barre du bas porte déjà Pause et Stop.
                 action.visibility = android.view.View.GONE
                 return
             }
@@ -247,6 +245,7 @@ class ProgrammeRunScreen(
     }
 
     override fun onSnapshot(s: Snapshot) {
+        lastSnapshot = s
         if (phase == Phase.PREP) {
             val step = prep.getOrNull(prepIndex)
             val w = step?.weigh ?: return
@@ -282,8 +281,15 @@ class ProgrammeRunScreen(
         }
         if (phase == Phase.RUNNING) {
             when (s.state) {
-                JobState.RUNNING, JobState.STARTING ->
+                JobState.RUNNING, JobState.STARTING -> {
                     status.text = tr("En cours… reste %s", Ui.clock(s.remainingMs))
+                    // Le compteur et les pastilles ne se redessinent que si la durée a changé.
+                    val totalSec = (s.totalMs / 1000L).toInt()
+                    if (totalSec != shownTotalSec) {
+                        shownTotalSec = totalSec
+                        refresh()
+                    }
+                }
                 JobState.PAUSED -> status.text = tr("En pause")
                 JobState.STOPPING -> status.text = tr("Arrêt du moteur…")
                 // Le travail s'est arrêté : plus de « en cours » une fois le moteur à l'arrêt.
