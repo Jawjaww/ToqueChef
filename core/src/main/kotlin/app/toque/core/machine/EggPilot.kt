@@ -49,8 +49,8 @@ object EggPilot {
             difficulty = 1,
             source = RecipeSource.USER,
             steps = listOf(
-                Step(text = tr("Piquez délicatement le gros bout des œufs, puis posez-les dans le panier vapeur.")),
-                Step(text = tr("Versez %d ml d'eau froide dans le bol.", WATER_ML)),
+                Step(text = tr("Piquer délicatement le gros bout des œufs, puis les poser dans le panier vapeur.")),
+                Step(text = tr("Verser %d ml d'eau froide dans le bol.", WATER_ML)),
                 Step(
                     text = tr("Cuisson vapeur : le panier reçoit les œufs, la lame reste immobile."),
                     machine = StepMachine(program = StepProgram.STEAM, seconds = p.seconds),

@@ -120,15 +120,8 @@ class ProgrammeScreen(
 
     // ------------------------------------------------------------------ questions
 
-    private fun simpleStep(panel: LinearLayout) {
-        panel.addView(sectionLabel(tr("Durée")))
-        val row = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
-        row.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.MINUS, height = 76) { bump(-1) }, Ui.lp(Ui.u(80), Ui.WRAP))
-        durationLabel = Ui.text(c, "", 56f, Ui.TEXT, Ui.LIGHT).apply { gravity = Gravity.CENTER }
-        row.addView(durationLabel, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        row.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.PLUS, height = 76) { bump(1) }, Ui.lp(Ui.u(80), Ui.WRAP))
-        panel.addView(row, Ui.lp(Ui.MATCH, Ui.WRAP, t = 10))
-    }
+    /** Le temps ne se règle plus ici : il attend l'écran « Prêt », juste avant de démarrer. */
+    private fun simpleStep(panel: LinearLayout) = Unit
 
     /** Pétrir d'abord : quelle pâte ? Le type fixe la durée et la vitesse. */
     private fun kneadStep(panel: LinearLayout) {
@@ -176,9 +169,7 @@ class ProgrammeScreen(
             doneTiles += tile
             doneRow.addView(tile, squareLp(d != EggDoneness.HARD))
         }
-        panel.addView(sectionLabel(tr("Temps de cuisson")), Ui.lp(t = 18))
-        eggTimeLabel = Ui.text(c, "", 46f, Ui.TEXT, Ui.LIGHT)
-        panel.addView(eggTimeLabel, Ui.lp(t = 2))
+
     }
 
     private fun riceStep(panel: LinearLayout) {

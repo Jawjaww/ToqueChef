@@ -9,6 +9,7 @@ import android.widget.TextView
 import app.toque.core.i18n.tr
 import app.toque.core.machine.EventType
 import app.toque.core.machine.JobState
+import app.toque.core.machine.Prolong
 
 import app.toque.core.machine.MachineEvent
 import app.toque.core.machine.Snapshot
@@ -37,7 +38,7 @@ class ProgrammeRunScreen(
 
     override val title = prog.title
 
-    private enum class Phase { PREP, RUNNING, DONE }
+    private enum class Phase { PREP, READY, RUNNING, DONE }
 
     private var phase = Phase.PREP
     /** Les gestes d'avant-cuisson sont à cocher ; ceux d'après-cuisson sont le message final. */
@@ -50,6 +51,10 @@ class ProgrammeRunScreen(
             .lastOrNull { it.machine == null }?.text ?: ""
     /** Un écran par geste : on ne montre que l'étape en cours. */
     private var prepIndex = 0
+    /** Durée de base du programme et écart réglé sur l'écran « Prêt ». */
+    private var baseSeconds = 0
+    private var adjustSeconds = 0
+    private var addedSeconds = 0
 
     private lateinit var action: View
     private lateinit var actionLabel: TextView
@@ -57,6 +62,9 @@ class ProgrammeRunScreen(
     private lateinit var weighText: TextView
     private lateinit var weighBox: LinearLayout
     private lateinit var weighIcon: Icon
+    private lateinit var timeRow: LinearLayout
+    private lateinit var timeText: TextView
+    private lateinit var prolongRow: LinearLayout
     private lateinit var status: TextView
     private lateinit var heading: TextView
 
@@ -84,6 +92,18 @@ class ProgrammeRunScreen(
         // Deux ressorts : le geste tombe au milieu de l'espace libre.
         left.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 0, 1f))
         left.addView(weighBox, Ui.lp(Ui.MATCH, Ui.WRAP))
+
+        // Le temps n'existe qu'ici, juste avant de démarrer, et il se règle.
+        timeRow = Ui.horizontal(c, Gravity.CENTER)
+        timeRow.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.MINUS, height = 76) { bumpTime(-1) }, Ui.lp(Ui.u(76), Ui.WRAP))
+        timeText = Ui.text(c, "", 56f, Ui.TEXT, Ui.LIGHT).apply { gravity = Gravity.CENTER }
+        timeRow.addView(timeText, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        timeRow.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.PLUS, height = 76) { bumpTime(1) }, Ui.lp(Ui.u(76), Ui.WRAP))
+        left.addView(timeRow, Ui.lp(Ui.MATCH, Ui.WRAP, t = 18))
+
+        prolongRow = Ui.horizontal(c, Gravity.CENTER)
+        left.addView(prolongRow, Ui.lp(Ui.MATCH, Ui.WRAP, t = 10))
+
         left.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 0, 1f))
 
         status = Ui.text(c, "", 22f, Ui.TEXT2).apply { setLineSpacing(0f, 1.15f) }
@@ -113,8 +133,24 @@ class ProgrammeRunScreen(
             refresh()
             return
         }
-        val m = machine ?: return
-        val job = m.machine!!.toJob(prog.title) ?: return
+        baseSeconds = machine?.machine?.seconds ?: 0
+        phase = Phase.READY
+        refresh()
+    }
+
+    /** Réglage du temps, borné par le programme. */
+    private fun bumpTime(direction: Int) {
+        val step = if (baseSeconds <= 120) 10 else 30
+        val min = minOf(step, baseSeconds.coerceAtLeast(step))
+        adjustSeconds = (adjustSeconds + direction * step).coerceIn(-(baseSeconds - min).coerceAtLeast(0), 30 * 60)
+        refresh()
+    }
+
+    private fun start(extraSeconds: Int) {
+        val m = machine?.machine ?: return
+        val total = (baseSeconds + adjustSeconds + extraSeconds).coerceAtLeast(5)
+        val job = m.withSeconds(total).toJob(prog.title) ?: return
+        if (extraSeconds > 0) addedSeconds += extraSeconds
         a.startJob(job, done = {})
         phase = Phase.RUNNING
         refresh()
@@ -123,6 +159,7 @@ class ProgrammeRunScreen(
     private fun onAction() {
         when (phase) {
             Phase.PREP -> next()
+            Phase.READY -> start(0)
             Phase.RUNNING -> Unit
             Phase.DONE -> a.back()
         }
@@ -138,8 +175,21 @@ class ProgrammeRunScreen(
                 val w = step?.weigh
                 weighBox.visibility = if (w == null) View.GONE else View.VISIBLE
                 weighText.text = if (w == null) "" else tr("0 / %d g", w.grams)
+                timeRow.visibility = View.GONE
+                prolongRow.visibility = View.GONE
                 action.visibility = android.view.View.VISIBLE
-                actionLabel.text = if (prepIndex >= total - 1) tr("Démarrer") else tr("Suivant")
+                actionLabel.text = if (prepIndex >= total - 1) tr("Continuer") else tr("Suivant")
+                Ui.setButtonEnabled(action, true)
+                status.text = ""
+            }
+            Phase.READY -> {
+                heading.text = tr("Prêt")
+                stepText.text = ""
+                weighBox.visibility = View.GONE
+                timeRow.visibility = View.VISIBLE
+                timeText.text = Ui.duration((baseSeconds + adjustSeconds).coerceAtLeast(5))
+                action.visibility = View.VISIBLE
+                actionLabel.text = tr("Démarrer")
                 Ui.setButtonEnabled(action, true)
                 status.text = ""
             }
@@ -153,9 +203,23 @@ class ProgrammeRunScreen(
             Phase.DONE -> {
                 heading.text = tr("Cuisson terminée")
                 status.text = finalText
-                action.visibility = android.view.View.VISIBLE
+                timeRow.visibility = View.GONE
+                weighBox.visibility = View.GONE
+                action.visibility = View.VISIBLE
                 actionLabel.text = tr("Terminer")
                 Ui.setButtonEnabled(action, true)
+                // Prolonger : on relance le même programme avec le temps ajouté.
+                prolongRow.removeAllViews()
+                val kind = machine?.machine?.program?.kind
+                val extras = if (kind != null) Prolong.available(kind, baseSeconds, addedSeconds) else emptyList()
+                prolongRow.visibility = if (extras.isEmpty()) View.GONE else View.VISIBLE
+                for (extra in extras) {
+                    val chip = Ui.button(c, "+" + Ui.duration(extra), Ui.Style.SECONDARY, null, height = 64) {
+                        phase = Phase.DONE
+                        start(extra)
+                    }
+                    prolongRow.addView(chip, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { rightMargin = Ui.u(10) })
+                }
             }
         }
     }

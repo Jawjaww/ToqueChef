@@ -28,9 +28,9 @@ enum class Programme(
         title = tr("Pétrir"),
         description = tr("Pâtes à pain, pizza, brioche."),
         steps = listOf(
-            tr("On pèse l'eau d'abord : la farine s'en déduit, à 60 %."),
-            tr("Le sel et la levure se mettent en dernier, juste avant de pétrir."),
-            tr("Ne dépassez pas 2 minutes : au-delà, la pâte se réchauffe et perd son réseau."),
+            tr("Peser l'eau d'abord : la farine s'en déduit, à 60 %."),
+            tr("Mettre le sel et la levure en dernier, juste avant de pétrir."),
+            tr("Ne pas dépasser 2 minutes : au-delà, la pâte se réchauffe et perd son réseau."),
         ),
         pipelinePhoto = "programs/knead-pipeline.webp",
         icon = Icon.Kind.KNEAD,
@@ -41,7 +41,7 @@ enum class Programme(
         title = tr("Cuisson vapeur"),
         description = tr("Légumes, poissons, viandes à l'étouffée."),
         steps = listOf(
-            tr("Versez au moins 500 g d'eau dans le bol, jamais moins : la vapeur doit durer."),
+            tr("Verser au moins 500 g d'eau dans le bol, jamais moins : la vapeur doit durer."),
             tr("Remplissez le panier sans tasser, et posez-le sur les supports."),
             tr("La lame reste immobile pendant toute la cuisson : c'est normal."),
         ),
@@ -80,8 +80,8 @@ enum class Programme(
         title = tr("Œufs"),
         description = tr("À la coque, mollet ou dur, au panier vapeur."),
         steps = listOf(
-            tr("Piquez le gros bout des œufs, puis posez-les dans le panier vapeur."),
-            tr("Versez 500 ml d'eau froide dans le bol et refermez."),
+            tr("Piquer le gros bout des œufs, puis posez-les dans le panier vapeur."),
+            tr("Verser 500 ml d'eau froide dans le bol et refermer."),
             tr("À la fin, plongez les œufs dans l'eau froide : la cuisson s'arrête net."),
         ),
         icon = Icon.Kind.POT,

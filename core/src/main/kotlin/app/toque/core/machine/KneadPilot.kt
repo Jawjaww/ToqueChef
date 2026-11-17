@@ -33,15 +33,15 @@ object KneadPilot {
             source = RecipeSource.USER,
             steps = listOf(
                 Step(
-                    text = tr("Verse %d g d'eau dans le bol.", plan.waterG),
+                    text = tr("Verser %d g d'eau dans le bol.", plan.waterG),
                     weigh = Weigh(tr("Eau"), plan.waterG),
                 ),
                 Step(
-                    text = tr("Ajoute jusqu'à %d g de farine.", plan.flourG),
+                    text = tr("Ajouter la farine jusqu'à %d g.", plan.flourG),
                     weigh = Weigh(tr("Farine"), plan.flourG),
                 ),
                 Step(
-                    text = tr("Mets %s de sel et %s de levure %s.",
+                    text = tr("Mettre %s de sel et %s de levure %s.",
                         DoughGuide.saltGesture(plan.saltG),
                         DoughGuide.yeastGesture(plan.yeastG),
                         if (freshYeast) tr("fraîche") else tr("sèche")),
@@ -54,7 +54,7 @@ object KneadPilot {
                         speed = plan.speed,
                     ),
                 ),
-                Step(text = tr("Mets la pâte dans un bol, couvre d'un torchon : %s", kind.rise)),
+                Step(text = tr("Mettre la pâte dans un bol, couvrir d'un torchon : %s", kind.rise)),
             ),
         )
     }

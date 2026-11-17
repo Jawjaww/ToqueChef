@@ -85,7 +85,7 @@ object RicePilot {
                 ),
                 Step(
                     text = tr(
-                        "Versez le riz dans le bol et ajoutez %d g d'eau, soit %.2f fois son poids.",
+                        "Verser le riz dans le bol et ajouter %d g d'eau, soit %.2f fois son poids.",
                         p.waterGrams, p.waterGrams.toFloat() / p.riceGrams,
                     ),
                 ),

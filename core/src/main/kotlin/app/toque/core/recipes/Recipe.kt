@@ -59,6 +59,9 @@ data class StepMachine(
     /** Turbo : nombre d'impulsions conseillées. */
     val pulses: Int = 0,
 ) {
+    /** Même réglage, durée remplacée : sert au récapitulatif et à la prolongation. */
+    fun withSeconds(s: Int): StepMachine = copy(seconds = s)
+
     val temperatureLevel: Int get() = Mcc.levelAtMost(tempC)
 
     val summary: String
