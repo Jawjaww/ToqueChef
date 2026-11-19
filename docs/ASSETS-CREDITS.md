@@ -61,6 +61,10 @@ d'aucune banque d'images et ne portent aucune licence tierce : aucun crédit ext
 Toutes ont été ramenées à 512 × 512 en WebP ; la qualité a été réglée image par image pour rester
 sous 60 Ko.
 
+Les cinq visuels de guide (`programs/*-pipeline.webp`) ont en plus leur **fond blanc retiré** :
+ils sont livrés en WebP avec canal alpha, les blancs internes (évents du panier, reflets, riz)
+restant opaques et l'ombre de pose conservée.
+
 | Fichier | Sujet | Origine |
 |---|---|---|
 | `menus/programs.webp` | carte Programmes de l'accueil | Gemini, fournie par le propriétaire |
