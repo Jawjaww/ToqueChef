@@ -291,7 +291,8 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
             setButtons(running = false, ended = false, turbo = true)
             return
         }
-        label.text = s.jobLabel
+        // Un sauté à 130 °C n'est pas un « Sauter » à l'écran : le mot du barreau reste doux.
+        label.text = if (s.jobKind == "TOAST") tr("Mijotage") else s.jobLabel
         state.text = when (st) {
             JobState.STARTING -> if (s.elapsedMs == 0L) tr("Démarrage…") else tr("Reprise…")
             JobState.RUNNING -> if (s.waitingStop) tr("Changement de sens…") else if (s.phaseCount > 1) tr("En cours · phase %d/%d", s.phaseIndex + 1, s.phaseCount) else tr("En cours")
@@ -314,7 +315,15 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
         time.text = if (st == JobState.FINISHED) "00:00" else Ui.clock(s.remainingMs)
         progress.progress = if (s.totalMs > 0) s.elapsedMs.toFloat() / s.totalMs else 0f
         progress.color = if (s.jobTempLevel > 0) Ui.ACCENT else Ui.COOL
-        Ui.chipText(speedChip).text = if (s.jobKind == "STEAM") tr("Vapeur") else tr("Vitesse %d", s.jobSpeed)
+        // Impulsion : la pastille de vitesse devient une lame, le temps du brassage.
+        val pulsing = s.jobKind == "TOAST" && s.phaseCount > 1 && st == JobState.RUNNING &&
+            !s.waitingStop && s.jobSpeed > 0
+        (speedChip.getChildAt(0) as Icon).set(if (pulsing) Icon.Kind.BLADE else Icon.Kind.SPEED)
+        Ui.chipText(speedChip).text = when {
+            pulsing -> tr("Impulsion")
+            s.jobKind == "STEAM" -> tr("Vapeur")
+            else -> tr("Vitesse %d", s.jobSpeed)
+        }
         tempChip.visibility = if (s.jobTempLevel > 0) View.VISIBLE else View.GONE
         Ui.chipText(tempChip).text = "${Mcc.celsiusForLevel(s.jobTempLevel)} °C"
         dirChip.visibility = if (s.jobReverse && s.jobKind == "MANUAL") View.VISIBLE else View.GONE

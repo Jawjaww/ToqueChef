@@ -607,8 +607,9 @@
   "Recette annulée": "Recipe cancelled",
   "Recette en cours · %s · étape %d · %d/%d faites": "Recipe in progress · %s · step %d · %d/%d done",
   "Recette en cours · %s · étape %d": "Recipe in progress · %s · step %d",
-  "Impulsion en cours": "Pulse in progress",
-  "Cuisson en cours…": "Cooking in progress…",
   "Impulsion dans %d s": "Pulse in %d s",
-  "Reste %s": "%s left"
+  "Reste %s": "%s left",
+  "Mijotage": "Gentle cooking",
+  "Brassage doux": "Gentle stirring",
+  "Impulsion": "Pulse"
 }

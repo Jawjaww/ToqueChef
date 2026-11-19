@@ -322,7 +322,7 @@ class ProgrammeRunScreen(
                 status.text = ""
             }
             Phase.RUNNING -> {
-                heading.text = tr("Cuisson en cours…")
+                heading.text = tr("Mijotage")
                 stepText.text = ""
                 remainingText.visibility = View.VISIBLE
                 showRemaining(lastSnapshot)
@@ -491,7 +491,7 @@ class ProgrammeRunScreen(
         }
         val rest = s?.phaseRemainingMs ?: 0
         impulseText.text = when {
-            (s?.jobSpeed ?: 0) > 0 -> tr("Impulsion en cours")
+            (s?.jobSpeed ?: 0) > 0 -> tr("Brassage doux")
             rest in 1L..6_000L -> tr("Impulsion dans %d s", ((rest + 999) / 1000).toInt())
             else -> ""
         }
