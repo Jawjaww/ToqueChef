@@ -29,22 +29,23 @@ elliptique cuit dans le fichier, conversion WebP méthode 6. Les photographies �
 
 ## Images des menus de l'accueil
 
-Les cartes de l'accueil portent leurs visuels en WebP. Trois sont des photographies **détourées**
+Les cartes de l'accueil portent leurs visuels en WebP. Deux sont des photographies **détourées**
 (fond transparent), conservées dans un carré de 512 px ; la carte Recettes utilise une **scène
-pleine** fournie par le propriétaire, en 512 × 640, affichée au bord de la carte comme les photos de
-programmes.
+pleine** en 512 × 640, et la carte Cuisson manuelle un **visuel de l'écran** correspondant, en
+512 × 512, tous deux affichés au bord de la carte comme les photos de programmes.
 
 | Fichier | Carte | Source | Licence |
 |---|---|---|---|
 | `menus/recipes.webp` | Recettes | Gemini, fournie par le propriétaire | — |
-| `menus/manual.webp` | Cuisson manuelle | [Bataattivuoka.png](https://commons.wikimedia.org/wiki/File:Bataattivuoka.png) | CC BY-SA 4.0 |
+| `menus/manual.webp` | Cuisson manuelle | Capture de l'écran Cuisson manuelle de Toque, fournie par le propriétaire | — |
 | `menus/programs.webp` | Programmes | [Apricot pie.png](https://commons.wikimedia.org/wiki/File:Apricot_pie.png) | CC BY 4.0 |
 | `menus/scale.webp` | Balance | « alessi kitchen scales », Openverse/Flickr | CC BY |
 
 Aucune image ne provient de Lidl. La photo de la balance a été détourée ici (le fond blanc a été
-retiré par propagation depuis les bords) ; les deux autres détourages sont des PNG déjà détourés,
-seulement recadrés et ré-encodés. La scène Recettes est recadrée en 4:5 puis ré-encodée sans
-retouche du fond.
+retiré par propagation depuis les bords) ; le visuel Programmes est un PNG déjà détouré, seulement
+recadré et ré-encodé. La scène Recettes est recadrée en 4:5 puis ré-encodée sans retouche du fond.
+Le visuel Cuisson manuelle est un recadrage de l'écran (molette centrale entière, molettes gauche et
+droite partielles) ; seule la barre du haut a été neutralisée, ce n'est pas un détourage.
 
 **Favoris et Réglages n'ont pas de photo**, volontairement : aucune photographie libre détourée ne
 peut signifier « Favoris » ni « Réglages » — les recherches ne renvoyaient que des sujets hors

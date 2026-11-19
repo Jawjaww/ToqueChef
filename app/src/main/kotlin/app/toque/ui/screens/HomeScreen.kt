@@ -68,7 +68,7 @@ class HomeScreen(a: MainActivity) : Screen(a) {
         val (t1, s1) = menuCard(asset = "recipes", title = tr("Recettes"), sub = "", fullBleed = true) { a.push(RecipesScreen(a)) }
         recipesSub = s1
         strip.addView(t1, cardLp(cardWidth))
-        strip.addView(menuCard(asset = "manual", title = tr("Cuisson manuelle"), sub = tr("Temps, chaleur, vitesse")) { a.push(ManualScreen(a)) }.first, cardLp(cardWidth))
+        strip.addView(menuCard(asset = "manual", title = tr("Cuisson manuelle"), sub = tr("Temps, chaleur, vitesse"), fullBleed = true) { a.push(ManualScreen(a)) }.first, cardLp(cardWidth))
         strip.addView(menuCard(asset = "programs", title = tr("Programmes"), sub = tr("Pétrir, vapeur, rissoler")) { a.push(ProgramsScreen(a)) }.first, cardLp(cardWidth))
         strip.addView(menuCard(asset = "scale", title = tr("Balance"), sub = tr("Peser au gramme")) { a.push(ScaleScreen(a)) }.first, cardLp(cardWidth))
         val (t5, s5) = menuCard(asset = null, icon = Icon.Kind.STAR, title = tr("Favoris"), sub = "") { a.push(RecipesScreen(a, favorites = true)) }
