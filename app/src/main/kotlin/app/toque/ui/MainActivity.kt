@@ -47,6 +47,8 @@ class MainActivity : Activity() {
     private lateinit var topBar: TopBar
     private lateinit var machineBar: MachineBar
     private val stack = ArrayList<Screen>()
+    /** Écran qui a lancé le travail en cours : la barre machine y ramène d'un clic. */
+    private var jobOwner: Screen? = null
     private val main = Handler(Looper.getMainLooper())
     private var unsubscribe: (() -> Unit)? = null
     private var unsubscribeEvents: (() -> Unit)? = null
@@ -205,6 +207,23 @@ class MainActivity : Activity() {
         topBar.setTitle(s.title, parentTitle())
         s.onShow()
         s.onSnapshot(snapshot)
+    }
+
+    /**
+     * Retour au travail en cours : la barre machine est cliquable et ramène à l'écran qui a
+     * lancé le programme (la recette guidée, le programme ou la cuisson manuelle), même après
+     * être passé par l'accueil. L'instance est conservée : son état et sa vue sont réutilisés.
+     */
+    fun returnToJob() {
+        val owner = jobOwner ?: return
+        if (stack.lastOrNull() === owner) return
+        val index = stack.indexOf(owner)
+        if (index >= 0) {
+            while (stack.size - 1 > index) stack.removeAt(stack.size - 1).onHide()
+            show(owner)
+        } else {
+            push(owner)
+        }
     }
 
     /** Nom de l'écran où l'on revient, ou null sur l'accueil. */
@@ -373,6 +392,7 @@ class MainActivity : Activity() {
      * de mixage (comme l'appli d'origine, mais avant tout mouvement).
      */
     fun startJob(spec: JobSpec, onHotConfirmed: () -> Unit = {}, done: (Verdict) -> Unit = {}) {
+        jobOwner = current
         machine.start(spec) { v ->
             if (!v.ok && v.has(SafetyPolicy.HOT_BLEND) && v.violations.size == 1) {
                 confirm(

@@ -246,6 +246,9 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
         jobRow.addView(stopBtn, Ui.lp(Ui.u(84), Ui.WRAP, l = 10))
         jobRow.addView(okBtn, Ui.lp(Ui.WRAP, Ui.WRAP, l = 10))
         addView(jobRow, Ui.flp(Ui.MATCH, Ui.WRAP))
+        // Toute la zone d'information ramène au travail en cours, même depuis l'accueil.
+        jobRow.isClickable = true
+        jobRow.setOnClickListener { a.returnToJob() }
         // Alerte
         faultRow.setPadding(Ui.u(22), Ui.u(14), Ui.u(18), Ui.u(14))
         faultRow.setBackgroundColor(Ui.DANGER_WASH)
@@ -291,8 +294,7 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
             setButtons(running = false, ended = false, turbo = true)
             return
         }
-        // Un sauté à 130 °C n'est pas un « Sauter » à l'écran : le mot du barreau reste doux.
-        label.text = if (s.jobKind == "TOAST") tr("Mijotage") else s.jobLabel
+        label.text = s.jobLabel
         state.text = when (st) {
             JobState.STARTING -> if (s.elapsedMs == 0L) tr("Démarrage…") else tr("Reprise…")
             JobState.RUNNING -> if (s.waitingStop) tr("Changement de sens…") else if (s.phaseCount > 1) tr("En cours · phase %d/%d", s.phaseIndex + 1, s.phaseCount) else tr("En cours")

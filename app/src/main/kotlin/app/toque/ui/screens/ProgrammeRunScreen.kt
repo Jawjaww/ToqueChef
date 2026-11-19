@@ -249,7 +249,7 @@ class ProgrammeRunScreen(
         advisedRest = false
         val m = machine?.machine ?: return
         val total = (baseSeconds + adjustSeconds + extraSeconds).coerceAtLeast(5)
-        val job = m.withSeconds(total).toJob(prog.title) ?: return
+        val job = m.withSeconds(total).toJob(jobLabel()) ?: return
         if (extraSeconds > 0) addedSeconds += extraSeconds
         a.startJob(job, done = {})
         phase = Phase.RUNNING
@@ -259,7 +259,7 @@ class ProgrammeRunScreen(
     /** Relance uniquement la durée ajoutée, sans reprendre le programme entier. */
     private fun startOnly(seconds: Int) {
         val m = machine?.machine ?: return
-        val job = m.withSeconds(seconds).toJob(prog.title) ?: return
+        val job = m.withSeconds(seconds).toJob(jobLabel()) ?: return
         baseSeconds = seconds
         shownTotalSec = seconds
         timeText.text = Ui.duration(seconds)
@@ -267,6 +267,9 @@ class ProgrammeRunScreen(
         a.startJob(job, done = {})
         refresh()
     }
+
+    /** Le programme « Sauter » se nomme « Mijotage » sur la barre machine, sans toucher au titre. */
+    private fun jobLabel(): String = if (prog == Programme.SAUTE) tr("Mijotage") else prog.title
 
     private fun onAction() {
         when (phase) {
