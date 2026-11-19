@@ -22,6 +22,24 @@ import app.toque.ui.Ui
 import app.toque.ui.design.DesignAssets
 import app.toque.ui.design.T
 
+/** Gestes d'avant-machine, puis le programme machine. */
+private data class Segment(val prep: List<Step>, val machine: Step)
+
+/** Coupe la recette en segments ; renvoie aussi les consignes qui suivent la dernière machine. */
+private fun splitSegments(steps: List<Step>): Pair<List<Segment>, List<Step>> {
+    val segments = ArrayList<Segment>()
+    var pending = ArrayList<Step>()
+    for (s in steps) {
+        if (s.machine != null) {
+            segments += Segment(pending, s)
+            pending = ArrayList()
+        } else {
+            pending += s
+        }
+    }
+    return segments to pending
+}
+
 /**
  * Exécution d'un programme automatique.
  *
@@ -41,14 +59,16 @@ class ProgrammeRunScreen(
     private enum class Phase { PREP, READY, RUNNING, DONE }
 
     private var phase = Phase.PREP
-    /** Les gestes d'avant-cuisson sont à cocher ; ceux d'après-cuisson sont le message final. */
-    private val machineIndex: Int = recipe.steps.indexOfFirst { it.machine != null }
-    private val prep: List<Step> =
-        if (machineIndex > 0) recipe.steps.take(machineIndex).filter { it.machine == null } else emptyList()
-    private val machine: Step? = recipe.steps.getOrNull(machineIndex)
-    private val finalText: String =
-        recipe.steps.drop(if (machineIndex >= 0) machineIndex + 1 else 0)
-            .lastOrNull { it.machine == null }?.text ?: ""
+    /**
+     * Le guide découpe la recette en segments : des gestes à faire, puis un programme machine.
+     * Un sauté avec oignon/ail en a deux ; les autres programmes un seul.
+     */
+    private val parsed = splitSegments(recipe.steps)
+    private val segments: List<Segment> = parsed.first
+    private val finalText: String = parsed.second.lastOrNull()?.text ?: ""
+    private var segmentIndex = 0
+    private val prep: List<Step> get() = segments.getOrNull(segmentIndex)?.prep ?: emptyList()
+    private val machine: Step? get() = segments.getOrNull(segmentIndex)?.machine
     /** Un écran par geste : on ne montre que l'étape en cours. */
     private var prepIndex = 0
     /** Durée de base du programme et écart réglé sur l'écran « Prêt ». */
@@ -59,6 +79,8 @@ class ProgrammeRunScreen(
     private var waterTargetG = 0
     /** Arrêt demandé par l'utilisateur : l'écran le dit, au lieu de laisser « en cours ». */
     private var stopped = false
+    /** Minutes ajoutées au programme terminé, avant de le relancer. */
+    private var extraSeconds = 0
     /** Dernier instantané : la durée totale vient de la machine, pas d'un compteur d'écran. */
     private var lastSnapshot: Snapshot? = null
     private var shownTotalSec = -1
@@ -69,6 +91,8 @@ class ProgrammeRunScreen(
 
     private lateinit var action: View
     private lateinit var backButton: View
+    private lateinit var nextPill: View
+    private lateinit var startButton: LinearLayout
     private lateinit var actionLabel: TextView
     private lateinit var stepText: TextView
     private lateinit var weighText: TextView
@@ -122,23 +146,41 @@ class ProgrammeRunScreen(
         left.addView(status, Ui.lp(t = 18))
         left.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 0, 1f))
 
+        // Navigation : deux pastilles chevron, sans mot. Le mot est réservé à l'action qui compte.
         val bottom = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
-        backButton = Ui.button(c, tr("Retour"), Ui.Style.SECONDARY, Icon.Kind.BACK, height = 92, textSize = 26f) { goBack() }
-        bottom.addView(backButton, LinearLayout.LayoutParams(0, Ui.WRAP, 0.42f).apply { rightMargin = Ui.u(12) })
-        val btn = Ui.button(c, tr("Démarrer"), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 92, textSize = 28f) { onAction() }
-        action = btn
-        actionLabel = btn.getChildAt(1) as TextView
-        bottom.addView(action, LinearLayout.LayoutParams(0, Ui.WRAP, 0.58f))
+        backButton = Ui.chevronPill(c, 76, flip = true, description = tr("Retour")) { goBack() }
+        bottom.addView(backButton, LinearLayout.LayoutParams(Ui.u(76), Ui.u(76)))
         left.addView(bottom, Ui.lp(Ui.MATCH, Ui.WRAP))
 
-        // La photo occupe la moitié droite, à même la page, sans marge ni carte.
+        // Photo à droite, un peu moins de la moitié : le guide garde la place.
+        val photoFrame = FrameLayout(c)
         val photo = ImageView(c)
         photo.scaleType = ImageView.ScaleType.FIT_CENTER
         DesignAssets.bitmap(c, prog.pipelinePhoto)?.let { photo.setImageBitmap(it) }
+        photoFrame.addView(photo, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
 
-        root.addView(left, LinearLayout.LayoutParams(0, Ui.MATCH, 0.48f))
-        root.addView(photo, LinearLayout.LayoutParams(0, Ui.MATCH, 0.52f))
+        // Suivant : pastille ronde posée sur la photo, comme dans l'écran de configuration.
+        nextPill = Ui.chevronPill(c, 76, flip = false, description = tr("Suivant")) { onAction() }
+        action = nextPill
+        photoFrame.addView(nextPill, FrameLayout.LayoutParams(Ui.u(76), Ui.u(76), Gravity.BOTTOM or Gravity.END).apply {
+            rightMargin = Ui.u(20); bottomMargin = Ui.u(20)
+        })
 
+        // L'action qui compte est une grosse capsule posée sur la photo, à la même place.
+        startButton = Ui.button(c, tr("Démarrer"), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 76, textSize = 26f) { onAction() }
+        startButton.background = Ui.round(T.ACCENT, 999f)
+        actionLabel = startButton.getChildAt(1) as TextView
+        actionLabel.maxLines = 1
+        actionLabel.ellipsize = android.text.TextUtils.TruncateAt.END
+        photoFrame.addView(startButton, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.BOTTOM or Gravity.END).apply {
+            rightMargin = Ui.u(20); bottomMargin = Ui.u(20)
+        })
+
+        root.addView(left, LinearLayout.LayoutParams(0, Ui.MATCH, 0.52f))
+        root.addView(photoFrame, LinearLayout.LayoutParams(0, Ui.MATCH, 0.48f))
+
+        // Une recette sans geste avant la machine s'ouvre directement sur « Prêt ».
+        if (segments.isEmpty()) phase = Phase.DONE else if (prep.isEmpty()) phase = Phase.READY
         refresh()
         return root
     }
@@ -154,6 +196,20 @@ class ProgrammeRunScreen(
         refresh()
     }
 
+    /** Fin d'un programme machine : on enchaîne sur le segment suivant, ou on termine. */
+    private fun advanceAfterMachine() {
+        if (segmentIndex + 1 < segments.size) {
+            segmentIndex++
+            prepIndex = 0
+            adjustSeconds = 0
+            baseSeconds = segments[segmentIndex].machine.machine?.seconds ?: 0
+            phase = if (prep.isEmpty()) Phase.READY else Phase.PREP
+        } else {
+            phase = Phase.DONE
+        }
+        refresh()
+    }
+
     /** Réglage du temps, borné par le programme. */
     private fun bumpTime(direction: Int) {
         val step = if (baseSeconds <= 120) 10 else 30
@@ -165,7 +221,7 @@ class ProgrammeRunScreen(
     /** Retour : un cran en arrière dans le guide, ou fermeture si on est au premier geste. */
     private fun goBack() {
         when (phase) {
-            Phase.READY -> { phase = Phase.PREP; refresh() }
+            Phase.READY -> { if (prep.isEmpty()) a.back() else { phase = Phase.PREP; refresh() } }
             Phase.PREP -> {
                 if (prepIndex > 0) { prepIndex--; refresh() } else a.back()
             }
@@ -201,7 +257,15 @@ class ProgrammeRunScreen(
             Phase.PREP -> next()
             Phase.READY -> start(0)
             Phase.RUNNING -> Unit
-            Phase.DONE -> a.back()
+            Phase.DONE -> {
+                if (extraSeconds > 0) {
+                    val s = extraSeconds
+                    extraSeconds = 0
+                    startOnly(s)
+                } else {
+                    a.back()
+                }
+            }
         }
     }
 
@@ -218,9 +282,10 @@ class ProgrammeRunScreen(
                 timeRow.visibility = View.GONE
                 prolongRow.visibility = View.GONE
                 backButton.visibility = View.VISIBLE
-                action.visibility = android.view.View.VISIBLE
-                actionLabel.text = if (prepIndex >= total - 1) tr("Continuer") else tr("Suivant")
-                Ui.setButtonEnabled(action, true)
+                nextPill.visibility = View.VISIBLE
+                startButton.visibility = View.GONE
+                action = nextPill
+                Ui.setButtonEnabled(nextPill, true)
                 status.text = ""
             }
             Phase.READY -> {
@@ -230,13 +295,16 @@ class ProgrammeRunScreen(
                 timeRow.visibility = View.VISIBLE
                 timeText.text = Ui.duration((baseSeconds + adjustSeconds).coerceAtLeast(5))
                 backButton.visibility = View.VISIBLE
-                action.visibility = View.VISIBLE
+                nextPill.visibility = View.GONE
+                startButton.visibility = View.VISIBLE
                 actionLabel.text = tr("Démarrer")
-                Ui.setButtonEnabled(action, true)
+                action = startButton
+                Ui.setButtonEnabled(startButton, true)
                 status.text = ""
             }
             Phase.RUNNING -> {
                 heading.text = tr("En cours")
+                stepText.text = ""
                 val totalSec = ((lastSnapshot?.totalMs ?: 0L) / 1000L).toInt()
                 if (totalSec > 0) timeText.text = Ui.duration(totalSec)
                 // Pendant le travail, les pastilles allongent le programme en cours, à partir de
@@ -266,32 +334,49 @@ class ProgrammeRunScreen(
                 }
                 // Rien d'autre : pas de message fugitif, la barre du bas porte déjà Pause et Stop.
                 backButton.visibility = View.GONE
-                action.visibility = android.view.View.GONE
+                nextPill.visibility = View.GONE
+                startButton.visibility = View.GONE
                 return
             }
             Phase.DONE -> {
-                heading.text = if (stopped) tr("Arrêté") else tr("Cuisson terminée")
-                status.text = if (stopped) "" else finalText
+                heading.text = if (stopped) tr("Cuisson arrêtée") else tr("Cuisson terminée")
+                // Message utile : ce qui s'est passé, ce qu'il faut faire, et comment.
+                stepText.text = if (stopped) {
+                    tr("Vous avez arrêté avant la fin. Si le plat n'est pas cuit, ajoutez des minutes puis relancez.")
+                } else {
+                    finalText
+                }
+                status.text = ""
                 timeRow.visibility = View.GONE
                 weighBox.visibility = View.GONE
-                action.visibility = View.VISIBLE
-                actionLabel.text = tr("Terminer")
-                Ui.setButtonEnabled(action, true)
-                // Prolonger : on relance le même programme avec le temps ajouté.
+                backButton.visibility = View.GONE
+                nextPill.visibility = View.GONE
+                startButton.visibility = View.VISIBLE
+                actionLabel.text = if (extraSeconds > 0) tr("Relancer %s", Ui.duration(extraSeconds)) else tr("Terminer")
+                action = startButton
+                Ui.setButtonEnabled(startButton, true)
+
+                // Un cran de une minute, répétable : quatre appuis ajoutent quatre minutes.
                 prolongRow.removeAllViews()
                 val kind = machine?.machine?.program?.kind
-                // Le plafond vaut pour un moteur qui tourne : après l'arrêt, on repart de la
-                // durée nominale, donc une nouvelle tranche complète est disponible.
-                val extras = if (kind != null) Prolong.available(kind, nominalSeconds, 0) else emptyList()
-                prolongRow.visibility = if (extras.isEmpty()) View.GONE else View.VISIBLE
-                for (extra in extras) {
-                    val chip = Ui.button(c, "+" + Ui.duration(extra), Ui.Style.SECONDARY, null, height = 64) {
-                        // Après la fin, on ne relance pas le programme : on ajoute exactement le
-                        // temps demandé.
-                        startOnly(extra)
-                    }
-                    prolongRow.addView(chip, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { rightMargin = Ui.u(10) })
+                val cap = kind?.let { Prolong.ruleFor(it).maxTotalSeconds } ?: (14 * 60)
+                val minus = Ui.button(c, tr("−1 min"), Ui.Style.SECONDARY, null, height = 64, textSize = 20f) {
+                    extraSeconds = (extraSeconds - 60).coerceAtLeast(0)
+                    refresh()
                 }
+                val plus = Ui.button(c, tr("+1 min"), Ui.Style.SECONDARY, null, height = 64, textSize = 20f) {
+                    extraSeconds = (extraSeconds + 60).coerceAtMost(cap)
+                    refresh()
+                }
+                Ui.setButtonEnabled(minus, extraSeconds > 0)
+                Ui.setButtonEnabled(plus, extraSeconds < cap)
+                prolongRow.addView(minus, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { rightMargin = Ui.u(10) })
+                prolongRow.addView(plus, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { rightMargin = Ui.u(10) })
+                prolongRow.addView(
+                    Ui.text(c, tr("Ajout : %d min", extraSeconds / 60), 22f, Ui.TEXT2, Ui.MEDIUM),
+                    LinearLayout.LayoutParams(0, Ui.WRAP, 1.2f),
+                )
+                prolongRow.visibility = View.VISIBLE
             }
         }
     }
@@ -345,7 +430,7 @@ class ProgrammeRunScreen(
                 JobState.PAUSED -> status.text = tr("En pause")
                 JobState.STOPPING -> status.text = tr("Arrêt du moteur…")
                 // Le travail s'est arrêté : plus de « en cours » une fois le moteur à l'arrêt.
-                JobState.FINISHED -> { phase = Phase.DONE; stopped = false; refresh() }
+                JobState.FINISHED -> { stopped = false; advanceAfterMachine() }
                 JobState.ABORTED -> { phase = Phase.DONE; stopped = true; refresh() }
                 else -> Unit
             }
@@ -354,9 +439,8 @@ class ProgrammeRunScreen(
 
     override fun onEvent(e: MachineEvent) {
         if (e.type == EventType.JOB_FINISHED && phase == Phase.RUNNING) {
-            phase = Phase.DONE
             stopped = false
-            refresh()
+            advanceAfterMachine()
         }
     }
 

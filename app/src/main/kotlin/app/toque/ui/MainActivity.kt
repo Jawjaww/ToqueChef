@@ -191,6 +191,7 @@ class MainActivity : Activity() {
     }
 
     fun home() {
+        if (stack.lastOrNull()?.canLeave() == false) return
         hideKeyboard()
         while (stack.size > 1) stack.removeAt(stack.size - 1).onHide()
         show(stack.first())
@@ -297,11 +298,12 @@ class MainActivity : Activity() {
 
     // ------------------------------------------------------------------ dialogues et messages
 
-    fun toast(message: String, color: Int = Ui.TEXT) {
+    /** Message éphémère ; [background] permet un succès franchement vert, texte blanc. */
+    fun toast(message: String, color: Int = Ui.TEXT, background: Int = Ui.SURFACE3) {
         toastView?.let { root.removeView(it) }
         val t = Ui.text(this, message, 20f, color, Ui.MEDIUM)
         t.setPadding(Ui.u(24), Ui.u(14), Ui.u(24), Ui.u(14))
-        t.background = Ui.round(Ui.SURFACE3, 40f, Ui.STROKE, 1f)
+        t.background = Ui.round(background, 40f, if (background == Ui.SURFACE3) Ui.STROKE else background, 1f)
         t.gravity = Gravity.CENTER
         t.maxWidth = Ui.u(820)
         val lp = Ui.flp(Ui.WRAP, Ui.WRAP, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
@@ -321,15 +323,20 @@ class MainActivity : Activity() {
         if (!v.ok) toast(v.message, Ui.WARN)
     }
 
-    /** Affiche une carte modale au centre de l'écran. */
-    fun showOverlay(card: View, width: Int = 640, dismissOnScrim: Boolean = true) {
+    /**
+     * Affiche une carte modale au centre de l'écran.
+     *
+     * @param height hauteur de la carte en unités de la grille ; 0 la laisse s'ajuster au contenu.
+     *   Les modales de recette (étapes, avis) fixent une hauteur pour garder un pied d'action visible.
+     */
+    fun showOverlay(card: View, width: Int = 640, dismissOnScrim: Boolean = true, height: Int = 0) {
         hideKeyboard()
         overlay.removeAllViews()
         overlay.setBackgroundColor(Ui.SCRIM)
         overlay.isClickable = true
         overlay.setOnClickListener { if (dismissOnScrim) closeOverlay() }
         card.isClickable = true
-        overlay.addView(card, Ui.flp(Ui.u(width), Ui.WRAP, Gravity.CENTER))
+        overlay.addView(card, Ui.flp(Ui.u(width), if (height > 0) Ui.u(height) else Ui.WRAP, Gravity.CENTER))
         overlay.visibility = View.VISIBLE
         overlay.alpha = 0f
         overlay.animate().alpha(1f).setDuration(120).start()

@@ -32,9 +32,11 @@ class ScaleScreen(a: MainActivity) : Screen(a) {
         root.addView(state, Ui.lp(Ui.WRAP, Ui.WRAP, t = 6))
         root.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 0, 1f))
         val buttons = Ui.horizontal(c, Gravity.CENTER)
-        buttons.addView(Ui.button(c, tr("Tare (remise à zéro)"), Ui.Style.PRIMARY, Icon.Kind.SCALE, height = 76, textSize = 23f) {
+        val tare = Ui.button(c, tr("Tare"), Ui.Style.PRIMARY, Icon.Kind.SCALE, height = 76, textSize = 23f) {
             a.machine.tare()
-        })
+        }
+        tare.contentDescription = tr("Tare (remise à zéro)")
+        buttons.addView(tare)
         if (a.prefs.mode == Prefs.Mode.DEMO) {
             buttons.addView(Ui.spacer(c, w = 30))
             for (g in intArrayOf(100, 250)) {

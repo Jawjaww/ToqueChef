@@ -43,6 +43,9 @@ object T {
 
     val CARD_WHITE = 0xFFFFFFFF.toInt()
 
+    /** Étiquette posée sur une photo : assez sombre pour du texte blanc, assez clair pour laisser voir l'image. */
+    val LABEL_SCRIM = 0x99000000.toInt()
+
     val SCRIM_START = 0xB3000000.toInt()
     val SCRIM_MID = 0x66000000
     val SCRIM_END = 0x00000000

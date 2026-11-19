@@ -40,7 +40,8 @@ abstract class Screen(val a: MainActivity) {
 
 /** Barre supérieure : retour, titre, état de la base, heure. */
 class TopBar(private val a: MainActivity) : LinearLayout(a) {
-    private val back = barIcon(app.toque.R.drawable.ic_back)
+    /** Même chevron que les pastilles de page, tourné vers la gauche. */
+    private val back = Ui.chevron(a, Ui.ACCENT, flip = true)
     // Plafond de largeur : un titre long ne doit pas pousser la marque et l'horloge hors écran.
     // Le libellé dit où l'on RETOURNE, pas où l'on est : « ← Réglages » se lit comme une
     // destination. Tout le bloc — flèche et mot — est cliquable.
@@ -84,7 +85,7 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         val left = Ui.horizontal(a, Gravity.CENTER_VERTICAL)
         backRow = left
         left.setPadding(Ui.u(4), 0, Ui.u(14), 0)
-        left.addView(back, LayoutParams(Ui.u(ICON), Ui.u(ICON)))
+        left.addView(back, LayoutParams(Ui.u(ICON - 6), Ui.u(ICON - 6)))
         left.addView(parentLabel, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { leftMargin = Ui.u(8) })
         // Aucun cadre : la flèche et son mot sont cliquables, sans pastille ni contour.
         left.isClickable = true

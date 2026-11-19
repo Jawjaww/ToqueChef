@@ -203,4 +203,35 @@ class Prefs(context: Context) {
         set(v) {
             p.edit().putInt("guidedStep", v).commit()
         }
+
+    /** Étapes faites de la recette active, sous la forme « 0,1,2 ». */
+    var guidedDone: String
+        get() = p.getString("guidedDone", "") ?: ""
+        set(v) {
+            p.edit().putString("guidedDone", v).commit()
+        }
+
+    /** Étapes passées explicitement (« Passer cette étape »), non faites. */
+    var guidedSkipped: String
+        get() = p.getString("guidedSkipped", "") ?: ""
+        set(v) {
+            p.edit().putString("guidedSkipped", v).commit()
+        }
+
+    /** Étape machine lancée depuis la recette, pour retrouver le programme après redémarrage. */
+    var guidedRunningStep: Int
+        get() = p.getInt("guidedRunningStep", -1)
+        set(v) {
+            p.edit().putInt("guidedRunningStep", v).commit()
+        }
+
+    /**
+     * Réglages ajustés de la recette active, encodés par `GuidedProgress`.
+     * Le réglage d'exécution ne modifie jamais la recette Lidl elle-même.
+     */
+    var guidedAdjustments: String
+        get() = p.getString("guidedAdjustments", "") ?: ""
+        set(v) {
+            p.edit().putString("guidedAdjustments", v).commit()
+        }
 }

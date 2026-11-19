@@ -85,3 +85,24 @@ sous 60 Ko.
 | `res/drawable/ic_back.xml`, `ic_home.xml`, `ic_star.xml`, `ic_star_filled.xml` | [Material Symbols](https://fonts.google.com/icons), style *outlined filled*, normalisés sur grille 24 | Apache 2.0 |
 | Tous les autres pictogrammes | dessins du projet (`Icon.kt`) | — |
 
+
+## Miniatures de plats (tuiles de configuration)
+
+Neuf photographies carrées de 256 px illustrent les tuiles de choix des programmes. Elles viennent
+de Wikimedia Commons, recadrées au centre, redimensionnées en 256 × 256 et ré-encodées en WebP
+(qualité 80) ; chacune pèse moins de 25 Ko. Aucune image ne provient de Lidl.
+
+| Fichier | Sujet | Source | Auteur | Licence |
+|---|---|---|---|---|
+| `foods/legumes.webp` | Légumes | [Vegetable platter including carrots broccoli cauliflower.jpg](https://commons.wikimedia.org/wiki/File:Vegetable_platter_including_carrots_broccoli_cauliflower.jpg) | Tomwsulcer | CC0 1.0 |
+| `foods/poisson.webp` | Poisson | [Raw salmon fillets.jpg](https://commons.wikimedia.org/wiki/File:Raw_salmon_fillets.jpg) | FULVIO_TOGNON | CC0 1.0 |
+| `foods/viande.webp` | Viande | [Beef steak (8718075995).jpg](https://commons.wikimedia.org/wiki/File:Beef_steak_(8718075995).jpg) | pelican (Tokyo) | CC BY-SA 2.0 |
+| `foods/viande-hachee.webp` | Viande hachée | [Minced meat.jpg](https://commons.wikimedia.org/wiki/File:Minced_meat.jpg) | Erwin | CC0 1.0 |
+| `foods/oignons.webp` | Oignons | [Mixed onions.jpg](https://commons.wikimedia.org/wiki/File:Mixed_onions.jpg) | Colin | CC BY-SA 3.0 |
+| `foods/pizza.webp` | Pizza | [Margherita pizza on plate.jpg](https://commons.wikimedia.org/wiki/File:Margherita_pizza_on_plate.jpg) | Shisma | CC BY 4.0 |
+| `foods/napoli.webp` | Pizza napolitaine | [Pizza Napoletana (33247617972).jpg](https://commons.wikimedia.org/wiki/File:Pizza_Napoletana_(33247617972).jpg) | Thomas | CC BY 2.0 |
+| `foods/pain.webp` | Pain | [Baguette mie.jpg](https://commons.wikimedia.org/wiki/File:Baguette_mie.jpg) | Popo le Chien | CC BY-SA 4.0 |
+| `foods/battue.webp` | Pâte battue | [Batter for pancakes.jpg](https://commons.wikimedia.org/wiki/File:Batter_for_pancakes.jpg) | Drywontonmee (en.wikipedia) | CC BY 2.5 |
+| `foods/oeuf-coque.webp` | Œuf à la coque | [Soft boiled egg cut in half in Japan (2024)](https://commons.wikimedia.org/wiki/File:Soft_boiled_egg_cut_in_half_in_Japan_-_2024_July_9.jpeg) | Nesnad | CC BY 4.0 |
+| `foods/oeuf-mollet.webp` | Œuf mollet | [Soft boiled egg with black lava salt from hawaii.jpg](https://commons.wikimedia.org/wiki/File:Soft_boiled_egg_with_black_lava_salt_from_hawaii.jpg) | Hannnnemannnn | CC BY-SA 3.0 |
+| `foods/oeuf-dur.webp` | Œuf dur | [Boiled Egg - Crossection.jpg](https://commons.wikimedia.org/wiki/File:Boiled_Egg_-_Crossection.jpg) | Ramesh NG | CC BY-SA 2.0 |

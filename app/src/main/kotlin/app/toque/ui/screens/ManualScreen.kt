@@ -31,9 +31,20 @@ import app.toque.ui.screens.ScaleScreen
 import app.toque.ui.design.ToggleRoundButton
 import app.toque.ui.design.T
 
-/** Cuisson manuelle : nouvelle présentation, logique moteur et politique de sécurité inchangées. */
-class ManualScreen(a: MainActivity, preset: app.toque.core.recipes.StepMachine? = null) : Screen(a) {
-    override val title = JobKind.MANUAL.label
+/**
+ * Cuisson manuelle : nouvelle présentation, logique moteur et politique de sécurité inchangées.
+ *
+ * Avec [onApply], le même écran devient l'éditeur d'une étape de recette : il ne démarre rien,
+ * applique les réglages à l'étape et revient au guide. C'est ce qui évite de « sortir de la
+ * recette » quand on veut seulement ajuster une durée ou une vitesse.
+ */
+class ManualScreen(
+    a: MainActivity,
+    preset: app.toque.core.recipes.StepMachine? = null,
+    private val onApply: ((app.toque.core.recipes.StepMachine) -> Unit)? = null,
+    private val original: app.toque.core.recipes.StepMachine? = null,
+) : Screen(a) {
+    override val title = if (onApply != null) tr("Ajuster l'étape") else JobKind.MANUAL.label
     private var seconds = preset?.seconds?.takeIf { it > 0 } ?: 60
     private var tempLevel = preset?.temperatureLevel ?: 0
     private var speed = preset?.speed?.coerceIn(1, 10) ?: 2
@@ -41,6 +52,14 @@ class ManualScreen(a: MainActivity, preset: app.toque.core.recipes.StepMachine? 
     private var accessory = preset?.accessory ?: Accessory.BLADE
     private var selected = 0
     private var held = false
+    private var applied = false
+    private var discard = false
+    private var applyButton: View? = null
+    private val initialSeconds = seconds
+    private val initialTemp = tempLevel
+    private val initialSpeed = speed
+    private val initialReverse = reverse
+    private val initialAccessory = accessory
     private val dropLift = Runnable { if (!held) liftSelected(false) }
 
     private lateinit var timeDial: Dial
@@ -165,6 +184,26 @@ class ManualScreen(a: MainActivity, preset: app.toque.core.recipes.StepMachine? 
                 bottomMargin = Ui.u(8)
             },
         )
+        // Éditeur d'étape de recette : rien ne se lance ici, on applique et on revient au guide.
+        if (onApply != null) {
+            startButton.visibility = View.GONE
+            val row = Ui.horizontal(c, Gravity.CENTER)
+            row.addView(
+                Ui.button(c, tr("Réinitialiser"), Ui.Style.GHOST, height = 48, textSize = 20f) { resetToOriginal() },
+                Ui.lp(Ui.WRAP, Ui.WRAP, r = 12),
+            )
+            val apply = Ui.button(c, tr("Appliquer"), Ui.Style.PRIMARY, Icon.Kind.CHECK, height = 64, textSize = 22f) {
+                applySettings()
+            }
+            applyButton = apply
+            row.addView(apply)
+            dash.addView(
+                row,
+                FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
+                    bottomMargin = Ui.u(8)
+                },
+            )
+        }
 
         // Pastilles d'angle.
         dash.addView(weightMini, FrameLayout.LayoutParams(Ui.u(BADGE), Ui.u(BADGE), Gravity.TOP or Gravity.START))
@@ -295,6 +334,10 @@ class ManualScreen(a: MainActivity, preset: app.toque.core.recipes.StepMachine? 
     )
 
     private fun start() {
+        if (onApply != null) {
+            applySettings()
+            return
+        }
         val snapshot = a.snapshot
         if (snapshot.state == JobState.PAUSED && snapshot.kind?.name == "MANUAL") {
             a.machine.resume(snapshot.hotBlendConfirmed) { a.refusal(it) }
@@ -302,6 +345,58 @@ class ManualScreen(a: MainActivity, preset: app.toque.core.recipes.StepMachine? 
         }
         configuredSeconds = seconds
         a.startJob(spec())
+    }
+
+    /** Éditeur d'étape : construit le réglage effectif, le valide, puis revient au guide. */
+    private fun applySettings() {
+        val callback = onApply ?: return
+        val warnings = SafetyPolicy.checkJob(spec(), if (a.snapshot.hasSample) a.snapshot.actualTempC else null)
+            .filter { it.code != SafetyPolicy.HOT_BLEND }
+        if (warnings.isNotEmpty()) {
+            setHint(warnings.first().message)
+            a.toast(warnings.first().message, Ui.WARN)
+            return
+        }
+        val machine = app.toque.core.recipes.StepMachine(
+            program = app.toque.core.recipes.StepProgram.MANUAL,
+            seconds = seconds,
+            speed = speed,
+            tempC = Mcc.celsiusForLevel(tempLevel),
+            reverse = reverse,
+            accessory = accessory,
+        )
+        callback(machine)
+        applied = true
+        a.back()
+    }
+
+    /** Remet les cadrans sur le réglage d'origine de la recette, sans l'appliquer tout de suite. */
+    private fun resetToOriginal() {
+        val m = original ?: return
+        seconds = m.seconds.takeIf { it > 0 } ?: seconds
+        tempLevel = m.temperatureLevel
+        speed = m.speed.coerceIn(1, 10)
+        reverse = m.reverse
+        accessory = m.accessory
+        refresh()
+    }
+
+    private fun changed(): Boolean =
+        seconds != initialSeconds || tempLevel != initialTemp || speed != initialSpeed ||
+            reverse != initialReverse || accessory != initialAccessory
+
+    override fun canLeave(): Boolean {
+        if (onApply == null || applied || discard || !changed()) return true
+        a.confirm(
+            tr("Abandonner les modifications ?"),
+            tr("Le réglage de l'étape ne sera pas modifié."),
+            tr("Abandonner"),
+            danger = true,
+        ) {
+            discard = true
+            a.back()
+        }
+        return false
     }
 
     private fun sendAdjust() {
@@ -380,7 +475,14 @@ class ManualScreen(a: MainActivity, preset: app.toque.core.recipes.StepMachine? 
             .filter { it.code != SafetyPolicy.HOT_BLEND }
         setHint(warnings.firstOrNull()?.message
             ?: if (a.snapshot.hot && speed >= 4) tr("Contenu chaud : confirmation demandée") else "")
-        startButton.setEnabledState(warnings.isEmpty())
+        if (onApply != null) {
+            startButton.visibility = View.GONE
+            applyButton?.let {
+                Ui.setButtonEnabled(it, warnings.isEmpty() && !a.snapshot.jobActive && !a.snapshot.turboActive && !a.snapshot.hasFault)
+            }
+        } else {
+            startButton.setEnabledState(warnings.isEmpty())
+        }
     }
 
     override fun onSnapshot(s: Snapshot) {
@@ -414,7 +516,7 @@ class ManualScreen(a: MainActivity, preset: app.toque.core.recipes.StepMachine? 
 
         val manualJob = s.kind?.name == "MANUAL" &&
             (s.state == JobState.RUNNING || s.state == JobState.STARTING || s.state == JobState.PAUSED)
-        live = manualJob && s.state != JobState.PAUSED
+        live = onApply == null && manualJob && s.state != JobState.PAUSED
         timeDial.repeatEnabled = true
         tempDial.repeatEnabled = !live
         speedDial.repeatEnabled = !live
@@ -436,8 +538,15 @@ class ManualScreen(a: MainActivity, preset: app.toque.core.recipes.StepMachine? 
         val busy = s.busy
         // La barre machine a son propre bouton de reprise : Démarrer laisse la place entière
         // à la zone basse dès qu'un programme est actif.
-        startButton.visibility = if (s.jobActive || s.turboActive || s.hasFault) View.GONE else View.VISIBLE
-        startButton.setLabel(if (s.state == JobState.PAUSED && manualJob) tr("Reprendre") else tr("Démarrer"))
+        if (onApply != null) {
+            startButton.visibility = View.GONE
+            val warnings = SafetyPolicy.checkJob(spec(), if (s.hasSample) s.actualTempC else null)
+                .filter { it.code != SafetyPolicy.HOT_BLEND }
+            applyButton?.let { Ui.setButtonEnabled(it, warnings.isEmpty() && !s.jobActive && !s.turboActive && !s.hasFault) }
+        } else {
+            startButton.visibility = if (s.jobActive || s.turboActive || s.hasFault) View.GONE else View.VISIBLE
+            startButton.setLabel(if (s.state == JobState.PAUSED && manualJob) tr("Reprendre") else tr("Démarrer"))
+        }
         turbo.setButtonEnabled(!busy || s.turboActive)
         if (live) setHint(tr("Réglages appliqués en direct"))
         else if (!busy) refreshHintOnly()

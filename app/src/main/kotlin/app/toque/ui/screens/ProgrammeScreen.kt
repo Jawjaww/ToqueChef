@@ -1,5 +1,7 @@
 package app.toque.ui.screens
 
+import android.graphics.drawable.GradientDrawable
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
@@ -7,17 +9,22 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import app.toque.core.i18n.tr
+import app.toque.core.machine.DoughKind
 import app.toque.core.machine.EggDoneness
 import app.toque.core.machine.EggPilot
 import app.toque.core.machine.EggSize
-import app.toque.core.machine.DoughGuide
-import app.toque.core.machine.DoughKind
 import app.toque.core.machine.Ferment
 import app.toque.core.machine.KneadPilot
-import app.toque.core.machine.Programs
 import app.toque.core.machine.RicePilot
 import app.toque.core.machine.RiceVariety
+import app.toque.core.machine.SauteFood
+import app.toque.core.machine.SauteLoad
+import app.toque.core.machine.SautePilot
 import app.toque.core.machine.Snapshot
+import app.toque.core.machine.SteamFood
+import app.toque.core.machine.SteamLoad
+import app.toque.core.machine.SteamPilot
+import app.toque.core.machine.StirMode
 import app.toque.ui.Icon
 import app.toque.ui.MainActivity
 import app.toque.ui.Screen
@@ -34,11 +41,11 @@ data class Choice(
 )
 
 /**
- * Un programme se personnalise **une question par écran**, jamais dans un écran fourre-tout.
+ * Un programme se personnalise **une question par page**, jamais dans une page fourre-tout.
  *
- * Chaque étape montre une seule décision, en grands carrés — calibre, cuisson, variété — puis un
- * écran de récapitulatif porte la durée calculée et le départ. La marche à suivre est posée sur la
- * photo, à droite, dans des encarts blancs : le panneau de gauche ne sert qu'à choisir.
+ * Chaque page porte un fil d'Ariane discret (le nom du programme), une question en grand, puis ses
+ * tuiles ; le bouton rond de la photo avance d'une page, et la dernière page lance le guide. Un
+ * bouton « Précédent » revient en arrière sans quitter le programme.
  */
 class ProgrammeScreen(
     a: MainActivity,
@@ -49,31 +56,6 @@ class ProgrammeScreen(
 
     override val title = prog.title
 
-    private var seconds = when (prog) {
-        Programme.KNEAD -> 45
-        Programme.STEAM -> 1200
-        Programme.SAUTE -> 420
-        else -> 0
-    }
-    private val minSeconds = when (prog) {
-        Programme.KNEAD -> 30
-        Programme.STEAM -> 300
-        Programme.SAUTE -> 180
-        else -> 0
-    }
-    private val maxSeconds = when (prog) {
-        Programme.KNEAD -> 120
-        Programme.STEAM -> 3600
-        Programme.SAUTE -> 840
-        else -> 0
-    }
-    private val stepSeconds = when (prog) {
-        Programme.KNEAD -> 5
-        Programme.STEAM -> 60
-        Programme.SAUTE -> 30
-        else -> 0
-    }
-
     private var grams = choice.grams
     private var variety = choice.variety
     private var eggSize = choice.eggSize
@@ -81,268 +63,384 @@ class ProgrammeScreen(
     private var doughKind = DoughKind.PIZZA
     private var freshYeast = true
     private var waterG = 300
-    private var durationLabel: TextView? = null
+    private var steamFood = SteamFood.MEAT
+    private var steamLoad = SteamLoad.LAYER
+    private var sauteFood = SauteFood.MINCED_MEAT
+    private var sauteLoad = SauteLoad.SMALL
+    private var sauteStir = StirMode.PULSES
+    private var sauteAromatics = false
+
+    /** Page courante du questionnement. */
+    private var page = 0
+    private lateinit var pageHost: LinearLayout
     private var peopleLabel: TextView? = null
     private var eggTimeLabel: TextView? = null
+    private var aromaticsLabel: TextView? = null
+    private var aromaticsIcon: Icon? = null
     private var action: View? = null
+    private lateinit var backPill: View
     private val sizeTiles = ArrayList<FrameLayout>()
     private val doneTiles = ArrayList<FrameLayout>()
     private val riceTiles = ArrayList<FrameLayout>()
     private val doughTiles = ArrayList<FrameLayout>()
+    private val steamTiles = ArrayList<FrameLayout>()
+    private val steamLoadTiles = ArrayList<FrameLayout>()
+    private val sauteTiles = ArrayList<FrameLayout>()
+    private val sauteLoadTiles = ArrayList<FrameLayout>()
+    private val sauteStirTiles = ArrayList<FrameLayout>()
 
-    // Toutes les questions d'un programme tiennent sur un seul écran : le découpage en étapes
-    // séparées obligeait à toucher trois fois pour un œuf.
-    private val isSummary = true
+    private val pageCount: Int
+        get() = when (prog) {
+            Programme.SAUTE -> 4
+            Programme.STEAM, Programme.EGGS, Programme.RICE -> 2
+            Programme.KNEAD -> 1
+        }
 
     override fun build(): View {
-        val root = Ui.horizontal(c, Gravity.TOP)
+        val root = FrameLayout(c)
+        val content = Ui.horizontal(c, Gravity.TOP)
         // Aucune marge à droite, en haut ni en bas : la photo prend tout l'espace qui reste.
-        root.setPadding(Ui.u(24), 0, 0, 0)
+        content.setPadding(Ui.u(24), 0, 0, 0)
 
-        // Les choix ne sont plus enfermés dans une carte : ils vivent sur la page.
         val panel = Ui.vertical(c)
         panel.setPadding(0, Ui.u(16), Ui.u(20), Ui.u(16))
-        panel.addView(Ui.text(c, prog.title.uppercase(), 20f, Ui.TEXT3, Ui.MEDIUM).apply { gravity = Gravity.CENTER },
-            Ui.lp(Ui.MATCH, Ui.WRAP))
-        panel.addView(Ui.spacer(c, Ui.u(18)))
-        when (prog) {
-            Programme.EGGS -> eggStep(panel)
-            Programme.RICE -> riceStep(panel)
-            Programme.KNEAD -> kneadStep(panel)
-            else -> simpleStep(panel)
-        }
-        root.addView(panel, LinearLayout.LayoutParams(0, Ui.MATCH, 0.44f))
+        pageHost = Ui.vertical(c)
+        panel.addView(pageHost, Ui.lp(Ui.MATCH, Ui.WRAP))
+        panel.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 0, 1f))
+        content.addView(panel, LinearLayout.LayoutParams(0, Ui.MATCH, 0.52f))
 
-        root.addView(photoPanel(), LinearLayout.LayoutParams(0, Ui.MATCH, 0.56f))
-        refresh()
+        content.addView(photoPanel(), LinearLayout.LayoutParams(0, Ui.MATCH, 0.48f))
+        root.addView(content, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
+
+        // Retour : tout à gauche de l'écran, pas sur la photo.
+        backPill = Ui.chevronPill(c, 72, flip = true, description = tr("Précédent")) {
+            if (page > 0) {
+                page--
+                renderPage()
+            }
+        }
+        root.addView(backPill, FrameLayout.LayoutParams(Ui.u(72), Ui.u(72), Gravity.BOTTOM or Gravity.START).apply {
+            leftMargin = Ui.u(20); bottomMargin = Ui.u(20)
+        })
+        renderPage()
         return root
     }
 
-    // ------------------------------------------------------------------ questions
+    // ------------------------------------------------------------------ pages
 
-    /** Le temps ne se règle plus ici : il attend l'écran « Prêt », juste avant de démarrer. */
-    private fun simpleStep(panel: LinearLayout) = Unit
+    private fun pageTitle(): String = when (prog) {
+        Programme.KNEAD -> tr("Type de pâte")
+        Programme.EGGS -> if (page == 0) tr("Calibre des œufs") else tr("Cuisson voulue")
+        Programme.RICE -> if (page == 0) tr("Variété de riz") else tr("Personnes")
+        Programme.STEAM -> if (page == 0) tr("Ce que vous cuisez") else tr("Quantité")
+        Programme.SAUTE -> when (page) {
+            0 -> tr("Ce que vous faites sauter")
+            1 -> tr("Quantité")
+            2 -> tr("Brassage")
+            else -> tr("Faire revenir oignon ou ail ?")
+        }
+    }
 
-    /** Pétrir d'abord : quelle pâte ? Le type fixe la durée et la vitesse. */
-    private fun kneadStep(panel: LinearLayout) {
-        panel.addView(sectionLabel(tr("Type de pâte")), Ui.lp(t = 8))
-        // Deux carrés par ligne : quatre pâtes, symétriques.
-        val kinds = DoughKind.values()
-        for (pair in kinds.toList().chunked(2)) {
-            val row = Ui.horizontal(c)
-            panel.addView(row, Ui.lp(Ui.MATCH, Ui.WRAP, t = 12))
-            for (k in pair) {
-                val tile = square(k.short, Icon.Kind.KNEAD, 2) { doughKind = k; refresh() }
-                doughTiles += tile
-                row.addView(tile, LinearLayout.LayoutParams(0, Ui.u(150), 1f).apply {
-                    if (k != pair.last()) rightMargin = Ui.u(12)
+    private fun renderPage() {
+        clearTiles()
+        pageHost.removeAllViews()
+        // Fil d'Ariane : le programme, discret. La question de la page, elle, est en grand.
+        pageHost.addView(
+            Ui.text(c, prog.title.uppercase(), 20f, Ui.TEXT3, Ui.MEDIUM).apply { letterSpacing = 0.08f },
+        )
+        pageHost.addView(
+            Ui.text(c, pageTitle(), 30f, Ui.TEXT, Ui.MEDIUM).apply { setLineSpacing(0f, 1.05f) },
+            Ui.lp(Ui.MATCH, Ui.WRAP, t = 8),
+        )
+        when (prog) {
+            Programme.KNEAD -> kneadPage()
+            Programme.EGGS -> eggPage()
+            Programme.RICE -> ricePage()
+            Programme.STEAM -> steamPage()
+            Programme.SAUTE -> sautePage()
+        }
+        backPill.visibility = if (page > 0) View.VISIBLE else View.GONE
+        refresh()
+    }
+
+    private fun clearTiles() {
+        sizeTiles.clear(); doneTiles.clear(); riceTiles.clear(); doughTiles.clear()
+        steamTiles.clear(); steamLoadTiles.clear()
+        sauteTiles.clear(); sauteLoadTiles.clear(); sauteStirTiles.clear()
+        peopleLabel = null; eggTimeLabel = null; aromaticsLabel = null; aromaticsIcon = null
+    }
+
+    /** Pétrir : une seule question, quatre pâtes. */
+    private fun kneadPage() {
+        grid(DoughKind.values().map { k ->
+            card(k.short, iconFor(k), photoFor(k)) { doughKind = k; refresh() }.also { doughTiles += it }
+        })
+    }
+
+    private fun eggPage() {
+        if (page == 0) {
+            grid(EggSize.values().map { size ->
+                card(size.label, Icon.Kind.EGG, photoFor(size)) { eggSize = size; refresh() }.also { sizeTiles += it }
+            })
+        } else {
+            grid(EggDoneness.values().map { done ->
+                val icon = when (done) {
+                    EggDoneness.SOFT -> Icon.Kind.EGG_COQUE
+                    EggDoneness.MEDIUM -> Icon.Kind.EGG_MOLLET
+                    else -> Icon.Kind.EGG
+                }
+                card(done.label, icon, photoFor(done)) { eggDone = done; refresh() }.also { doneTiles += it }
+            })
+        }
+    }
+
+    private fun ricePage() {
+        if (page == 0) {
+            grid(RiceVariety.values().map { v ->
+                card(v.label, Icon.Kind.POT, photoFor(v)) { variety = v; refresh() }.also { riceTiles += it }
+            })
+            return
+        }
+        val peopleRow = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
+        pageHost.addView(peopleRow, Ui.lp(Ui.MATCH, Ui.WRAP, t = 22))
+        peopleRow.addView(
+            Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.MINUS, height = 76) {
+                a.prefs.people = a.prefs.people - 1
+                refresh()
+            },
+            Ui.lp(Ui.u(80), Ui.WRAP),
+        )
+        peopleLabel = Ui.text(c, "", 56f, Ui.TEXT, Ui.LIGHT).apply { gravity = Gravity.CENTER }
+        peopleRow.addView(peopleLabel, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        peopleRow.addView(
+            Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.PLUS, height = 76) {
+                a.prefs.people = a.prefs.people + 1
+                refresh()
+            },
+            Ui.lp(Ui.u(80), Ui.WRAP),
+        )
+    }
+
+    private fun steamPage() {
+        if (page == 0) {
+            grid(SteamFood.values().map { f ->
+                card(f.short, Icon.Kind.STEAM, photoFor(f)) { steamFood = f; refresh() }.also { steamTiles += it }
+            })
+        } else {
+            grid(SteamLoad.values().map { l ->
+                card(l.short, Icon.Kind.POT, null) { steamLoad = l; refresh() }.also { steamLoadTiles += it }
+            })
+        }
+    }
+
+    private fun sautePage() {
+        if (page == 3) {
+            val info = Ui.text(
+                c,
+                tr("Une pré-cuisson de 4 minutes fait revenir l'oignon ou l'ail avant d'ajouter le reste."),
+                20f, Ui.TEXT2,
+            ).apply { setLineSpacing(0f, 1.1f) }
+            pageHost.addView(info, Ui.lp(Ui.MATCH, Ui.WRAP, t = 14))
+            val toggle = Ui.button(c, tr("Faire revenir oignon ou ail"), Ui.Style.SECONDARY, Icon.Kind.CHEF_HAT, height = 60, textSize = 20f) {
+                sauteAromatics = !sauteAromatics
+                refresh()
+            }
+            aromaticsIcon = toggle.getChildAt(0) as? Icon
+            aromaticsLabel = toggle.getChildAt(1) as? TextView
+            pageHost.addView(toggle, Ui.lp(Ui.MATCH, Ui.WRAP, t = 18))
+            return
+        }
+        val labels = mapOf(
+            StirMode.OFF to tr("Sans"),
+            StirMode.PULSES to tr("Impulsions"),
+            StirMode.SLOW to tr("Continu"),
+        )
+        when (page) {
+            0 -> grid(SauteFood.values().map { f ->
+                card(f.short, Icon.Kind.FLAME, photoFor(f)) { sauteFood = f; refresh() }.also { sauteTiles += it }
+            })
+            1 -> grid(SauteLoad.values().map { l ->
+                card(l.short, Icon.Kind.POT, null) { sauteLoad = l; refresh() }.also { sauteLoadTiles += it }
+            })
+            else -> grid(StirMode.values().map { mode ->
+                card(labels.getValue(mode), Icon.Kind.SYNC, null) { sauteStir = mode; refresh() }.also { sauteStirTiles += it }
+            })
+        }
+    }
+
+    /** Deux cartes par rangée : plus larges qu'un carré, on voit davantage la photo. */
+    private fun grid(cards: List<FrameLayout>) {
+        for ((index, pair) in cards.chunked(2).withIndex()) {
+            val line = Ui.horizontal(c)
+            pageHost.addView(line, Ui.lp(Ui.MATCH, Ui.WRAP, t = if (index == 0) 22 else 12))
+            for ((j, view) in pair.withIndex()) {
+                line.addView(view, LinearLayout.LayoutParams(0, Ui.u(150), 1f).apply {
+                    if (j < pair.size - 1) rightMargin = Ui.u(12)
                 })
             }
-            // Rangée incomplète : une case vide à droite garde l'alignement.
-            if (pair.size == 1) {
-                row.addView(View(c), LinearLayout.LayoutParams(0, Ui.u(150), 1f).apply { leftMargin = Ui.u(0) })
-            }
+            // Rangée incomplète : une case vide garde l'alignement.
+            if (pair.size == 1) line.addView(View(c), LinearLayout.LayoutParams(0, Ui.u(150), 1f))
         }
-
     }
 
-    private fun eggStep(panel: LinearLayout) {
-        panel.addView(sectionLabel(tr("Calibre des œufs")), Ui.lp(t = 8))
-        val sizeRow = Ui.horizontal(c)
-        panel.addView(sizeRow, Ui.lp(Ui.MATCH, Ui.WRAP, t = 10))
-        for (s in EggSize.values()) {
-            val tile = square(s.label, Icon.Kind.EGG, s.ordinal + 1) { eggSize = s; refresh() }
-            sizeTiles += tile
-            sizeRow.addView(tile, squareLp(s != EggSize.LARGE))
-        }
-        panel.addView(sectionLabel(tr("Cuisson voulue")), Ui.lp(t = 18))
-        val doneRow = Ui.horizontal(c)
-        panel.addView(doneRow, Ui.lp(Ui.MATCH, Ui.WRAP, t = 10))
-        for (d in EggDoneness.values()) {
-            // Une icône par cuisson : coque ouverte, jaune coulant, jaune ferme.
-            val (icon, span) = when (d) {
-                EggDoneness.SOFT -> Icon.Kind.EGG_COQUE to 1
-                EggDoneness.MEDIUM -> Icon.Kind.EGG_MOLLET to 2
-                else -> Icon.Kind.EGG to 2
-            }
-            val tile = square(d.label, icon, span) { eggDone = d; refresh() }
-            doneTiles += tile
-            doneRow.addView(tile, squareLp(d != EggDoneness.HARD))
-        }
-
-    }
-
-    private fun riceStep(panel: LinearLayout) {
-        panel.addView(sectionLabel(tr("Variété de riz")), Ui.lp(t = 8))
-        var row: LinearLayout? = null
-        for ((i, v) in RiceVariety.values().withIndex()) {
-            if (i % 2 == 0) {
-                row = Ui.horizontal(c)
-                panel.addView(row, Ui.lp(Ui.MATCH, Ui.WRAP, t = 10))
-            }
-            val tile = square(v.label, Icon.Kind.POT, 2) { variety = v; refresh() }
-            riceTiles += tile
-            row?.addView(tile, squareLp(i % 2 == 0))
-        }
-        panel.addView(sectionLabel(tr("Personnes")), Ui.lp(t = 18))
-        val peopleRow = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
-        peopleRow.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.MINUS, height = 76) {
-            a.prefs.people = a.prefs.people - 1
-            refresh()
-        }, Ui.lp(Ui.u(80), Ui.WRAP))
-        peopleLabel = Ui.text(c, "", 46f, Ui.TEXT, Ui.LIGHT).apply { gravity = Gravity.CENTER }
-        peopleRow.addView(peopleLabel, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        peopleRow.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.PLUS, height = 76) {
-            a.prefs.people = a.prefs.people + 1
-            refresh()
-        }, Ui.lp(Ui.u(80), Ui.WRAP))
-        panel.addView(peopleRow, Ui.lp(Ui.MATCH, Ui.WRAP, t = 8))
-    }
-
-    // ------------------------------------------------------------------ photo + consignes
+    // ------------------------------------------------------------------ photo + action
 
     private fun photoPanel(): FrameLayout {
         val frame = FrameLayout(c)
         val image = ImageView(c)
-        // La photo remplit toute la zone : elle ne flotte plus au milieu avec des bandes blanches.
         image.scaleType = ImageView.ScaleType.CENTER_CROP
         image.setImageBitmap(DesignAssets.bitmap(c, prog.photo))
         frame.addView(image, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
 
-        // Rien sur la photo : les consignes arrivent au moment où on en a besoin, pas avant.
-
-        val cta = ctaButton()
-        if (cta != null) {
-            frame.addView(cta, FrameLayout.LayoutParams(Ui.u(72), Ui.u(72), Gravity.BOTTOM or Gravity.END).apply {
-                rightMargin = Ui.u(20); bottomMargin = Ui.u(20)
-            })
+        val next = Ui.chevronPill(c, 72, flip = false, description = tr("Continuer")) {
+            if (page < pageCount - 1) {
+                page++
+                renderPage()
+            } else {
+                launch()
+            }
         }
+        action = next
+        frame.addView(next, FrameLayout.LayoutParams(Ui.u(72), Ui.u(72), Gravity.BOTTOM or Gravity.END).apply {
+            rightMargin = Ui.u(20); bottomMargin = Ui.u(20)
+        })
         return frame
     }
 
-    private fun tipCard(text: String): LinearLayout {
-        val card = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
-        card.setPadding(Ui.u(16), Ui.u(12), Ui.u(16), Ui.u(12))
-        card.background = Ui.round(T.TIP_CARD, T.CORNER_SHARP)
-        card.addView(Icon(c, Icon.Kind.INFO, Ui.ACCENT), Ui.lp(Ui.u(26), Ui.u(26), r = 12))
-        card.addView(Ui.text(c, text, 20f, Ui.TEXT2).apply { setLineSpacing(0f, 1.05f) },
-            LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { leftMargin = Ui.u(12) })
-        return card
-    }
-
-    /** Le bouton d'action, posé sur la photo comme dans la référence. */
-    private fun ctaButton(): View? {
-        val onClick: (() -> Unit) = when (prog) {
-            Programme.RICE -> ({ a.push(ProgrammeRunScreen(a, prog, RicePilot.guided(choice.variety, a.prefs.people))) })
-            Programme.EGGS -> ({ a.push(ProgrammeRunScreen(a, prog, EggPilot.recipe(choice.eggSize, choice.eggDone))) })
-            Programme.KNEAD -> ({ a.push(ProgrammeRunScreen(a, prog, KneadPilot.guided(doughKind, waterG, Ferment.SHORT, freshYeast))) })
-            else -> ({ a.push(ProgrammeRunScreen(a, prog, simpleRecipe())) })
+    private fun launch() {
+        when (prog) {
+            Programme.RICE -> a.push(ProgrammeRunScreen(a, prog, RicePilot.guided(variety, a.prefs.people)))
+            Programme.EGGS -> a.push(ProgrammeRunScreen(a, prog, EggPilot.recipe(eggSize, eggDone)))
+            Programme.KNEAD -> a.push(ProgrammeRunScreen(a, prog, KneadPilot.guided(doughKind, waterG, Ferment.SHORT, freshYeast)))
+            Programme.STEAM -> a.push(ProgrammeRunScreen(a, prog, SteamPilot.recipe(steamFood, steamLoad)))
+            Programme.SAUTE -> a.push(ProgrammeRunScreen(a, prog, SautePilot.recipe(sauteFood, sauteLoad, sauteStir, sauteAromatics)))
         }
-        // Une flèche dans un rond, posée sur le coin bas-droit de la photo : la page n'a plus de
-        // barre d'action pleine largeur, le geste se lit comme « on avance ».
-        val ring = FrameLayout(c)
-        ring.background = Ui.round(Ui.ACCENT, 999f)
-        val glyph = Icon(c, Icon.Kind.CHEVRON, Ui.SURFACE)
-        ring.addView(glyph, FrameLayout.LayoutParams(Ui.u(30), Ui.u(30), Gravity.CENTER))
-        ring.isClickable = true
-        ring.contentDescription = tr("Continuer")
-        ring.setOnClickListener { onClick() }
-        action = ring
-        return ring
-    }
-
-    /**
-     * Le programme simple devient une recette : les deux premières consignes à cocher, la machine
-     * au milieu, la dernière consigne en message de fin.
-     */
-    private fun simpleRecipe(): app.toque.core.recipes.Recipe {
-        val program = when (prog) {
-            Programme.KNEAD -> app.toque.core.recipes.StepProgram.KNEAD
-            Programme.STEAM -> app.toque.core.recipes.StepProgram.STEAM
-            else -> app.toque.core.recipes.StepProgram.TOAST
-        }
-        val steps = ArrayList<app.toque.core.recipes.Step>()
-        for (tip in prog.steps.take(2)) steps += app.toque.core.recipes.Step(text = tip)
-        steps += app.toque.core.recipes.Step(
-            text = tr("Cuisson lancée."),
-            machine = app.toque.core.recipes.StepMachine(program = program, seconds = seconds),
-        )
-        prog.steps.lastOrNull()?.let { steps += app.toque.core.recipes.Step(text = it) }
-        return app.toque.core.recipes.Recipe(
-            id = "prog-" + prog.key,
-            title = prog.title,
-            totalMinutes = (seconds / 60).coerceAtLeast(1),
-            difficulty = 1,
-            source = app.toque.core.recipes.RecipeSource.USER,
-            steps = steps,
-        )
-    }
-
-    private fun job() = when (prog) {
-        Programme.KNEAD -> Programs.knead(seconds * 1000L)
-        Programme.STEAM -> Programs.steam(seconds * 1000L)
-        Programme.SAUTE -> Programs.toast(seconds * 1000L)
-        Programme.EGGS -> Programs.rest(EggPilot.plan(choice.eggSize, choice.eggDone).seconds * 1000L)
-        Programme.RICE -> Programs.rest(RicePilot.REST_SECONDS * 1000L)
     }
 
     // ------------------------------------------------------------------ outils
 
-    private fun sectionLabel(text: String) = Ui.text(c, text.uppercase(), 19f, Ui.TEXT3, Ui.MEDIUM)
-
-    private fun recapLine(label: String, value: String): LinearLayout {
-        val row = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
-        row.addView(Ui.text(c, label, 22f, Ui.TEXT3), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        row.addView(Ui.text(c, value, 26f, Ui.TEXT, Ui.MEDIUM))
-        row.setPadding(0, Ui.u(10), 0, 0)
-        return row
-    }
-
-    private fun squareLp(gap: Boolean) = LinearLayout.LayoutParams(0, Ui.u(140), 1f).apply {
-        if (gap) rightMargin = Ui.u(12)
-    }
-
-    /** Le carré de choix : pictogramme puis libellé, comme la capture. */
-    private fun square(label: String, icon: Icon.Kind, weight: Int, onPick: () -> Unit): FrameLayout {
-        val box = FrameLayout(c)
-        box.background = Ui.round(Ui.SURFACE, T.CORNER_SHARP, Ui.STROKE, 1.6f)
-        val column = Ui.vertical(c, Gravity.CENTER)
-        column.addView(Icon(c, icon, Ui.ACCENT), Ui.lp(Ui.u(weight * 16 + 24), Ui.u(weight * 16 + 24)))
-        // Largeur imposée par la tuile : sans elle, le libellé débordait et se faisait couper.
-        column.addView(
-            Ui.text(c, label, 20f, Ui.TEXT, Ui.MEDIUM).apply { gravity = Gravity.CENTER; maxLines = 2 },
-            LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP).apply { topMargin = Ui.u(10) },
-        )
-        box.addView(column, FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP, Gravity.CENTER).apply {
-            marginStart = Ui.u(8); marginEnd = Ui.u(8)
-        })
-        box.isClickable = true
-        box.setOnClickListener { onPick() }
-        return box
-    }
-
     private fun refresh() {
-        durationLabel?.text = Ui.duration(seconds)
         peopleLabel?.text = a.prefs.people.toString()
         paint(sizeTiles, eggSize.ordinal)
         paint(doneTiles, eggDone.ordinal)
         paint(riceTiles, variety.ordinal)
         paint(doughTiles, doughKind.ordinal)
+        paint(steamTiles, steamFood.ordinal)
+        paint(steamLoadTiles, steamLoad.ordinal)
+        paint(sauteTiles, sauteFood.ordinal)
+        paint(sauteLoadTiles, sauteLoad.ordinal)
+        paint(sauteStirTiles, sauteStir.ordinal)
         eggTimeLabel?.text = Ui.duration(EggPilot.plan(eggSize, eggDone).seconds)
+        aromaticsIcon?.set(if (sauteAromatics) Icon.Kind.CHECK else Icon.Kind.CHEF_HAT)
+        aromaticsLabel?.text = if (sauteAromatics) tr("Oignon ou ail : oui") else tr("Faire revenir oignon ou ail")
     }
 
-    /** La tuile choisie se remplit de vert, texte en blanc. */
+    /** La carte choisie se marque d'un liseré vert, dessiné au-dessus de la photo. */
     private fun paint(tiles: List<FrameLayout>, selected: Int) {
         for ((i, box) in tiles.withIndex()) {
             val on = i == selected
-            box.background = Ui.round(
-                if (on) Ui.ACCENT else Ui.SURFACE, T.CORNER_SHARP,
-                strokeColor = if (on) Ui.ACCENT else Ui.STROKE, strokeWidth = 1.6f,
+            box.background = Ui.round(T.CARD_WHITE, T.Radius.CARD)
+            // Le contour passe en avant-plan : sinon la photo, qui touche les bords, le recouvre.
+            box.foreground = Ui.round(
+                T.CLEAR, T.Radius.CARD,
+                strokeColor = if (on) T.ACCENT else T.STROKE,
+                strokeWidth = if (on) 3.5f else 1f,
             )
-            val column = box.getChildAt(0) as android.view.ViewGroup
-            (column.getChildAt(0) as? Icon)?.color = if (on) Ui.SURFACE else Ui.ACCENT
-            (column.getChildAt(1) as? TextView)?.setTextColor(if (on) Ui.SURFACE else Ui.TEXT)
         }
+    }
+
+    /** La carte de choix : photo pleine, nom dans un encart clair posé dessus. */
+    private fun card(
+        label: String,
+        icon: Icon.Kind,
+        photo: String?,
+        onPick: () -> Unit,
+    ): FrameLayout {
+        val box = FrameLayout(c)
+        box.clipToOutline = true
+        val bitmap = photo?.let { DesignAssets.bitmap(c, it) }
+        if (bitmap != null) {
+            val image = ImageView(c)
+            image.scaleType = ImageView.ScaleType.CENTER_CROP
+            image.setImageBitmap(bitmap)
+            box.addView(image, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
+            // Étiquette translucide ajustée au texte : elle laisse voir la photo et reste lisible.
+            val strip = FrameLayout(c)
+            strip.background = Ui.round(T.LABEL_SCRIM, 999f)
+            strip.addView(
+                Ui.text(c, label, 22f, T.SURFACE, Ui.MEDIUM).apply {
+                    maxLines = 2
+                    ellipsize = TextUtils.TruncateAt.END
+                    maxWidth = Ui.u(150)
+                },
+                FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply {
+                    leftMargin = Ui.u(14); rightMargin = Ui.u(14)
+                    topMargin = Ui.u(6); bottomMargin = Ui.u(6)
+                },
+            )
+            box.addView(strip, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.BOTTOM or Gravity.START).apply {
+                leftMargin = Ui.u(10); bottomMargin = Ui.u(10)
+            })
+        } else {
+            box.addView(
+                Icon(c, icon, T.ACCENT),
+                FrameLayout.LayoutParams(Ui.u(54), Ui.u(54), Gravity.CENTER),
+            )
+            box.addView(
+                Ui.text(c, label, 22f, T.TEXT, Ui.MEDIUM).apply { gravity = Gravity.CENTER; maxLines = 2 },
+                FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP, Gravity.BOTTOM).apply {
+                    leftMargin = Ui.u(10); rightMargin = Ui.u(10); bottomMargin = Ui.u(14)
+                },
+            )
+        }
+        box.isClickable = true
+        box.setOnClickListener { onPick() }
+        return box
+    }
+
+    private fun iconFor(k: DoughKind) = when (k) {
+        DoughKind.PIZZA -> Icon.Kind.PIZZA
+        DoughKind.NAPOLETANA -> Icon.Kind.NAPOLI
+        else -> Icon.Kind.KNEAD
+    }
+
+    /** Miniatures de plats, quand le fichier existe dans `assets/foods/`. */
+    private fun photoFor(k: DoughKind): String? = when (k) {
+        DoughKind.PIZZA -> "foods/pizza.webp"
+        DoughKind.NAPOLETANA -> "foods/napoli.webp"
+        DoughKind.BREAD -> "foods/pain.webp"
+        DoughKind.LIQUID -> "foods/battue.webp"
+    }
+
+    private fun photoFor(f: SteamFood): String? = when (f) {
+        SteamFood.VEGETABLES -> "foods/legumes.webp"
+        SteamFood.FISH -> "foods/poisson.webp"
+        SteamFood.MEAT -> "foods/viande.webp"
+    }
+
+    private fun photoFor(f: SauteFood): String? = when (f) {
+        SauteFood.VEGETABLES -> "foods/legumes.webp"
+        SauteFood.MINCED_MEAT -> "foods/viande-hachee.webp"
+        SauteFood.ONIONS -> "foods/oignons.webp"
+    }
+
+    private fun photoFor(size: EggSize): String? = when (size) {
+        EggSize.SMALL -> "foods/oeuf-petit.webp"
+        EggSize.MEDIUM -> "foods/oeuf-moyen.webp"
+        EggSize.LARGE -> "foods/oeuf-gros.webp"
+    }
+
+    private fun photoFor(d: EggDoneness): String? = when (d) {
+        EggDoneness.SOFT -> "foods/oeuf-coque.webp"
+        EggDoneness.MEDIUM -> "foods/oeuf-mollet.webp"
+        EggDoneness.HARD -> "foods/oeuf-dur.webp"
+    }
+
+    private fun photoFor(v: RiceVariety): String? = when (v) {
+        RiceVariety.JASMINE -> "foods/riz-jasmin.webp"
+        RiceVariety.BASMATI -> "foods/riz-basmati.webp"
+        RiceVariety.LONG_GRAIN -> "foods/riz-long.webp"
+        RiceVariety.SUSHI -> "foods/riz-sushi.webp"
     }
 
     override fun onSnapshot(s: Snapshot) {
@@ -351,12 +449,18 @@ class ProgrammeScreen(
 
     override fun onKnob(delta: Int): Boolean {
         when (prog) {
-            Programme.RICE -> {
+            Programme.RICE -> if (page == 0) {
+                variety = RiceVariety.values()[(variety.ordinal + delta).coerceIn(0, RiceVariety.values().size - 1)]
+                refresh()
+            } else {
                 grams = (grams + delta * RicePilot.STEP_GRAMS).coerceIn(RicePilot.MIN_GRAMS, RicePilot.MAX_GRAMS)
                 refresh()
             }
-            Programme.EGGS -> {
-                eggDone = EggDoneness.values()[(eggDone.ordinal + delta).coerceIn(0, 2)]
+            Programme.EGGS -> if (page == 0) {
+                eggSize = EggSize.values()[(eggSize.ordinal + delta).coerceIn(0, EggSize.values().size - 1)]
+                refresh()
+            } else {
+                eggDone = EggDoneness.values()[(eggDone.ordinal + delta).coerceIn(0, EggDoneness.values().size - 1)]
                 refresh()
             }
             Programme.KNEAD -> {
@@ -364,22 +468,32 @@ class ProgrammeScreen(
                 doughKind = kinds[(doughKind.ordinal + delta).coerceIn(0, kinds.size - 1)]
                 refresh()
             }
-            else -> bump(delta)
+            Programme.STEAM -> if (page == 0) {
+                steamFood = SteamFood.values()[(steamFood.ordinal + delta).coerceIn(0, SteamFood.values().size - 1)]
+                refresh()
+            } else {
+                steamLoad = SteamLoad.values()[(steamLoad.ordinal + delta).coerceIn(0, SteamLoad.values().size - 1)]
+                refresh()
+            }
+            Programme.SAUTE -> when (page) {
+                0 -> sauteFood = SauteFood.values()[(sauteFood.ordinal + delta).coerceIn(0, SauteFood.values().size - 1)]
+                1 -> sauteLoad = SauteLoad.values()[(sauteLoad.ordinal + delta).coerceIn(0, SauteLoad.values().size - 1)]
+                2 -> sauteStir = StirMode.values()[(sauteStir.ordinal + delta).coerceIn(0, StirMode.values().size - 1)]
+                else -> Unit
+            }
         }
+        refresh()
         return true
     }
 
     override fun onKnobPress(): Boolean {
         if (a.snapshot.busy) return true
-        if (isSummary) {
+        if (page < pageCount - 1) {
+            page++
+            renderPage()
+        } else {
             action?.performClick()
-            return true
         }
-        return false
-    }
-
-    private fun bump(dir: Int) {
-        seconds = (seconds + dir * stepSeconds).coerceIn(minSeconds, maxSeconds)
-        refresh()
+        return true
     }
 }

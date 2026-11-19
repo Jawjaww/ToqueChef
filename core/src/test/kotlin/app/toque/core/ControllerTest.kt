@@ -16,6 +16,7 @@ import app.toque.core.machine.Programs
 import app.toque.core.machine.SafetyPolicy
 import app.toque.core.machine.Setting
 import app.toque.core.machine.SimBoard
+import app.toque.core.machine.StirMode
 import app.toque.core.protocol.Direction
 import app.toque.core.protocol.Mcc
 import app.toque.core.protocol.Operation
@@ -203,6 +204,24 @@ class ControllerTest {
         assertTrue(toast.any { it[2] == 1 })
         assertTrue(toast.any { it[2] == 0 })
         assertTrue(toast.all { it[3] == 19 && it[4] == Direction.COUNTER_CLOCKWISE.wire })
+    }
+
+    @Test fun toastCanKeepTheBladeStopped() {
+        val b = Bench().ready()
+        assertTrue(b.c.startJob(Programs.toast(60_000, StirMode.OFF)).ok)
+        b.step(30_000)
+        val toast = b.tx.filter { it[1] == Operation.TOAST.wire }
+        assertTrue(toast.isNotEmpty())
+        assertTrue(toast.all { it[2] == 0 })
+    }
+
+    @Test fun toastCanTurnSlowlyInReverse() {
+        val b = Bench().ready()
+        assertTrue(b.c.startJob(Programs.toast(60_000, StirMode.SLOW)).ok)
+        b.step(30_000)
+        val toast = b.tx.filter { it[1] == Operation.TOAST.wire }
+        assertTrue(toast.isNotEmpty())
+        assertTrue(toast.all { it[2] == 1 && it[4] == Direction.COUNTER_CLOCKWISE.wire })
     }
 
     @Test fun hotContentNeedsConfirmationAndRampsSlowly() {

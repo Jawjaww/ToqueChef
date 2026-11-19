@@ -217,6 +217,9 @@ object Ui {
             Style.COOL -> COOL to SURFACE
         }
         val row = horizontal(c, Gravity.CENTER)
+        // Sans alignement sur les lignes de base, l'icône et le libellé sont réellement centrés
+        // verticalement : un libellé ne se retrouve plus collé au bas d'une grande pastille.
+        row.isBaselineAligned = false
         row.minimumHeight = u(height)
         row.setPadding(u(22), 0, u(22), 0)
         // Même pastille mécanique que le bouton Démarrer de la page : face galbée, chanfrein et
@@ -243,6 +246,35 @@ object Ui {
         row.isFocusable = true
         row.setOnClickListener { onClick(it) }
         return row
+    }
+
+    /**
+     * Le chevron de navigation, un seul dessin pour toute l'application : barre supérieure et
+     * pastilles de page. [flip] le tourne vers la gauche pour « précédent / retour ».
+     */
+    fun chevron(c: Context, color: Int = ACCENT, flip: Boolean = false): Icon =
+        Icon(c, Icon.Kind.CHEVRON, color).apply { flipX = flip }
+
+    /** Pastille ronde d'avancement : chevron blanc sur fond vert. */
+    fun chevronPill(
+        c: Context,
+        size: Int = 72,
+        flip: Boolean = false,
+        description: String? = null,
+        enabled: Boolean = true,
+        glyph: Icon.Kind = Icon.Kind.CHEVRON,
+        onClick: () -> Unit,
+    ): FrameLayout {
+        val ring = FrameLayout(c)
+        ring.background = round(if (enabled) ACCENT else SURFACE3, 999f)
+        ring.alpha = if (enabled) 1f else T.DISABLED_ALPHA
+        val mark = Icon(c, glyph, if (enabled) SURFACE else TEXT3).apply { flipX = flip }
+        ring.addView(mark, FrameLayout.LayoutParams(u(size * 0.42f), u(size * 0.42f), Gravity.CENTER))
+        // Inactive, la pastille reste cliquable : le clic explique ce qui manque au lieu de ne rien faire.
+        ring.isClickable = true
+        description?.let { ring.contentDescription = it }
+        ring.setOnClickListener { onClick() }
+        return ring
     }
 
     /** Anneau de focus et ripple pour les vues interactives historiques. */
@@ -330,4 +362,14 @@ object Ui {
 
     fun gradient(colors: IntArray, radius: Float): GradientDrawable =
         GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply { setCornerRadius(uf(radius)) }
+
+    /**
+     * Voile posé sous un texte en surimpression de photo : noir à 70 % en bas, transparent en haut.
+     * Le titre et les métadonnées des recettes s'y lisent sur n'importe quelle image.
+     */
+    fun bottomScrim(): GradientDrawable = GradientDrawable(
+        GradientDrawable.Orientation.BOTTOM_TOP,
+        intArrayOf(T.SCRIM_START, T.SCRIM_MID, T.SCRIM_END),
+    )
+
 }

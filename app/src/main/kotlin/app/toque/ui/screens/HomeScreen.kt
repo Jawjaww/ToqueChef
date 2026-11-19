@@ -34,19 +34,27 @@ class HomeScreen(a: MainActivity) : Screen(a) {
         // sinon une carte a moitie visible est coupee par la marge et laisse une bande blanche.
         root.setPadding(0, Ui.u(24), 0, Ui.u(24))
 
-        resumeCard = Ui.horizontal(c)
-        resumeCard.setPadding(Ui.u(22), Ui.u(16), Ui.u(18), Ui.u(16))
-        Ui.focusable(resumeCard, 24f, normal = Ui.ACCENT_DIM, pressed = Ui.SURFACE3)
-        resumeCard.addView(Icon(c, Icon.Kind.PLAY, Ui.ACCENT), LinearLayout.LayoutParams(Ui.u(26), Ui.u(26)).apply { rightMargin = Ui.u(14) })
-        resumeText = Ui.ellipsize(Ui.text(c, "", 20f, Ui.TEXT, Ui.MEDIUM), 2)
+        // Une seule ligne : le lien vers la recette en cours et l'option d'annulation.
+        // Les marges latérales la détachent des cartes du carrousel, qui restent pleine largeur.
+        resumeCard = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
+        resumeCard.setPadding(Ui.u(18), Ui.u(10), Ui.u(10), Ui.u(10))
+        Ui.focusable(resumeCard, 20f, normal = Ui.WASH_BRAND, pressed = Ui.SURFACE3)
+        resumeCard.addView(
+            Icon(c, Icon.Kind.PLAY, Ui.ACCENT),
+            LinearLayout.LayoutParams(Ui.u(24), Ui.u(24)).apply { rightMargin = Ui.u(12) },
+        )
+        resumeText = Ui.ellipsize(Ui.text(c, "", 20f, Ui.TEXT, Ui.MEDIUM), 1)
         resumeCard.addView(resumeText, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        resumeCard.addView(
+            Ui.button(c, tr("Annuler"), Ui.Style.GHOST, Icon.Kind.CLOSE, height = 40, textSize = 20f) {
+                confirmCancelRecipe(a) { refresh() }
+            },
+            Ui.lp(Ui.WRAP, Ui.WRAP, l = 8),
+        )
         resumeCard.isClickable = true
-        resumeCard.setOnClickListener {
-            val r = a.app.recipes.get(a.prefs.guidedRecipe)
-            if (r != null) a.push(CookScreen(a, r, a.prefs.guidedStep)) else { a.prefs.guidedRecipe = ""; refresh() }
-        }
+        resumeCard.setOnClickListener { openGuided() }
         resumeCard.visibility = View.GONE
-        root.addView(resumeCard, Ui.lp(Ui.MATCH, Ui.WRAP, b = 18))
+        root.addView(resumeCard, Ui.lp(Ui.MATCH, Ui.WRAP, l = 24, r = 24, b = 12))
 
         // Menus en carrousel horizontal, toute la largeur disponible.
         val strip = Ui.horizontal(c)
@@ -114,6 +122,11 @@ class HomeScreen(a: MainActivity) : Screen(a) {
         return card to s
     }
 
+    private fun openGuided() {
+        val r = a.app.recipes.get(a.prefs.guidedRecipe)
+        if (r != null) a.push(CookScreen(a, r, a.prefs.guidedStep)) else { GuidedProgress.reset(a.prefs); refresh() }
+    }
+
     private fun refresh() {
         val repo = a.app.recipes
         val n = repo.count
@@ -128,7 +141,16 @@ class HomeScreen(a: MainActivity) : Screen(a) {
         val guided = a.prefs.guidedRecipe
         val title = if (guided.isEmpty()) null else repo.index.entries.firstOrNull { it.id == guided }?.title
         resumeCard.visibility = if (title != null) View.VISIBLE else View.GONE
-        if (title != null) resumeText.text = tr("Reprendre « %s » — étape %d", title, a.prefs.guidedStep + 1)
+        if (title != null) {
+            val total = a.app.recipes.get(guided)?.steps?.size ?: 0
+            val made = GuidedProgress.done(a.prefs).size
+            val step = a.prefs.guidedStep + 1
+            resumeText.text = if (total > 0) {
+                tr("Recette en cours · %s · étape %d · %d/%d faites", title, step, made, total)
+            } else {
+                tr("Recette en cours · %s · étape %d", title, step)
+            }
+        }
     }
 
     override fun onShow() {

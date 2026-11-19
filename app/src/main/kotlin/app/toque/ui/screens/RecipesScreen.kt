@@ -99,7 +99,7 @@ class RecipesScreen(a: MainActivity, private val focusSearch: Boolean = false, f
 
         val body = FrameLayout(c)
         grid = GridView(c).apply {
-            numColumns = 4
+            numColumns = 3
             horizontalSpacing = Ui.u(14)
             verticalSpacing = Ui.u(14)
             stretchMode = GridView.STRETCH_COLUMN_WIDTH
@@ -209,32 +209,49 @@ class RecipesScreen(a: MainActivity, private val focusSearch: Boolean = false, f
         }
     }
 
+    /**
+     * Carte du catalogue : la photo occupe toute la carte, le titre et les notes se lisent
+     * par-dessus un voile sombre. L'étoile des favoris est une pastille claire, visible même
+     * sur une photo claire.
+     */
     private inner class Holder(c: Context) {
-        val root = Ui.vertical(c)
-        val imageBox = FrameLayout(c)
-        val image = ImageView(c)
-        val initials = Ui.text(c, "", 44f, Ui.TEXT3, Ui.THIN)
-        val title = Ui.ellipsize(Ui.text(c, "", 20f, Ui.TEXT, Ui.MEDIUM), 2)
-        val meta = Ui.ellipsize(Ui.text(c, "", 20f, Ui.TEXT2))
-        val star = Icon(c, Icon.Kind.STAR_FILLED, Ui.ACCENT)
+        val root = FrameLayout(c)
+        private val image = ImageView(c)
+        private val initials = Ui.text(c, "", 40f, Ui.TEXT3, Ui.THIN)
+        private val title = Ui.ellipsize(Ui.text(c, "", 24f, Ui.SURFACE, Ui.MEDIUM), 2)
+        private val meta = Ui.ellipsize(Ui.text(c, "", 20f, Ui.SURFACE), 1)
+        private val star = FrameLayout(c)
 
         init {
             root.tag = this
-            root.background = Ui.round(Ui.SURFACE, 22f)
-            root.layoutParams = AbsListView.LayoutParams(AbsListView.LayoutParams.MATCH_PARENT, Ui.u(232))
-            image.scaleType = ImageView.ScaleType.CENTER_CROP
-            imageBox.addView(initials, Ui.flp(Ui.WRAP, Ui.WRAP, Gravity.CENTER))
-            imageBox.addView(image, Ui.flp())
-            imageBox.addView(star, Ui.flp(Ui.u(26), Ui.u(26), Gravity.TOP or Gravity.END).apply { setMargins(0, Ui.u(10), Ui.u(10), 0) })
-            imageBox.clipToOutline = true
-            imageBox.outlineProvider = object : android.view.ViewOutlineProvider() {
+            root.layoutParams = AbsListView.LayoutParams(AbsListView.LayoutParams.MATCH_PARENT, Ui.u(190))
+            root.clipToOutline = true
+            root.outlineProvider = object : android.view.ViewOutlineProvider() {
                 override fun getOutline(view: View, outline: android.graphics.Outline) {
-                    outline.setRoundRect(0, 0, view.width, view.height + Ui.u(22), Ui.uf(22f))
+                    outline.setRoundRect(0, 0, view.width, view.height, Ui.uf(22f))
                 }
             }
-            root.addView(imageBox, LinearLayout.LayoutParams(Ui.MATCH, Ui.u(128)))
-            root.addView(title, Ui.lp(l = 14, t = 10, r = 12))
-            root.addView(meta, Ui.lp(l = 14, t = 4, r = 12))
+            image.scaleType = ImageView.ScaleType.CENTER_CROP
+            // Les initiales sont posées avant la photo : celle-ci les recouvre dès qu'elle est chargée.
+            root.addView(initials, Ui.flp(Ui.WRAP, Ui.WRAP, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = Ui.u(38) })
+            root.addView(image, Ui.flp())
+
+            val scrim = View(c)
+            scrim.background = Ui.bottomScrim()
+            root.addView(scrim, Ui.flp(Ui.MATCH, Ui.u(190), Gravity.BOTTOM))
+
+            val text = Ui.vertical(c)
+            text.setPadding(Ui.u(14), 0, Ui.u(14), Ui.u(12))
+            text.addView(title)
+            text.addView(meta, Ui.lp(t = 4))
+            root.addView(text, Ui.flp(Ui.MATCH, Ui.WRAP, Gravity.BOTTOM))
+
+            star.background = Ui.round(Ui.SURFACE, 999f)
+            star.addView(Icon(c, Icon.Kind.STAR_FILLED, Ui.ACCENT), Ui.flp(Ui.u(24), Ui.u(24), Gravity.CENTER))
+            star.visibility = View.GONE
+            root.addView(star, Ui.flp(Ui.u(40), Ui.u(40), Gravity.TOP or Gravity.END).apply {
+                setMargins(0, Ui.u(10), Ui.u(10), 0)
+            })
         }
 
         fun bind(e: SearchIndex.Entry) {
@@ -242,12 +259,12 @@ class RecipesScreen(a: MainActivity, private val focusSearch: Boolean = false, f
             val parts = ArrayList<String>()
             if (e.ratingCount > 0) parts += "★ " + String.format(I18n.locale, "%.1f", e.rating)
             if (e.totalMinutes > 0) parts += "${e.totalMinutes} min"
-            if (e.category.isNotBlank()) parts += e.category
+            if (parts.isEmpty() && e.category.isNotBlank()) parts += e.category
             meta.text = parts.joinToString(" · ")
             star.visibility = if (a.app.recipes.isFavorite(e.id)) View.VISIBLE else View.GONE
-            imageBox.background = Ui.gradient(Ui.placeholderColors(e.title), 0f)
+            root.background = Ui.gradient(Ui.placeholderColors(e.title), 22f)
             initials.text = Ui.initials(e.title)
-            ImageLoader.load(image, a.app.recipes.imageFile(e.image), Ui.u(260))
+            ImageLoader.load(image, a.app.recipes.imageFile(e.image), Ui.u(320))
         }
     }
 }

@@ -159,5 +159,19 @@ class DesignTest {
             assertTrue("Image trop lourde : " + image.name, image.length() <= 60_000L)
         }
         assertTrue("Jeu de programmes incomplet : " + programImages.joinToString { it.name }, programImages.isEmpty() || programImages.size == 10)
+
+        // Miniatures de plats des tuiles de configuration : mêmes règles, budget propre.
+        val foods = File("../app/src/main/assets/foods")
+        val foodImages = if (foods.isDirectory) {
+            foods.listFiles()!!.filter { it.isFile && it.extension.lowercase() in setOf("webp", "jpg", "jpeg", "png") }
+        } else {
+            emptyList()
+        }
+        val foodBytes = foodImages.sumOf { it.length() }
+        assertTrue("Budget plats dépassé : " + foodBytes + " octets", foodBytes <= 240_000L)
+        for (image in foodImages) {
+            assertTrue("Crédit manquant pour foods/" + image.name, documentation.contains("foods/" + image.name))
+            assertTrue("Image trop lourde : foods/" + image.name, image.length() <= 60_000L)
+        }
     }
 }

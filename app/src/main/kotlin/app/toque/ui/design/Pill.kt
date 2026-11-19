@@ -117,6 +117,14 @@ object Pills {
         corner = T.CORNER_SHARP,
     )
 
+    /** Même action principale, mais en capsule : coins entièrement arrondis. */
+    fun accentPill(): PillBackground = PillBackground(
+        faceTop = app.toque.core.design.Palette.START_TOP,
+        faceBottom = app.toque.core.design.Palette.START_BOTTOM,
+        border = app.toque.core.design.Palette.START_BOTTOM,
+        corner = -1f,
+    )
+
     fun secondary(): PillBackground = PillBackground(
         faceTop = 0xFFFFFFFF.toInt(),
         faceBottom = 0xFFFFFFFF.toInt(),

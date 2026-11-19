@@ -3,6 +3,7 @@ package app.toque.ui.screens
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import app.toque.core.i18n.tr
@@ -11,35 +12,44 @@ import app.toque.core.machine.EventType
 import app.toque.core.machine.JobKind
 import app.toque.core.machine.JobSpec
 import app.toque.core.machine.JobState
+import app.toque.core.machine.LinkState
 import app.toque.core.machine.MachineEvent
 import app.toque.core.machine.SafetyPolicy
 import app.toque.core.machine.Snapshot
 import app.toque.core.protocol.Mcc
 import app.toque.core.recipes.Recipe
+import app.toque.core.recipes.Step
+import app.toque.core.recipes.StepMachine
 import app.toque.core.recipes.StepProgram
 import app.toque.ui.HoldButton
 import app.toque.ui.Icon
+import app.toque.ui.ImageLoader
 import app.toque.ui.MainActivity
 import app.toque.ui.ProgressLine
 import app.toque.ui.Screen
 import app.toque.ui.Ui
+import app.toque.ui.design.T
 
 /**
- * Cuisine pas à pas. Chaque étape « machine » se lance d'un appui ; à la fin du programme,
- * l'étape suivante s'affiche toute seule. Les réglages qui se suivent sans geste à faire entre
- * eux partent ensemble, en un seul programme : la machine passe de l'un à l'autre sans arrêter
- * la lame (sauf changement de sens). La progression est mémorisée (reprise après coupure).
+ * Guide de cuisson : une étape à la fois, une seule action principale, des checkpoints.
+ *
+ * La progression est enregistrée (faites, passées, étape courante, réglages ajustés) ; le
+ * sommaire se consulte sans changer d'étape ; un programme en cours verrouille la navigation.
+ * Aucune règle machine n'est modifiée : seuls les appels existants (`startJob`, `tare`, etc.)
+ * sont utilisés.
  */
 class CookScreen(
     a: MainActivity,
     private val recipe: Recipe,
     startStep: Int,
-    private val photo: String? = null,
 ) : Screen(a) {
     override val title = recipe.title
     private var index = startStep.coerceIn(0, maxOf(0, recipe.steps.size - 1))
     private val reviewed = HashSet<Int>()
-    private val done = HashSet<Int>()
+    private val done: MutableSet<Int>
+    private val skipped: MutableSet<Int>
+    private val adjustments: MutableMap<Int, StepMachine>
+
     private var launchedStep = -1
     /** Étapes couvertes par le programme lancé (plusieurs quand elles sont enchaînées). */
     private var launchedCount = 1
@@ -47,20 +57,50 @@ class CookScreen(
     private var seenPhase = -1
     /** « Mixer quand même » à chaud déjà accepté pendant cette recette : pas de nouvelle question. */
     private var hotBlendOk = false
-    /** Message fixe de l'étape (vérification, refus), réaffiché hors cuisson. */
+    /** Message fixe de l'étape (vérification, refus). */
     private var panelInfo = ""
+    /** Étape machine qui vient de finir : elle affiche « Programme terminé ». */
+    private var finishedStep = -1
+    /** Étape machine arrêtée : elle propose « Relancer » et n'est pas cochée. */
+    private var stoppedStep = -1
+    private var reconciled = false
+    private var rendering = false
+    private var renderedIndex = -1
+    private var lastStateKey = ""
+
+    private companion object {
+        /** Hauteur de l'action principale et des pastilles du pied. */
+        const val PRIMARY_HEIGHT = 48
+        /** Part de largeur de la colonne gauche ; la photo ne prend plus que le reste. */
+        const val LEFT_SHARE = 0.54f
+    }
 
     private lateinit var segments: LinearLayout
     private lateinit var counter: TextView
+    private lateinit var summaryLabel: TextView
     private lateinit var text: TextView
     private lateinit var weighBox: LinearLayout
     private lateinit var weighLabel: TextView
     private lateinit var weighValue: TextView
     private lateinit var weighBar: ProgressLine
     private lateinit var panel: LinearLayout
-    private lateinit var prevBtn: LinearLayout
-    private lateinit var nextBtn: LinearLayout
-    private lateinit var nextLabel: TextView
+    private lateinit var panelState: TextView
+    private lateinit var prevPill: FrameLayout
+    private lateinit var actionBox: LinearLayout
+    private var actionStatusText: TextView? = null
+    private var turboBtn: HoldButton? = null
+
+    init {
+        GuidedProgress.start(a.prefs, recipe.id, index)
+        done = GuidedProgress.done(a.prefs)
+        skipped = GuidedProgress.skipped(a.prefs)
+        adjustments = GuidedProgress.adjustments(a.prefs)
+        val running = GuidedProgress.running(a.prefs)
+        if (running >= 0) {
+            launchedStep = running
+            launchedCount = maxOf(1, a.snapshot.phaseCount)
+        }
+    }
 
     override fun build(): View {
         val root = Ui.vertical(c)
@@ -68,79 +108,115 @@ class CookScreen(
         segments = Ui.horizontal(c)
         root.addView(segments, Ui.lp(Ui.MATCH, Ui.u(6), b = 14).apply { leftMargin = Ui.u(24); rightMargin = Ui.u(24) })
 
-        val body = Ui.horizontal(c, Gravity.TOP)
+        val body = FrameLayout(c)
+        val columns = Ui.horizontal(c, Gravity.TOP)
 
-        // Colonne de gauche : consigne sur trois lignes, puis les réglages. Le texte ne prend plus
-        // la place de la photo.
+        // ---- colonne gauche : progression, consigne, réglages
         val left = Ui.vertical(c)
-        left.setPadding(Ui.u(24), 0, Ui.u(20), Ui.u(12))
+        // Le pied est superposé : la colonne réserve sa hauteur pour qu'aucun réglage ne passe dessous.
+        left.setPadding(Ui.u(24), 0, Ui.u(20), Ui.u(100))
+        val top = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
         counter = Ui.text(c, "", 20f, Ui.TEXT2, Ui.MEDIUM).apply { letterSpacing = 0.06f }
-        left.addView(counter)
-        text = Ui.text(c, "", 30f, Ui.TEXT, Ui.LIGHT).apply {
-            setLineSpacing(0f, 1.14f)
-            maxLines = 3
-            ellipsize = android.text.TextUtils.TruncateAt.END
+        top.addView(counter, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        val summary = Ui.button(c, tr("Sommaire"), Ui.Style.GHOST, Icon.Kind.BOOK, height = 40, textSize = 20f) {
+            showSummary()
         }
-        left.addView(text, Ui.lp(t = 10))
+        summaryLabel = summary.getChildAt(1) as TextView
+        top.addView(summary)
+        left.addView(top, Ui.lp(Ui.MATCH, Ui.WRAP, b = 6))
 
+        // Le contenu de gauche défile d'un bloc : la consigne garde sa taille lisible, les
+        // réglages suivent immédiatement, et une consigne longue ne pousse plus le panneau
+        // hors de l'écran ni ne creuse un vide au milieu.
+        val content = Ui.vertical(c)
+        text = Ui.text(c, "", 28f, Ui.TEXT, Ui.LIGHT).apply { setLineSpacing(0f, 1.16f) }
+        content.addView(text, Ui.lp(t = 8))
+
+        // Pesée : le libellé du pas du robot est déjà la consigne ; on n'ajoute que le poids cible.
         weighBox = Ui.vertical(c)
         weighBox.background = Ui.round(Ui.SURFACE, 22f)
-        weighBox.setPadding(Ui.u(20), Ui.u(14), Ui.u(16), Ui.u(14))
+        weighBox.setPadding(Ui.u(20), Ui.u(12), Ui.u(16), Ui.u(12))
         val wRow = Ui.horizontal(c)
         wRow.addView(Icon(c, Icon.Kind.SCALE, Ui.COOL), LinearLayout.LayoutParams(Ui.u(28), Ui.u(28)).apply { rightMargin = Ui.u(12) })
-        weighLabel = Ui.ellipsize(Ui.text(c, "", 20f, Ui.TEXT, Ui.MEDIUM))
+        weighLabel = Ui.text(c, "", 20f, Ui.TEXT, Ui.MEDIUM)
         wRow.addView(weighLabel, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        weighValue = Ui.text(c, "", 30f, Ui.TEXT, Ui.LIGHT)
+        weighValue = Ui.text(c, "", 32f, Ui.TEXT, Ui.LIGHT)
         wRow.addView(weighValue, Ui.lp(Ui.WRAP, Ui.WRAP, r = 14))
-        wRow.addView(Ui.button(c, tr("Tare"), Ui.Style.SECONDARY, height = 52) { a.machine.tare() })
+        wRow.addView(Ui.button(c, tr("Tare"), Ui.Style.SECONDARY, height = 52, textSize = 20f) { a.machine.tare() })
         weighBox.addView(wRow)
         weighBar = ProgressLine(c).apply { color = Ui.COOL }
         weighBox.addView(weighBar, Ui.lp(Ui.MATCH, Ui.u(8), t = 10))
-        left.addView(weighBox, Ui.lp(t = 14))
+        content.addView(weighBox, Ui.lp(t = 14))
 
         panel = Ui.vertical(c)
-        panel.setPadding(0, Ui.u(14), 0, 0)
-        left.addView(panel, Ui.lp(Ui.MATCH, Ui.WRAP))
-        left.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 0, 1f))
+        panel.background = Ui.round(Ui.SURFACE, 22f, Ui.STROKE, 1f)
+        panel.setPadding(Ui.u(16), Ui.u(12), Ui.u(16), Ui.u(12))
+        content.addView(panel, Ui.lp(t = 14))
+        left.addView(Ui.scrollBar(c, content), LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
 
-        // Colonne de droite : la photo, à même la page, sur la moitié de l'écran.
+        // ---- colonne droite : la photo seule, pleine hauteur
         val side = FrameLayout(c)
-        photo?.let { path ->
-            app.toque.ui.design.DesignAssets.bitmap(c, path)?.let { bmp ->
-                val img = android.widget.ImageView(c)
-                img.scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
-                img.setImageBitmap(bmp)
-                side.addView(img, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
-            }
-        }
-        // La navigation se pose sur la photo, plus sous elle.
-        val nav = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
-        // Pastille blanche : sur une photo chargée, un bouton transparent disparaît.
-        prevBtn = Ui.button(c, tr("Précédent"), Ui.Style.SECONDARY, Icon.Kind.BACK, height = 64) { go(index - 1) }
-        nav.addView(prevBtn)
-        nav.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(0, 1, 1f))
-        nextBtn = Ui.button(c, tr("Suivant"), Ui.Style.SECONDARY, Icon.Kind.CHEVRON, height = 64) { next() }
-        nextLabel = nextBtn.getChildAt(1) as TextView
-        nav.addView(nextBtn)
-        side.addView(nav, FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP, Gravity.BOTTOM).apply {
-            leftMargin = Ui.u(16); rightMargin = Ui.u(16); bottomMargin = Ui.u(16)
-        })
+        side.background = Ui.gradient(Ui.placeholderColors(recipe.title), 0f)
+        val initials = Ui.text(c, Ui.initials(recipe.title), 64f, Ui.TEXT3, Ui.THIN)
+        side.addView(initials, Ui.flp(Ui.WRAP, Ui.WRAP, Gravity.CENTER))
+        val photo = ImageView(c)
+        photo.scaleType = ImageView.ScaleType.CENTER_CROP
+        side.addView(photo, Ui.flp())
+        ImageLoader.load(photo, a.app.recipes.imageFile(recipe.image), Ui.u(560))
 
-        body.addView(left, LinearLayout.LayoutParams(0, Ui.MATCH, 0.48f))
-        body.addView(side, LinearLayout.LayoutParams(0, Ui.MATCH, 0.52f))
+        columns.addView(left, LinearLayout.LayoutParams(0, Ui.MATCH, LEFT_SHARE))
+        columns.addView(side, LinearLayout.LayoutParams(0, Ui.MATCH, 1f - LEFT_SHARE))
+        body.addView(columns, Ui.flp())
+
+        // ---- pied compact et superposé : le retour à gauche, l'action (ou le bouton suivant)
+        // à hauteur de la photo. Plus de chevron suivant séparé : il est intégré au bouton.
+        val footer = FrameLayout(c)
+        prevPill = Ui.chevronPill(c, PRIMARY_HEIGHT, flip = true, description = tr("Étape précédente"), enabled = false) { previous() }
+        footer.addView(prevPill, FrameLayout.LayoutParams(Ui.u(PRIMARY_HEIGHT), Ui.u(PRIMARY_HEIGHT), Gravity.START or Gravity.CENTER_VERTICAL).apply {
+            leftMargin = Ui.u(24)
+        })
+        actionBox = Ui.vertical(c, Gravity.CENTER_VERTICAL)
+        // L'encadré d'action est dans l'angle bas droit ; le retour reste seul à gauche.
+        footer.addView(actionBox, FrameLayout.LayoutParams(Ui.u(340), Ui.WRAP, Gravity.END or Gravity.CENTER_VERTICAL).apply {
+            rightMargin = Ui.u(20)
+        })
+        body.addView(footer, Ui.flp(Ui.MATCH, Ui.WRAP, Gravity.BOTTOM).apply { bottomMargin = Ui.u(16) })
         root.addView(body, LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
 
+        reconcile(a.snapshot)
         render()
         return root
     }
 
-    private fun next() {
-        if (index >= recipe.steps.size - 1) {
-            a.prefs.guidedRecipe = ""
-            a.chime(1)
-            a.toast(tr("Bon appétit !"), Ui.OK)
-            a.back()
-        } else go(index + 1)
+
+    // ------------------------------------------------------------------ navigation
+
+    /** Un programme réellement en cours ; un programme terminé ou arrêté n'est plus actif. */
+    private fun activeJob(): Boolean {
+        val s = a.snapshot
+        return s.turboActive || (s.jobActive && s.state != JobState.FINISHED && s.state != JobState.ABORTED)
+    }
+
+    private fun canAdvance(): Boolean = (index in done || index in skipped) && !activeJob()
+
+    private fun previous() {
+        if (activeJob()) {
+            a.toast(tr("Navigation verrouillée pendant le programme"), Ui.WARN)
+            return
+        }
+        if (index > 0) go(index - 1)
+    }
+
+    private fun forward() {
+        if (activeJob()) {
+            a.toast(tr("Navigation verrouillée pendant le programme"), Ui.WARN)
+            return
+        }
+        if (!(index in done || index in skipped)) {
+            a.toast(tr("Terminez l'étape pour continuer"), Ui.TEXT2)
+            return
+        }
+        if (index >= recipe.steps.size - 1) finishRecipe() else go(index + 1)
     }
 
     private fun go(i: Int) {
@@ -151,49 +227,100 @@ class CookScreen(
         render()
     }
 
-    private fun render() {
-        val n = recipe.steps.size
-        segments.removeAllViews()
-        for (i in 0 until n) {
-            val v = View(c)
-            v.background = Ui.round(if (i < index) Ui.ACCENT else if (i == index) Ui.TEXT else Ui.SURFACE3, 4f)
-            segments.addView(v, LinearLayout.LayoutParams(0, Ui.MATCH, 1f).apply { if (i < n - 1) rightMargin = Ui.u(6) })
-        }
-        if (n == 0) {
-            counter.text = ""
-            text.text = tr("Cette recette ne contient pas d'étapes.")
-            weighBox.visibility = View.GONE
-            panel.removeAllViews()
-            return
-        }
-        val step = recipe.steps[index]
-        counter.text = tr("ÉTAPE %d SUR %d", index + 1, n)
-        text.text = step.text.ifBlank { step.machine?.summary ?: "" }
-        val w = step.weigh
-        weighBox.visibility = if (w != null) View.VISIBLE else View.GONE
-        if (w != null) weighLabel.text = tr("Pesez %d g", w.grams) + if (w.label.isNotBlank()) " · ${w.label}" else ""
-        Ui.setButtonEnabled(prevBtn, index > 0)
-        nextLabel.text = if (index == n - 1) tr("Terminer") else tr("Suivant")
-        buildPanel()
-        onSnapshot(a.snapshot)
+    private fun completeCurrent() {
+        markDone(index)
+        stoppedStep = -1
+        render()
     }
 
-    private lateinit var startBtn: View
-    private var turboBtn: HoldButton? = null
-    private var reviewBtn: View? = null
-    private var panelState: TextView? = null
+    private fun markDone(i: Int) {
+        GuidedProgress.complete(a.prefs, i)
+        done += i
+        skipped.remove(i)
+    }
+
+    private fun skipCurrent() {
+        GuidedProgress.skip(a.prefs, index)
+        skipped += index
+        done.remove(index)
+        render()
+    }
+
+    private fun redoCurrent() {
+        GuidedProgress.redo(a.prefs, index)
+        done.remove(index)
+        skipped.remove(index)
+        finishedStep = -1
+        stoppedStep = -1
+        render()
+    }
+
+    // ------------------------------------------------------------------ rendu
+
+    private fun render() {
+        if (rendering) return
+        rendering = true
+        try {
+            val n = recipe.steps.size
+            segments.removeAllViews()
+            for (i in 0 until n) {
+                val v = View(c)
+                val color = when {
+                    i in done -> Ui.ACCENT
+                    i in skipped -> Ui.WARN
+                    i == index -> Ui.TEXT
+                    else -> Ui.SURFACE3
+                }
+                v.background = Ui.round(color, 4f)
+                segments.addView(v, LinearLayout.LayoutParams(0, Ui.MATCH, 1f).apply { if (i < n - 1) rightMargin = Ui.u(6) })
+            }
+            updateSummaryLabel()
+            if (n == 0) {
+                counter.text = ""
+                text.text = tr("Cette recette ne contient pas d'étapes.")
+                weighBox.visibility = View.GONE
+                prevPill.visibility = View.INVISIBLE
+                panel.removeAllViews()
+                panel.visibility = View.GONE
+                actionBox.removeAllViews()
+                return
+            }
+            val step = recipe.steps[index]
+            val machine = machineAt(index)
+            counter.text = tr("ÉTAPE %d SUR %d", index + 1, n)
+            text.text = step.text.ifBlank { machine?.summary ?: "" }
+            val w = step.weigh
+            weighBox.visibility = if (w != null) View.VISIBLE else View.GONE
+            if (w != null) weighLabel.text = tr("Pesez %d g", w.grams)
+            buildPanel()
+            buildAction()
+            updateNavigation()
+            renderedIndex = index
+            lastStateKey = stateKey(a.snapshot)
+            onSnapshot(a.snapshot)
+        } finally {
+            rendering = false
+        }
+    }
+
+    private fun updateSummaryLabel() {
+        summaryLabel.text = tr("Sommaire · %d/%d", done.size, recipe.steps.size)
+    }
+
+    private fun machineAt(i: Int): StepMachine? = adjustments[i] ?: recipe.steps.getOrNull(i)?.machine
+
+    // ------------------------------------------------------------------ réglages machine (à gauche)
 
     private fun buildPanel() {
         panel.removeAllViews()
-        turboBtn = null
-        reviewBtn = null
-
-        val m = recipe.steps[index].machine
+        val step = recipe.steps[index]
+        val m = machineAt(index)
         if (m == null) {
-            // Étape sans machine : rien à régler, on n'écrit pas de message d'excuse.
-            startBtn = View(c)
+            panelInfo = ""
+            panel.visibility = View.GONE
             return
         }
+        panel.visibility = View.VISIBLE
         val head = Ui.horizontal(c)
         val badge = FrameLayout(c)
         badge.background = Ui.round(Ui.ACCENT_DIM, 24f)
@@ -205,8 +332,8 @@ class CookScreen(
             StepProgram.REST -> Icon.Kind.CLOCK
             StepProgram.MANUAL -> Icon.Kind.POT
         }
-        badge.addView(Icon(c, kindIcon, Ui.ACCENT), Ui.flp(Ui.u(28), Ui.u(28), Gravity.CENTER))
-        head.addView(badge, LinearLayout.LayoutParams(Ui.u(48), Ui.u(48)).apply { rightMargin = Ui.u(12) })
+        badge.addView(Icon(c, kindIcon, Ui.ACCENT), Ui.flp(Ui.u(22), Ui.u(22), Gravity.CENTER))
+        head.addView(badge, LinearLayout.LayoutParams(Ui.u(36), Ui.u(36)).apply { rightMargin = Ui.u(10) })
         head.addView(Ui.text(c, when (m.program) {
             StepProgram.MANUAL -> tr("Réglage machine")
             StepProgram.KNEAD -> JobKind.KNEAD.label
@@ -214,84 +341,310 @@ class CookScreen(
             StepProgram.TOAST -> JobKind.TOAST.label
             StepProgram.TURBO -> JobKind.TURBO.label
             StepProgram.REST -> tr("Repos")
-        }, 22f, Ui.TEXT, Ui.MEDIUM))
+        }, 20f, Ui.TEXT, Ui.MEDIUM))
+        if (adjustments.containsKey(index)) {
+            head.addView(
+                Icon(c, Icon.Kind.CHECK, Ui.ACCENT).apply { contentDescription = tr("Ajusté") },
+                Ui.lp(Ui.u(24), Ui.u(24), l = 8),
+            )
+        }
+        if (m.program == StepProgram.MANUAL && index !in done && !activeJob()) {
+            val modify = Ui.button(c, tr("Modifier"), Ui.Style.GHOST, null, height = 36, textSize = 20f) { editStep() }
+            modify.contentDescription = tr("Ajuster l'étape")
+            head.addView(modify, Ui.lp(Ui.WRAP, Ui.WRAP, l = 8))
+        }
         panel.addView(head)
 
-        val grid = Ui.vertical(c)
-        fun line(icon: Icon.Kind, label: String, value: String, color: Int = Ui.TEXT) {
-            val r = Ui.horizontal(c)
-            r.addView(Icon(c, icon, Ui.TEXT2), LinearLayout.LayoutParams(Ui.u(22), Ui.u(22)).apply { rightMargin = Ui.u(10) })
-            r.addView(Ui.text(c, label, 20f, Ui.TEXT2), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-            r.addView(Ui.text(c, value, 24f, color, Ui.LIGHT))
-            grid.addView(r, Ui.lp(t = 10))
-        }
+        val settings = Ui.horizontal(c)
         if (m.program == StepProgram.TURBO) {
-            line(Icon.Kind.BOLT, tr("Impulsions"), if (m.pulses > 0) "× ${m.pulses}" else tr("au besoin"))
+            val label = tr("Impulsions") + if (m.pulses > 0) " × ${m.pulses}" else " " + tr("au besoin")
+            settings.addView(Ui.chip(c, label, Icon.Kind.BOLT, size = 20f))
         } else {
-            line(Icon.Kind.CLOCK, tr("Durée"), Ui.duration(m.seconds))
-            if (m.program == StepProgram.MANUAL) {
-                line(Icon.Kind.THERMO, tr("Température"), if (m.tempC > 0) "${Mcc.celsiusForLevel(m.temperatureLevel)} °C" else "—",
-                    if (m.tempC > 0) Ui.tempColor(m.tempC) else Ui.TEXT2)
-                line(Icon.Kind.SPEED, tr("Vitesse"), "${m.speed}")
-                if (m.reverse) line(Icon.Kind.REVERSE, tr("Sens"), tr("Inverse"), Ui.COOL)
-                if (m.accessory == Accessory.WHISK) line(Icon.Kind.WHISK, tr("Accessoire"), Accessory.WHISK.label, Ui.WARN)
+            settings.addView(Ui.chip(c, tr("Durée") + " " + Ui.duration(m.seconds), Icon.Kind.CLOCK, size = 20f), Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
+            if (m.program == StepProgram.MANUAL && m.tempC > 0) {
+                settings.addView(
+                    Ui.chip(c, "${Mcc.celsiusForLevel(m.temperatureLevel)} °C", Icon.Kind.THERMO, Ui.tempColor(m.tempC), size = 20f),
+                    Ui.lp(Ui.WRAP, Ui.WRAP, r = 8),
+                )
             }
         }
-        panel.addView(grid, Ui.lp(t = 6))
+        panel.addView(settings, Ui.lp(t = 6))
+        // Une vitesse + un sens tiennent sur une ligne ; le fouet a la sienne pour que les
+        // libellés ne soient jamais coupés par la largeur de la carte.
+        if (m.program == StepProgram.MANUAL) {
+            val extras = Ui.horizontal(c)
+            extras.addView(Ui.chip(c, tr("Vitesse") + " " + m.speed, Icon.Kind.SPEED, size = 20f), Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
+            if (m.reverse) {
+                extras.addView(Ui.chip(c, tr("Sens") + " " + tr("Inverse"), Icon.Kind.REVERSE, Ui.COOL, size = 20f))
+            }
+            panel.addView(extras, Ui.lp(t = 6))
+            if (m.accessory == Accessory.WHISK) {
+                val accessory = Ui.horizontal(c)
+                accessory.addView(Ui.chip(c, tr("Accessoire") + " " + Accessory.WHISK.label, Icon.Kind.WHISK, Ui.WARN, size = 20f))
+                panel.addView(accessory, Ui.lp(t = 6))
+            }
+        }
+
         val chained = if (a.prefs.chainSteps) chainLength(index) else 0
         if (chained > 0) {
-            val next = (index + 1..index + chained).map { recipe.steps[it].machine!!.summary }
+            val next = (index + 1..index + chained).mapNotNull { machineAt(it)?.summary }
             val list = next.take(4).joinToString("\n") { "• $it" } +
                 if (next.size > 4) "\n" + tr("… et %d autres", next.size - 4) else ""
-            panel.addView(Ui.text(c, tr("Puis, enchaînés automatiquement :") + "\n" + list, 15f, Ui.TEXT2)
-                .apply { setLineSpacing(0f, 1.1f) }, Ui.lp(t = 10))
+            panel.addView(
+                Ui.text(c, tr("Puis, enchaînés automatiquement :") + "\n" + list, 20f, Ui.TEXT2)
+                    .apply { setLineSpacing(0f, 1.1f) },
+                Ui.lp(t = 10),
+            )
         }
-        panelState = Ui.text(c, "", 20f, Ui.WARN).apply { setLineSpacing(0f, 1.1f) }
-        panel.addView(panelState, Ui.lp(t = 12))
-        panel.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 0, 1f))
 
         val violations = m.violations()
+        panelInfo = if (violations.isNotEmpty()) {
+            tr("Réglage refusé par la sécurité : %s. Utilisez la cuisson manuelle.", violations.first().message)
+        } else ""
+        panelState = Ui.text(c, panelInfo, 20f, Ui.WARN).apply { setLineSpacing(0f, 1.1f) }
+        panel.addView(panelState, Ui.lp(t = 8))
+    }
+
+    // ------------------------------------------------------------------ zone d'action (sur la photo)
+
+    private fun buildAction() {
+        actionBox.removeAllViews()
+        actionStatusText = null
+        turboBtn = null
+        val n = recipe.steps.size
+        if (index !in 0 until n) return
         val step = recipe.steps[index]
-        panelInfo = ""
-        if (violations.isNotEmpty()) {
-            panelInfo = tr("Réglage refusé par la sécurité : %s. Utilisez la cuisson manuelle.", violations.first().message)
+        val m = machineAt(index)
+        val s = a.snapshot
+        val active = s.turboActive || (s.jobActive && s.state != JobState.FINISHED && s.state != JobState.ABORTED)
+        val mine = launchedStep >= 0 && index >= launchedStep && index < launchedStep + launchedCount
+        val isDone = index in done
+        val isSkipped = index in skipped
+        val isStopped = stoppedStep == index
+        val needsReview = step.needsReview && index !in reviewed && !adjustments.containsKey(index)
+        val violations = m?.violations().orEmpty()
+        val blocked = violations.isNotEmpty() || (needsReview && violations.isEmpty())
+
+        if (s.hasFault) {
+            statusRow(tr("Alerte machine"), Ui.DANGER, Icon.Kind.WARNING)
+            return
         }
-        if (step.needsReview && index !in reviewed && violations.isEmpty()) {
-            val rb = Ui.button(c, tr("J'ai vérifié ce réglage"), Ui.Style.GHOST, Icon.Kind.CHECK, height = 56, textSize = 20f) {
-                reviewed += index
-                buildPanel()
-                onSnapshot(a.snapshot)
+        if (active) {
+            if (mine) {
+                val paused = s.state == JobState.PAUSED
+                statusRow(runningLabel(s), if (paused) Ui.WARN else Ui.SURFACE, if (paused) Icon.Kind.PAUSE else Icon.Kind.PLAY)
+            } else {
+                statusRow(tr("Un programme est en cours"), Ui.WARN, Icon.Kind.WARNING)
             }
-            reviewBtn = rb
-            panel.addView(rb, Ui.lp(b = 10))
-            panelInfo = tr("Réglage importé : vérifiez-le avant de lancer.")
+            return
         }
-        panelState?.text = panelInfo
+        // Plus de bouton suivant séparé : quand l'étape est faite ou passée, c'est le bouton
+        // suivant lui-même qui prend la place de l'action, avec son chevron à droite.
+        if (isDone || isSkipped) {
+            nextAction()
+            return
+        }
+        if (isStopped) statusRow(tr("Arrêté"), Ui.WARN, Icon.Kind.WARNING)
+
+        if (m == null) {
+            primary(tr("Étape faite"), Icon.Kind.CHECK, true) { completeCurrent() }
+            return
+        }
+        if (needsReview && violations.isEmpty()) {
+            primary(tr("J'ai vérifié ce réglage"), Icon.Kind.CHECK, true, textSize = 20f) {
+                reviewed += index
+                render()
+            }
+            return
+        }
         if (m.program == StepProgram.TURBO) {
             val t = HoldButton(c, tr("Maintenir pour Turbo"), onDown = {
                 a.machine.turboDown(m.accessory) { v -> if (!v.ok) a.refusal(v) }
             }, onUp = { a.machine.turboUp() })
             turboBtn = t
-            startBtn = t
-            panel.addView(t, Ui.lp(Ui.MATCH, Ui.u(70)))
-        } else {
-            startBtn = Ui.button(c, tr("Lancer"), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 74, textSize = 23f) { launch() }
-            panel.addView(startBtn)
+            actionBox.addView(t, Ui.lp(Ui.MATCH, Ui.u(PRIMARY_HEIGHT), b = 8))
+            // Turbo est un geste ponctuel : la coche reste nécessaire, c'est la seule exception.
+            secondary(tr("Étape faite"), Icon.Kind.CHECK) { completeCurrent() }
+            return
         }
-        if (m.program == StepProgram.MANUAL) {
-            panel.addView(Ui.button(c, tr("Ajuster à la main"), Ui.Style.GHOST, height = 50, textSize = 20f) {
-                a.push(ManualScreen(a, m))
-            }, Ui.lp(t = 8))
-        }
-        val blocked = violations.isNotEmpty() || (step.needsReview && index !in reviewed)
-        Ui.setButtonEnabled(startBtn, !blocked)
+        if (violations.isNotEmpty()) statusRow(tr("Réglage refusé par la sécurité"), Ui.WARN, Icon.Kind.WARNING)
+        primary(if (isStopped) tr("Relancer") else tr("Lancer"), Icon.Kind.PLAY, !blocked) { launch() }
     }
 
+    /** Bouton de progression quand aucune action de cuisson n'est disponible. */
+    private fun nextAction() {
+        if (!canAdvance()) return
+        val label = if (index >= recipe.steps.size - 1) tr("Terminer") else tr("Étape suivante")
+        val row = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
+        row.isBaselineAligned = false
+        row.setPadding(Ui.u(22), 0, Ui.u(16), 0)
+        row.minimumHeight = Ui.u(PRIMARY_HEIGHT)
+        Ui.focusable(row, 999f, normal = Ui.ACCENT, pressed = Ui.OK)
+        row.addView(Ui.text(c, label, 20f, Ui.SURFACE, Ui.MEDIUM), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        row.addView(Icon(c, Icon.Kind.CHEVRON, Ui.SURFACE), LinearLayout.LayoutParams(Ui.u(22), Ui.u(22)))
+        row.contentDescription = label
+        row.setOnClickListener { forward() }
+        actionBox.addView(row, LinearLayout.LayoutParams(Ui.MATCH, Ui.u(PRIMARY_HEIGHT)))
+    }
+
+    private fun statusRow(text: String, color: Int, icon: Icon.Kind): TextView {
+        val row = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
+        row.isBaselineAligned = false
+        row.background = Ui.round(T.LABEL_SCRIM, 18f)
+        row.setPadding(Ui.u(14), 0, Ui.u(14), 0)
+        row.minimumHeight = Ui.u(PRIMARY_HEIGHT)
+        row.addView(Icon(c, icon, color), LinearLayout.LayoutParams(Ui.u(24), Ui.u(24)).apply { rightMargin = Ui.u(10) })
+        val label = Ui.text(c, text, 20f, color, Ui.MEDIUM)
+        row.addView(label, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        actionBox.addView(row, Ui.lp(Ui.MATCH, Ui.u(PRIMARY_HEIGHT)))
+        actionStatusText = label
+        return label
+    }
+
+    private fun primary(label: String, icon: Icon.Kind, enabled: Boolean, textSize: Float = 22f, onClick: () -> Unit): View {
+        val b = Ui.button(c, label, Ui.Style.PRIMARY, icon, height = PRIMARY_HEIGHT, textSize = textSize) { onClick() }
+        // Pastille franchement arrondie, identique au bouton suivant : le fond mécanique de la
+        // pastille principale laissait des angles droits selon le rendu de l'appareil.
+        Ui.focusable(b, 999f, normal = Ui.ACCENT, pressed = Ui.OK)
+        b.setPadding(Ui.u(22), 0, Ui.u(22), 0)
+        b.minimumHeight = Ui.u(PRIMARY_HEIGHT)
+        b.layoutParams = LinearLayout.LayoutParams(Ui.MATCH, Ui.u(PRIMARY_HEIGHT))
+        Ui.setButtonEnabled(b, enabled)
+        actionBox.addView(b)
+        return b
+    }
+
+    private fun secondary(label: String, icon: Icon.Kind, onClick: () -> Unit) {
+        actionBox.addView(
+            Ui.button(c, label, Ui.Style.SECONDARY, icon, height = 52, textSize = 20f) { onClick() },
+            LinearLayout.LayoutParams(Ui.MATCH, Ui.u(52)),
+        )
+    }
+
+    private fun runningLabel(s: Snapshot): String = when (s.state) {
+        JobState.STARTING -> tr("Démarrage…")
+        JobState.RUNNING -> tr("En cours · reste %s", Ui.clock(s.remainingMs))
+        JobState.STOPPING -> tr("Arrêt du moteur…")
+        JobState.PAUSED -> tr("En pause")
+        JobState.FINISHED -> tr("Terminé")
+        JobState.ABORTED -> tr("Arrêté")
+        null -> tr("En cours")
+    }
+
+    private fun updateNavigation() {
+        val n = recipe.steps.size
+        if (n == 0) {
+            prevPill.visibility = View.INVISIBLE
+            return
+        }
+        val active = activeJob()
+        prevPill.visibility = if (index > 0) View.VISIBLE else View.INVISIBLE
+        paintPill(prevPill, index > 0 && !active, Icon.Kind.CHEVRON)
+    }
+
+    private fun paintPill(pill: FrameLayout, enabled: Boolean, glyph: Icon.Kind) {
+        pill.background = Ui.round(if (enabled) Ui.ACCENT else Ui.SURFACE3, 999f)
+        pill.alpha = if (enabled) 1f else T.DISABLED_ALPHA
+        val mark = pill.getChildAt(0) as? Icon ?: return
+        mark.set(glyph)
+        mark.color = if (enabled) Ui.SURFACE else Ui.TEXT3
+    }
+
+    // ------------------------------------------------------------------ actions de progression
+
+    private fun confirmSkip() {
+        a.confirm(
+            tr("Passer cette étape ?"),
+            tr("Elle restera non faite. Vous pourrez la refaire plus tard."),
+            tr("Passer"),
+        ) {
+            skipCurrent()
+        }
+    }
+
+    private fun confirmRedo() {
+        a.confirm(
+            tr("Refaire cette étape ?"),
+            tr("Elle sera de nouveau à faire."),
+            tr("Refaire"),
+        ) {
+            redoCurrent()
+        }
+    }
+
+    private fun finishRecipe() {
+        val missing = (0 until recipe.steps.size).count { it !in done }
+        if (missing == 0) {
+            completeRecipe()
+            return
+        }
+        a.confirm(
+            tr("Terminer la recette ?"),
+            tr("Il reste %d étape(s) non faite(s). Terminer quand même ?", missing),
+            tr("Terminer"),
+            danger = true,
+        ) {
+            completeRecipe()
+        }
+    }
+
+    private fun completeRecipe() {
+        GuidedProgress.reset(a.prefs)
+        a.chime(1)
+        a.toast(tr("Bon appétit !"), Ui.SURFACE, Ui.OK)
+        a.back()
+    }
+
+    private fun editStep() {
+        if (activeJob() || index in done) return
+        val m = machineAt(index) ?: return
+        if (m.program != StepProgram.MANUAL) return
+        val original = recipe.steps[index].machine ?: return
+        if (!a.snapshot.jobActive && !a.snapshot.turboActive) a.machine.clearFinished()
+        val edited = index
+        a.push(ManualScreen(a, preset = m, onApply = { adjusted ->
+            if (adjusted == original) {
+                GuidedProgress.clearAdjustment(a.prefs, edited)
+                adjustments.remove(edited)
+            } else {
+                GuidedProgress.setAdjustment(a.prefs, edited, adjusted)
+                adjustments[edited] = adjusted
+            }
+            reviewed += edited
+            render()
+        }, original = original))
+    }
+
+    override fun onShow() {
+        render()
+    }
+
+    override fun canLeave(): Boolean {
+        if (activeJob()) {
+            a.toast(tr("Arrêtez le programme pour quitter"), Ui.WARN)
+            return false
+        }
+        return true
+    }
+
+    // ------------------------------------------------------------------ programme machine
+
     private fun launch() {
+        if (activeJob()) return
         val first = index
-        val m = recipe.steps[first].machine ?: return
+        val m = machineAt(first) ?: return
+        val step = recipe.steps[first]
+        if (m.violations().isNotEmpty()) {
+            a.toast(m.violations().first().message, Ui.WARN)
+            return
+        }
+        if (step.needsReview && first !in reviewed && !adjustments.containsKey(first)) {
+            a.toast(tr("Vérifiez d'abord le réglage"), Ui.WARN)
+            return
+        }
+        if (!activeJob() && a.snapshot.jobActive) a.machine.clearFinished()
         val series = series(first)
-        val job = series ?: m.toJob(tr("Étape %d · %s", first + 1, recipe.title), hotBlendConfirmed = hotBlendOk) ?: return
+        val job = series ?: m.toJob(tr("Étape %d · %s", first + 1, recipe.title), hotBlendOk) ?: return
         val count = series?.phases?.size ?: 1
         a.prefs.guidedRecipe = recipe.id
         a.prefs.guidedStep = first
@@ -300,6 +653,12 @@ class CookScreen(
                 launchedStep = first
                 launchedCount = count
                 seenPhase = 0
+                stoppedStep = -1
+                finishedStep = -1
+                GuidedProgress.setRunning(a.prefs, first)
+                render()
+            } else {
+                GuidedProgress.clearRunning(a.prefs)
             }
         }
     }
@@ -313,7 +672,7 @@ class CookScreen(
         if (!a.prefs.chainSteps) return null
         val n = chainLength(first)
         if (n == 0) return null
-        val machines = (first..first + n).map { recipe.steps[it].machine ?: return null }
+        val machines = (first..first + n).map { machineAt(it) ?: return null }
         if (machines.any { it.program != StepProgram.MANUAL || it.accessory != machines[0].accessory }) return null
         val phases = machines.map { it.toJob("", hotBlendOk)?.phases?.singleOrNull() ?: return null }
         val spec = JobSpec(
@@ -328,14 +687,11 @@ class CookScreen(
         return spec.takeIf { SafetyPolicy.checkJob(it, null).isEmpty() }
     }
 
-    /**
-     * L'étape [i] continue directement la précédente : un réglage machine seul (pas de texte
-     * à suivre, pas de pesée), après une autre étape machine. Le Turbo reste toujours à l'appui.
-     */
+    /** L'étape [i] continue directement la précédente : un réglage machine seul. */
     private fun continues(i: Int): Boolean {
         val s = recipe.steps.getOrNull(i) ?: return false
-        val m = s.machine ?: return false
-        val prev = recipe.steps.getOrNull(i - 1)?.machine ?: return false
+        val m = machineAt(i) ?: return false
+        val prev = machineAt(i - 1) ?: return false
         return m.program != StepProgram.TURBO && prev.program != StepProgram.TURBO && s.weigh == null &&
             (s.text.isBlank() || s.text == m.summary) && m.violations().isEmpty()
     }
@@ -347,91 +703,304 @@ class CookScreen(
         return n
     }
 
+    override fun onEvent(e: MachineEvent) {
+        when (e.type) {
+            EventType.JOB_FINISHED -> {
+                if (launchedStep >= 0) {
+                    val first = launchedStep
+                    val last = first + launchedCount - 1
+                    for (k in first..last) markDone(k)
+                    launchedStep = -1
+                    launchedCount = 1
+                    seenPhase = -1
+                    GuidedProgress.clearRunning(a.prefs)
+                    finishedStep = last
+                    stoppedStep = -1
+                    if (index != last) {
+                        index = last
+                        a.prefs.guidedStep = index
+                    }
+                    a.machine.clearFinished()
+                    render()
+                }
+            }
+            EventType.JOB_ABORTED -> {
+                if (launchedStep >= 0) {
+                    stoppedStep = index.coerceIn(launchedStep, launchedStep + launchedCount - 1)
+                    launchedStep = -1
+                    launchedCount = 1
+                    seenPhase = -1
+                    GuidedProgress.clearRunning(a.prefs)
+                    finishedStep = -1
+                    render()
+                }
+            }
+            else -> Unit
+        }
+    }
+
     override fun onSnapshot(s: Snapshot) {
-        val w = recipe.steps.getOrNull(index)?.weigh
+        reconcile(s)
+        if (!rendering && index != renderedIndex) {
+            render()
+            return
+        }
+
+        val n = recipe.steps.size
+        if (index !in 0 until n) return
+        val mine = launchedStep >= 0 && index >= launchedStep && index < launchedStep + launchedCount
+        if (mine && launchedCount > 1 && s.phaseIndex != seenPhase &&
+            s.state != JobState.FINISHED && s.state != JobState.ABORTED
+        ) {
+            seenPhase = s.phaseIndex
+            val current = launchedStep + s.phaseIndex.coerceIn(0, launchedCount - 1)
+            for (k in launchedStep until current) if (k !in done) markDone(k)
+            reviewed += current
+            if (current != index) {
+                index = current
+                a.prefs.guidedStep = current
+                a.prefs.guidedRecipe = recipe.id
+                render()
+                return
+            }
+        }
+
+        val w = recipe.steps[index].weigh
         if (w != null) {
             weighValue.text = if (s.hasSample) "${s.weightG} g" else "—"
             weighBar.progress = if (w.grams > 0) s.weightG.toFloat() / w.grams else 0f
             weighBar.color = if (s.weightG > w.grams * 1.05f) Ui.WARN else Ui.COOL
         }
-        val running = launchedStep >= 0 && s.jobActive
-        if (running && launchedCount > 1 && s.phaseIndex != seenPhase &&
-            s.state != JobState.FINISHED && s.state != JobState.ABORTED) {
-            // Série en cours : à chaque nouveau réglage, l'écran passe à l'étape correspondante.
-            seenPhase = s.phaseIndex
-            val current = launchedStep + s.phaseIndex.coerceIn(0, launchedCount - 1)
-            for (k in launchedStep until current) done += k
-            reviewed += current
-            if (current != index) {
-                go(current)
-                return
-            }
-        }
-        val m = recipe.steps.getOrNull(index)?.machine ?: return
-        val mine = running && index >= launchedStep && index < launchedStep + launchedCount
-        val ps = panelState
-        if (m.program != StepProgram.TURBO && ::startBtn.isInitialized) {
-            startBtn.visibility = if (mine && s.state != JobState.FINISHED && s.state != JobState.ABORTED) View.GONE else View.VISIBLE
-            if (s.busy && !mine) Ui.setButtonEnabled(startBtn, false)
-            else if (reviewBtn == null && m.violations().isEmpty()) Ui.setButtonEnabled(startBtn, !s.busy)
-        }
-        if (!mine && ps != null) {
-            if (index in done) {
-                ps.setTextColor(Ui.OK)
-                ps.text = tr("Étape terminée")
-            } else {
-                ps.setTextColor(Ui.WARN)
-                ps.text = panelInfo
-            }
-        }
-        if (mine && ps != null) {
-            ps.setTextColor(Ui.TEXT2)
-            ps.text = when (s.state) {
-                JobState.RUNNING, JobState.STARTING -> tr("En cours… reste %s", Ui.clock(s.remainingMs))
-                JobState.STOPPING -> tr("Arrêt du moteur…")
-                JobState.PAUSED -> tr("En pause")
-                JobState.FINISHED -> tr("Terminé")
-                JobState.ABORTED -> s.endReason
-                null -> ""
-            }
-        }
         turboBtn?.let { t ->
             t.isEnabled = !s.busy || s.turboActive
             t.alpha = if (t.isEnabled) 1f else 0.35f
         }
+        if (s.jobActive && mine) {
+            actionStatusText?.text = runningLabel(s)
+        }
+
+        val key = stateKey(s)
+        if (key != lastStateKey) {
+            lastStateKey = key
+            if (!rendering) {
+                buildPanel()
+                buildAction()
+                updateNavigation()
+                updateSummaryLabel()
+                if (s.jobActive && mine) actionStatusText?.text = runningLabel(s)
+            }
+        }
     }
 
-    override fun onEvent(e: MachineEvent) {
-        if (e.type == EventType.JOB_FINISHED && launchedStep >= 0 && index >= launchedStep && index < launchedStep + launchedCount) {
-            val finished = launchedStep + launchedCount - 1
-            for (k in launchedStep..finished) done += k
-            launchedStep = -1
-            launchedCount = 1
-            if (index != finished) go(finished)
-            // Étapes non réunissables en un programme (vapeur puis réglage…) : la suivante part seule.
-            val chain = a.prefs.chainSteps && continues(finished + 1)
-            view.postDelayed({
-                if (index == finished) {
-                    a.machine.clearFinished()
-                    if (index < recipe.steps.size - 1) {
-                        // Étape enchaînée : le réglage a été vu avec la première étape de la série.
-                        if (chain) reviewed += finished + 1
-                        go(finished + 1)
-                        if (chain) launch()
-                    }
-                }
-            }, if (chain) 400L else 1_500L)
+    private fun stateKey(s: Snapshot): String {
+        val m = machineAt(index)
+        return listOf(
+            s.hasFault,
+            s.jobActive,
+            s.turboActive,
+            s.state?.name ?: "",
+            launchedStep,
+            launchedCount,
+            finishedStep,
+            stoppedStep,
+            index,
+            index in done,
+            index in skipped,
+            index in reviewed,
+            m?.valid ?: true,
+            recipe.steps.getOrNull(index)?.needsReview ?: false,
+            adjustments.containsKey(index),
+        ).joinToString("|")
+    }
+
+    /** Au retour dans l'écran, recale l'état persisté sur l'état réel de la machine. */
+    private fun reconcile(s: Snapshot) {
+        if (reconciled) return
+        val running = GuidedProgress.running(a.prefs)
+        if (running < 0) {
+            reconciled = true
+            return
+        }
+        if (s.jobActive) {
+            reconciled = true
+            launchedStep = running
+            launchedCount = maxOf(1, s.phaseCount)
+            seenPhase = s.phaseIndex
+            val current = (running + s.phaseIndex).coerceIn(0, recipe.steps.size - 1)
+            for (k in running until current) if (k !in done) markDone(k)
+            if (current != index) {
+                index = current
+                a.prefs.guidedStep = current
+                a.prefs.guidedRecipe = recipe.id
+            }
+            return
+        }
+        when (s.state) {
+            JobState.FINISHED -> {
+                reconciled = true
+                val count = maxOf(1, s.phaseCount)
+                for (k in running until running + count) markDone(k)
+                finishedStep = (running + count - 1).coerceIn(0, recipe.steps.size - 1)
+                index = finishedStep
+                a.prefs.guidedStep = index
+                GuidedProgress.clearRunning(a.prefs)
+            }
+            JobState.ABORTED -> {
+                reconciled = true
+                stoppedStep = index
+                GuidedProgress.clearRunning(a.prefs)
+            }
+            else -> if (s.link == LinkState.READY) {
+                reconciled = true
+                GuidedProgress.clearRunning(a.prefs)
+            }
         }
     }
 
     override fun onKnob(delta: Int): Boolean {
-        go(index + delta)
+        if (activeJob()) {
+            a.toast(tr("Navigation verrouillée pendant le programme"), Ui.WARN)
+            return true
+        }
+        if (delta < 0) previous() else forward()
         return true
     }
 
     override fun onKnobPress(): Boolean {
-        val m = recipe.steps.getOrNull(index)?.machine
-        if (m == null) next() else if (m.program != StepProgram.TURBO && startBtn.isEnabled && startBtn.visibility == View.VISIBLE) launch()
+        if (activeJob()) {
+            a.toast(tr("Navigation verrouillée pendant le programme"), Ui.WARN)
+            return true
+        }
+        if (index in done || index in skipped) {
+            forward()
+            return true
+        }
+        val m = machineAt(index)
+        if (m == null) {
+            completeCurrent()
+            return true
+        }
+        if (m.program == StepProgram.TURBO) return true
+        val step = recipe.steps[index]
+        val blocked = m.violations().isNotEmpty() || (step.needsReview && index !in reviewed && !adjustments.containsKey(index))
+        if (blocked) a.toast(tr("Vérifiez d'abord le réglage"), Ui.WARN) else launch()
         return true
+    }
+
+    // ------------------------------------------------------------------ sommaire
+
+    private fun showSummary() {
+        val n = recipe.steps.size
+        val card = Ui.card(c, 28f, Ui.SURFACE)
+        card.background = Ui.round(Ui.SURFACE, 28f, Ui.STROKE, 1f)
+        card.setPadding(Ui.u(28), Ui.u(22), Ui.u(28), Ui.u(20))
+
+        val head = Ui.horizontal(c)
+        head.addView(Ui.text(c, tr("Sommaire · %d/%d", done.size, n), 26f, Ui.TEXT, Ui.MEDIUM), Ui.lp(0, Ui.WRAP, 1f))
+        head.addView(closeControl(), LinearLayout.LayoutParams(Ui.u(44), Ui.u(44)))
+        card.addView(head)
+
+        if (activeJob()) {
+            card.addView(
+                Ui.text(c, tr("Navigation verrouillée pendant le programme"), 20f, Ui.WARN, Ui.MEDIUM)
+                    .apply { setLineSpacing(0f, 1.15f) },
+                Ui.lp(t = 10),
+            )
+        }
+
+        val list = Ui.vertical(c)
+        for (i in 0 until n) {
+            list.addView(summaryRow(i), Ui.lp(t = 12))
+            if (i < n - 1) list.addView(Ui.divider(c), Ui.lp(t = 12))
+        }
+        card.addView(Ui.scrollBar(c, list), LinearLayout.LayoutParams(Ui.MATCH, 0, 1f).apply { topMargin = Ui.u(12) })
+        if (!activeJob()) {
+            val actions = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
+            if (index !in done && index !in skipped) {
+                actions.addView(
+                    Ui.button(c, tr("Passer cette étape"), Ui.Style.SECONDARY, Icon.Kind.CHEVRON, height = 48, textSize = 20f) {
+                        a.closeOverlay()
+                        confirmSkip()
+                    },
+                    Ui.lp(Ui.WRAP, Ui.WRAP, r = 8),
+                )
+            } else {
+                actions.addView(
+                    Ui.button(c, tr("Refaire"), Ui.Style.SECONDARY, Icon.Kind.REVERSE, height = 48, textSize = 20f) {
+                        a.closeOverlay()
+                        confirmRedo()
+                    },
+                    Ui.lp(Ui.WRAP, Ui.WRAP, r = 8),
+                )
+            }
+            actions.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(0, 1, 1f))
+            actions.addView(
+                Ui.button(c, tr("Annuler la recette"), Ui.Style.GHOST, Icon.Kind.CLOSE, height = 48, textSize = 20f) {
+                    a.closeOverlay()
+                    confirmCancelRecipe(a) { a.back() }
+                },
+            )
+            card.addView(actions, Ui.lp(Ui.MATCH, Ui.WRAP, t = 12))
+        }
+        a.showOverlay(card, width = 840, height = 500)
+    }
+
+    private fun closeControl(): View {
+        val box = FrameLayout(c)
+        Ui.focusable(box, 999f, normal = Ui.SURFACE2, pressed = Ui.SURFACE3)
+        box.addView(Icon(c, Icon.Kind.CLOSE, Ui.TEXT2), Ui.flp(Ui.u(22), Ui.u(22), Gravity.CENTER))
+        box.contentDescription = tr("Fermer")
+        box.setOnClickListener { a.closeOverlay() }
+        return box
+    }
+
+    private fun summaryRow(i: Int): View {
+        val step = recipe.steps[i]
+        val machine = machineAt(i)
+        val row = Ui.horizontal(c, Gravity.TOP)
+        if (i == index) {
+            row.background = Ui.round(Ui.SURFACE2, 16f)
+            row.setPadding(Ui.u(12), Ui.u(10), Ui.u(12), Ui.u(10))
+        }
+        val running = activeJob() && i == index
+        val state = when {
+            running -> tr("En cours")
+            i in done -> tr("Fait")
+            i in skipped -> tr("Passée")
+            i == index -> tr("Étape courante")
+            else -> ""
+        }
+        val stateColor = when {
+            running -> Ui.COOL
+            i in done -> Ui.OK
+            i in skipped -> Ui.WARN
+            i == index -> Ui.TEXT
+            else -> Ui.TEXT3
+        }
+        val badge = Ui.text(c, (i + 1).toString(), 20f, stateColor, Ui.MEDIUM).apply { gravity = Gravity.CENTER }
+        badge.background = Ui.round(if (i in done) Ui.ACCENT_DIM else Ui.SURFACE2, 18f)
+        row.addView(badge, LinearLayout.LayoutParams(Ui.u(36), Ui.u(36)).apply { rightMargin = Ui.u(14) })
+        val col = Ui.vertical(c)
+        val body = step.text.ifBlank { machine?.summary ?: "" }
+        col.addView(Ui.text(c, body, 21f, if (i in done) Ui.TEXT2 else Ui.TEXT).apply { setLineSpacing(0f, 1.15f) })
+        val chips = Ui.horizontal(c)
+        if (state.isNotEmpty()) {
+            val icon = when {
+                running -> Icon.Kind.CLOCK
+                i in done -> Icon.Kind.CHECK
+                i in skipped -> Icon.Kind.WARNING
+                else -> Icon.Kind.PLAY
+            }
+            chips.addView(Ui.chip(c, state, icon, stateColor, size = 20f), Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
+        }
+        step.weigh?.let { chips.addView(Ui.chip(c, tr("Peser %d g", it.grams), Icon.Kind.SCALE, Ui.TEXT2, size = 20f), Ui.lp(Ui.WRAP, Ui.WRAP, r = 8)) }
+        machine?.let {
+            chips.addView(Ui.chip(c, it.summary, if (it.valid) Icon.Kind.POT else Icon.Kind.WARNING,
+                if (it.valid) Ui.BRAND else Ui.WARN, if (it.valid) Ui.WASH_BRAND else Ui.WARN_WASH, 20f), Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
+        }
+        if (adjustments.containsKey(i)) chips.addView(Ui.chip(c, tr("Ajusté"), Icon.Kind.WRENCH, Ui.ACCENT, Ui.WASH_BRAND, 20f), Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
+        if (chips.childCount > 0) col.addView(chips, Ui.lp(t = 8))
+        row.addView(col, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        return row
     }
 }

@@ -45,6 +45,21 @@ enum class JobKind(private val fr: String) {
 data class Phase(val setting: Setting, val durationMs: Long)
 
 /**
+ * Brassage du programme Sauté (opération TOAST).
+ *
+ * La lame tourne toujours lentement et en sens inverse : c'est ce qui évite de déchiqueter.
+ * Reste à choisir si elle tourne, et comment.
+ */
+enum class StirMode {
+    /** Lame arrêtée : on remue à la main, rien n'est brassé. */
+    OFF,
+    /** 5 s à vitesse 1 puis 30 s à l'arrêt : le réglage d'origine, qui n'attache pas. */
+    PULSES,
+    /** Vitesse 1 continue en sens inverse, pour les préparations qui n'attachent pas. */
+    SLOW,
+}
+
+/**
  * Description complète d'un travail à exécuter. Les phases sont rejouées en boucle si
  * [cyclic] jusqu'à [totalMs], sinon enchaînées une seule fois.
  */
@@ -228,17 +243,33 @@ object Programs {
         cyclic = false,
     )
 
-    /** Rissoler : 5 s vitesse 1 / 30 s pause, sens inverse, 130 °C. 7 min par défaut, 14 min max. */
-    fun toast(durationMs: Long = 420_000L) = JobSpec(
-        kind = JobKind.TOAST,
-        label = JobKind.TOAST.label,
-        phases = listOf(
-            Phase(Setting(Operation.TOAST, 1, 19, CCW), 5_000L),
-            Phase(Setting(Operation.TOAST, 0, 19, CCW), 30_000L),
-        ),
-        totalMs = durationMs,
-        cyclic = true,
-    )
+    /** Rissoler : 130 °C, sens inverse. Le brassage se choisit : impulsions (défaut), continu ou arrêté. */
+    fun toast(durationMs: Long = 420_000L, stir: StirMode = StirMode.PULSES): JobSpec = when (stir) {
+        StirMode.OFF -> JobSpec(
+            kind = JobKind.TOAST,
+            label = JobKind.TOAST.label,
+            phases = listOf(Phase(Setting(Operation.TOAST, 0, 19, CCW), durationMs)),
+            totalMs = durationMs,
+            cyclic = false,
+        )
+        StirMode.SLOW -> JobSpec(
+            kind = JobKind.TOAST,
+            label = JobKind.TOAST.label,
+            phases = listOf(Phase(Setting(Operation.TOAST, 1, 19, CCW), durationMs)),
+            totalMs = durationMs,
+            cyclic = false,
+        )
+        StirMode.PULSES -> JobSpec(
+            kind = JobKind.TOAST,
+            label = JobKind.TOAST.label,
+            phases = listOf(
+                Phase(Setting(Operation.TOAST, 1, 19, CCW), 5_000L),
+                Phase(Setting(Operation.TOAST, 0, 19, CCW), 30_000L),
+            ),
+            totalMs = durationMs,
+            cyclic = true,
+        )
+    }
 
     /**
      * Repos : la machine est à l'arrêt (moteur et chauffe coupés), le minuteur continue. Sert de

@@ -14,6 +14,7 @@ import app.toque.core.machine.JobSpec
 import app.toque.core.machine.Programs
 import app.toque.core.machine.SafetyPolicy
 import app.toque.core.machine.Setting
+import app.toque.core.machine.StirMode
 import app.toque.core.machine.Violation
 import app.toque.core.protocol.Direction
 import app.toque.core.protocol.Mcc
@@ -58,6 +59,8 @@ data class StepMachine(
     val accessory: Accessory = Accessory.BLADE,
     /** Turbo : nombre d'impulsions conseillées. */
     val pulses: Int = 0,
+    /** Sauté : façon de brasser, sans effet sur les autres programmes. */
+    val stir: StirMode = StirMode.PULSES,
 ) {
     /** Même réglage, durée remplacée : sert au récapitulatif et à la prolongation. */
     fun withSeconds(s: Int): StepMachine = copy(seconds = s)
@@ -92,7 +95,7 @@ data class StepMachine(
             // La vitesse du pétrissage dépend de la pâte : une pâte liquide tourne plus lentement.
             StepProgram.KNEAD -> Programs.knead(ms, if (speed > 0) speed else 4).copy(label = label)
             StepProgram.STEAM -> Programs.steam(ms).copy(label = label)
-            StepProgram.TOAST -> Programs.toast(ms).copy(label = label)
+            StepProgram.TOAST -> Programs.toast(ms, stir).copy(label = label)
             StepProgram.REST -> Programs.rest(ms).copy(label = label)
             StepProgram.TURBO -> null
         }
@@ -197,6 +200,7 @@ object RecipeCodec {
                     "program" to mc.program.key, "seconds" to mc.seconds, "speed" to mc.speed,
                     "tempC" to mc.tempC, "reverse" to mc.reverse,
                     "accessory" to mc.accessory.name.lowercase(), "pulses" to mc.pulses,
+                    "stir" to mc.stir.name.lowercase(),
                 )
             }
             s.weigh?.let { w -> m["weigh"] = linkedMapOf("label" to w.label, "grams" to w.grams) }
@@ -267,6 +271,7 @@ object RecipeCodec {
             reverse = m.bool("reverse") ?: false,
             accessory = acc,
             pulses = (m.int("pulses") ?: 0).coerceAtLeast(0),
+            stir = StirMode.values().firstOrNull { it.name.equals(m.str("stir"), true) } ?: StirMode.PULSES,
         )
     }
 

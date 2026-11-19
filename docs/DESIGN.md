@@ -59,6 +59,27 @@ Les trois cadrans Durée, Température et Vitesse gardent leurs actions −/+ et
 
 Le contrôle de sécurité continue d'utiliser `SafetyPolicy.checkJob`, `a.startJob`, `machine.adjust`, `machine.resume` et les callbacks existants. Aucun changement au contrôleur machine.
 
+## Recettes
+
+- **Catalogue** : trois colonnes, photo plein cadre, voile sombre en bas et informations (titre, note, durée) en surimpression. L'étoile de favori est une pastille claire posée sur la photo.
+- **Fiche** : deux colonnes 54 / 46. La photo occupe toute la hauteur de la colonne droite, avec titre, métadonnées et auteur sur un voile ; la colonne gauche garde les actions et les ingrédients. Les étapes et les avis s'ouvrent dans des modales de 840 × 500 : la page reste une vue d'ensemble.
+- **Cuisson** : la photo de la recette occupe 46 % de la largeur, la consigne 54 %. La consigne n'est **jamais ellipsée** : elle est écrite à taille fixe (28) dans une zone défilante, suivie immédiatement de la carte de réglage ; pas de grand vide entre les deux. La carte de pesée n'affiche que le poids cible (pas le libellé du pas, qui duplique la consigne) et la tare est un bouton. Précédent est une pastille chevron, sans mot.
+- Aucune règle métier n'est modifiée par ces écrans : seuls les appels existants (`tare`, `startJob`, `push(CookScreen)`) sont réutilisés.
+
+## Guidage de cuisson
+
+Le guide applique une règle simple : **une étape, une action principale, un état lisible**.
+
+- **États** : à faire, à vérifier (réglage importé), en cours, en pause, arrêtée, faite, passée. L'état détermine l'unique gros bouton de la zone d'action : `J'ai vérifié le réglage`, `Lancer`, `Relancer` ou `Étape faite`. Le chevron suivant reste inactif tant que l'étape n'est ni faite ni passée ; le clic explique pourquoi. Les fonctions secondaires ne sont pas des boutons pleine largeur sur la photo. La ligne explicative du réglage importé est supprimée : le bouton principal dit déjà quoi faire ; l'avertissement de sécurité, lui, reste.
+- **Pied compact** : le retour est à gauche hors photo ; l'action est dans l'**angle bas droit**, en pastille arrondie (rayon 999). Il n'y a **plus de chevron suivant séparé** : quand l'action `J'ai vérifié le réglage` ou `Lancer` existe, c'est elle qui occupe la zone ; quand elle n'existe pas (étape faite ou passée), le bouton `Étape suivante` / `Terminer` prend sa place, avec son chevron à droite. Hauteur réduite à 48, libellé centré verticalement, fond arrondi forcé pour ne jamais retomber sur un rectangle selon l'appareil.
+- **Consultation et exceptions** : le bouton `Sommaire` ouvre la liste complète des étapes (textes entiers, réglages, états) **sans déplacer l'étape courante**. Son pied porte les exceptions de l'étape courante : `Passer cette étape` si elle n'est pas faite, `Refaire` si elle l'est déjà, et `Annuler la recette` pour abandonner le guide. Pendant un programme, le sommaire est en lecture seule et le bandeau indique le verrouillage.
+- **Progression** : la seule façon d'avancer est `Étape faite` (manuelle), la fin du programme (machine), ou `Passer cette étape` avec confirmation. `Refaire` remet une étape faite ou passée dans le circuit. Le fait, le passage et l'étape courante sont enregistrés (`guidedDone`, `guidedSkipped`, `guidedStep`) et repris après redémarrage.
+- **Ajustement** : le lien discret `Modifier` de la carte de réglage ouvre l'éditeur lié à l'étape ; `Appliquer` revient au guide avec le réglage effectif, sans écrire dans la recette Lidl. `Réinitialiser` revient au réglage d'origine. On lance ensuite l'étape depuis le guide. Le réglage ajusté est conservé pour la recette en cours, puis oublié à la fin, au redémarrage de la recette ou au démarrage d'une autre recette.
+- **Fin de programme** : pas de saut automatique. L'écran reste sur `Programme terminé`, le signal sonore prévient, le chevron suivant s'active quand l'utilisateur est prêt. Le message `Bon appétit !` est un bandeau vert avec un texte clair.
+- **Focus** : pendant un programme actif, la navigation du guide et la sortie de l'écran sont verrouillées ; la barre machine garde Pause et Stop. Après Stop, on peut quitter et reprendre plus tard.
+- **Fiche et accueil** : sur l'accueil, une **seule ligne** `Recette en cours · <recette> · étape X · Y/Z faites`, cliquable pour reprendre, avec un bouton `Annuler` à droite et 24 de marge latérale. Dans la fiche, `Reprendre · étape X` et une rangée `Recommencer` / `Annuler`. `Recommencer` repart de zéro ; `Annuler la recette` abandonne le guide (confirmation, arrêt du programme actif si besoin) sans effacer la recette, les favoris ni les notes. L'annulation existe aussi au pied du sommaire.
+- Aucune règle machine n'est modifiée : le guide ne fait qu'appeler `startJob`, `tare`, et les commandes existantes.
+
 ## Focus et navigation
 
 Les vues interactives reçoivent un anneau de focus BRAND de 3 unités ; sur fond BRAND, le focus est ivoire. Sur API 26+, le focus highlight Android blanc est désactivé après vérification de version. Sur API 23, les anneaux personnalisés fonctionnent sans appeler l'API 26.

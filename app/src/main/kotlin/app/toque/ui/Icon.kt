@@ -12,7 +12,7 @@ class Icon(private val context: Context, var kind: Kind, color: Int) : View(cont
     enum class Kind {
         BACK, SEARCH, PLAY, PAUSE, STOP, THERMO, SPEED, CLOCK, REVERSE, SCALE, BOOK, STAR, STAR_FILLED,
         SETTINGS, PLUS, MINUS, CHECK, CLOSE, KNEAD, STEAM, FLAME, BOLT, SYNC, LID, WARNING, HOME, WHISK, EGG,
-        CHEVRON, LINK, INFO, POT, TIMER, BLADE, MENU, CHEF_HAT, WRENCH, EGG_MOLLET, EGG_COQUE,
+        CHEVRON, LINK, INFO, POT, TIMER, BLADE, MENU, CHEF_HAT, WRENCH, EGG_MOLLET, EGG_COQUE, PIZZA, NAPOLI,
     }
 
     var color: Int = color
@@ -95,10 +95,8 @@ class Icon(private val context: Context, var kind: Kind, color: Int) : View(cont
         p.reset()
         when (kind) {
             Kind.BACK -> {
-                // Flèche pleine et simple : hampe horizontale + tête, sans le chevron sec d'avant.
-                p.moveTo(6.5f, 12f); p.lineTo(18f, 12f)
-                p.moveTo(6.5f, 12f); p.lineTo(11.5f, 7f)
-                p.moveTo(6.5f, 12f); p.lineTo(11.5f, 17f)
+                // Même chevron que CHEVRON, mais tourné vers la gauche : une seule flèche dans l'app.
+                p.moveTo(15f, 5f); p.lineTo(8f, 12f); p.lineTo(15f, 19f)
                 canvas.drawPath(p, stroke)
             }
             Kind.CHEVRON -> { p.moveTo(9f, 5f); p.lineTo(16f, 12f); p.lineTo(9f, 19f); canvas.drawPath(p, stroke) }
@@ -157,9 +155,52 @@ class Icon(private val context: Context, var kind: Kind, color: Int) : View(cont
             Kind.CHECK -> { p.moveTo(5f, 12.5f); p.lineTo(10f, 17.5f); p.lineTo(19f, 7f); canvas.drawPath(p, stroke) }
             Kind.CLOSE -> { canvas.drawLine(6f, 6f, 18f, 18f, stroke); canvas.drawLine(18f, 6f, 6f, 18f, stroke) }
             Kind.KNEAD -> {
-                p.moveTo(4f, 15f); p.cubicTo(4f, 9f, 9f, 7f, 12f, 9f); p.cubicTo(15f, 7f, 20f, 9f, 20f, 15f)
-                p.cubicTo(20f, 19f, 4f, 19f, 4f, 15f); p.close(); canvas.drawPath(p, stroke)
-                canvas.drawLine(9f, 12.5f, 11f, 14.5f, stroke); canvas.drawLine(13f, 12.5f, 15f, 14.5f, stroke)
+                // Forme de pâte / pain : ovale allongé avec deux marques en surface.
+                p.reset()
+                p.moveTo(5f, 14f)
+                p.cubicTo(5f, 7f, 19f, 7f, 19f, 14f)
+                p.cubicTo(19f, 18f, 5f, 18f, 5f, 14f)
+                p.close()
+                canvas.drawPath(p, stroke)
+                canvas.drawLine(9f, 9f, 11f, 11f, stroke)
+                canvas.drawLine(15f, 9f, 13f, 11f, stroke)
+            }
+            Kind.PIZZA, Kind.NAPOLI -> {
+                // Part de pizza : le pictogramme lisible même petit. Une pizza vue de dessus
+                // surchargée de points se lit comme un dé ; deux ou trois toppings alignés
+                // font un visage. D'où des garnitures de formes et de tailles différentes.
+                stroke.strokeWidth = 1.8f
+                p.reset()
+                p.moveTo(3.4f, 7.8f)
+                p.cubicTo(5.8f, 4f, 18.2f, 4f, 20.6f, 7.8f)
+                p.lineTo(12f, 21.4f)
+                p.close()
+                canvas.drawPath(p, stroke)
+                // Croûte : arc intérieur ; plus large sur la napolitaine.
+                p.reset()
+                if (kind == Kind.NAPOLI) {
+                    p.moveTo(6.4f, 10.4f)
+                    p.cubicTo(8.6f, 6.8f, 15.4f, 6.8f, 17.6f, 10.4f)
+                } else {
+                    p.moveTo(5.8f, 9.6f)
+                    p.cubicTo(8.2f, 6.2f, 15.8f, 6.2f, 18.2f, 9.6f)
+                }
+                canvas.drawPath(p, stroke)
+                if (kind == Kind.PIZZA) {
+                    canvas.drawCircle(9.8f, 11.9f, 1.5f, fill)
+                    canvas.drawCircle(14.4f, 13.0f, 1.35f, fill)
+                    // Olive : anneau net, au trait plus fin que la croûte.
+                    val w = stroke.strokeWidth
+                    stroke.strokeWidth = 1.15f
+                    canvas.drawCircle(11.4f, 15.6f, 1.35f, stroke)
+                    stroke.strokeWidth = w
+                    basilOn(canvas, 13.4f, 17.0f, 35f)
+                } else {
+                    canvas.drawCircle(10.4f, 12.6f, 1.7f, fill)
+                    canvas.drawCircle(14.4f, 14.0f, 1.45f, fill)
+                    basilOn(canvas, 12.0f, 17.0f, -15f)
+                    basilOn(canvas, 15.6f, 11.6f, 55f)
+                }
             }
             Kind.STEAM -> {
                 for (x in floatArrayOf(7f, 12f, 17f)) {
@@ -254,6 +295,15 @@ class Icon(private val context: Context, var kind: Kind, color: Int) : View(cont
                 canvas.drawLine(7f, 6f, 17f, 6f, stroke); canvas.drawLine(12f, 3.5f, 12f, 6f, stroke)
             }
         }
+        canvas.restore()
+    }
+
+    /** Feuille de basilic : petite ellipse pleine, orientée. */
+    private fun basilOn(canvas: Canvas, cx: Float, cy: Float, angle: Float) {
+        canvas.save()
+        canvas.rotate(angle, cx, cy)
+        rect.set(cx - 1.25f, cy - 0.55f, cx + 1.25f, cy + 0.55f)
+        canvas.drawOval(rect, fill)
         canvas.restore()
     }
 
