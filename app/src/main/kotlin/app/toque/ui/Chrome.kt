@@ -209,6 +209,8 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
     private val label = Ui.ellipsize(Ui.text(a, "", 20f, Ui.TEXT, Ui.MEDIUM))
     private val state = Ui.ellipsize(Ui.text(a, "", 20f, Ui.TEXT2))
     private val time = Ui.text(a, "", 40f, Ui.TEXT, Ui.LIGHT)
+    /** Le total du programme, à côté du temps écoulé : « 03:20 / 08:00 ». */
+    private val total = Ui.text(a, "", 22f, Ui.TEXT2, Ui.MEDIUM)
     private val progress = ProgressLine(a)
     private val chips = Ui.horizontal(a)
     private val speedChip = Ui.chip(a, "", Icon.Kind.SPEED, Ui.TEXT)
@@ -230,7 +232,10 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
         left.addView(state, Ui.lp(t = 4))
         jobRow.addView(left, LinearLayout.LayoutParams(Ui.u(230), Ui.WRAP))
         val mid = Ui.vertical(a, Gravity.CENTER_HORIZONTAL)
-        mid.addView(time, Ui.lp(Ui.WRAP, Ui.WRAP))
+        val timeRow = Ui.horizontal(a, Gravity.CENTER)
+        timeRow.addView(time, Ui.lp(Ui.WRAP, Ui.WRAP))
+        timeRow.addView(total, Ui.lp(Ui.WRAP, Ui.WRAP, l = 8))
+        mid.addView(timeRow, Ui.lp(Ui.WRAP, Ui.WRAP))
         mid.addView(progress, Ui.lp(Ui.MATCH, Ui.u(6), t = 6))
         jobRow.addView(mid, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { leftMargin = Ui.u(10); rightMargin = Ui.u(16) })
         chips.addView(speedChip, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
@@ -290,10 +295,12 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
             label.text = "Turbo"
             state.text = tr("Relâchez pour arrêter")
             time.text = "●"
+            total.visibility = View.GONE
             progress.progress = 0f
             setButtons(running = false, ended = false, turbo = true)
             return
         }
+        total.visibility = View.VISIBLE
         label.text = s.jobLabel
         state.text = when (st) {
             JobState.STARTING -> if (s.elapsedMs == 0L) tr("Démarrage…") else tr("Reprise…")
@@ -314,7 +321,9 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
             JobState.ABORTED -> Ui.DANGER
             else -> Ui.TEXT2
         })
-        time.text = if (st == JobState.FINISHED) "00:00" else Ui.clock(s.remainingMs)
+        // Le barreau affiche le temps parcouru sur le total : « 03:20 / 08:00 ».
+        time.text = Ui.clock(s.elapsedMs)
+        total.text = " / " + Ui.clock(s.totalMs)
         progress.progress = if (s.totalMs > 0) s.elapsedMs.toFloat() / s.totalMs else 0f
         progress.color = if (s.jobTempLevel > 0) Ui.ACCENT else Ui.COOL
         // Impulsion : la pastille de vitesse devient une lame, le temps du brassage.
