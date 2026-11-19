@@ -117,17 +117,17 @@ class ProgrammeRunScreen(
         val left = Ui.vertical(c)
         left.setPadding(Ui.u(26), Ui.u(16), Ui.u(22), Ui.u(20))
 
-        heading = Ui.text(c, tr("Préparation"), 20f, Ui.TEXT3, Ui.MEDIUM)
+        heading = Ui.text(c, tr("Préparation"), 22f, Ui.TEXT2, Ui.MEDIUM)
         left.addView(heading)
         // Le compteur de l'écran vit en haut : « Reste 03:59 ». Il remplace le doublon qui
         // traînait en bas de la page.
         remainingText = Ui.text(c, "", 44f, Ui.TEXT, Ui.LIGHT)
         remainingText.visibility = View.GONE
-        left.addView(remainingText, Ui.lp(t = 4))
+        left.addView(remainingText, Ui.lp(t = 18))
         // Même place réservée dans tous les états : le libellé apparaît et disparaît sans faire
         // sauter le reste de l'écran. Rien de technique.
         impulseText = Ui.text(c, "", 20f, Ui.ACCENT, Ui.MEDIUM)
-        left.addView(impulseText, Ui.lp(Ui.MATCH, Ui.u(26), t = 2))
+        left.addView(impulseText, Ui.lp(Ui.MATCH, Ui.u(26), t = 6))
 
         stepText = Ui.text(c, "", 26f, Ui.TEXT).apply {
             setLineSpacing(0f, 1.15f)
