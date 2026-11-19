@@ -62,10 +62,11 @@ internal object Knob {
 
     // Couleurs du cadran, volontairement locales : rien de la palette d'origine n'est modifié.
     private const val SHADE = 0xFF4B483F.toInt()
-    /** Crans inactifs : gris clair, volontairement peu appuyé. */
-    private const val TICK_IDLE = 0xFFC7D0C9.toInt()
-    /** Crans parcourus : ambre doux, sans le contraste franc de l'ancienne teinte. */
-    private const val TICK_DONE = 0xFFA9D8B8.toInt()
+    // Crans : les couleurs de l'interface, plus de gris propre au cadran. À 0xC7D0C9 ils se
+    // lisaient comme un voile transparent posé sur la face ; ils reprennent maintenant l'encre
+    // des textes secondaires et, une fois parcourus, le vert de l'accent.
+    private val TICK_IDLE = T.TICK_IDLE
+    private val TICK_DONE = T.TICK_DONE
     private const val CAP = 0xFFDCD9D4.toInt()
 
     private val tickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -104,7 +105,9 @@ internal object Knob {
         val side = (clipRadius * 2f).toInt() + 2
         val key = side * 4096 + room.toInt().coerceIn(0, 4095)
         val bitmap = shadowCache.getOrPut(key) { buildShadow(side, r, room) }
-        canvas.drawBitmap(bitmap, cx - clipRadius, cy - clipRadius, shadowPaint)
+        // Le bitmap fait side = 2 × clipRadius + 2 : on le cale sur le même axe que le disque,
+        // sinon l'ombre et son trou intérieur sont décalés d'un pixel.
+        canvas.drawBitmap(bitmap, cx - side / 2f, cy - side / 2f, shadowPaint)
     }
 
     private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -131,7 +134,11 @@ internal object Knob {
                 val dy = y + 0.5f - center
                 val dDial = sqrt(dx * dx + dy * dy)
                 // Sous le bouton : sa propre ombre est masquée, et la face reste intacte.
-                if (dDial < rim * 0.995f) continue
+                // Couverture douce sur 3 px : un seuil binaire dessinait le cercle du trou au
+                // pixel près, et son escalier se lisait sur toute la couronne d'ombre — fort en
+                // bas, plus léger à gauche et en haut.
+                val disc = smooth(rim - 1.5f, rim + 1.5f, dDial)
+                if (disc <= 0f) continue
                 // Distance au disque d'ombre : même rayon, centre décalé.
                 val sx = dx - offX
                 val sy = dy - offY
@@ -142,7 +149,7 @@ internal object Knob {
                 // Fenêtre : l'ombre s'éteint avant le bord de la vue (aucune arête droite).
                 val window = 1f - smooth(0.75f, 1f, (dDial - rim) / room)
                 if (window <= 0f) continue
-                val a = (0.66f * body * window * 255f).toInt().coerceIn(0, 255)
+                val a = (0.66f * body * window * disc * 255f).toInt().coerceIn(0, 255)
                 if (a > 0) pixels[y * side + x] = (a shl 24) or rgb
             }
         }

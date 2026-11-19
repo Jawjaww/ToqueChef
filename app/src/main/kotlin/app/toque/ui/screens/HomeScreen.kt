@@ -1,7 +1,10 @@
 package app.toque.ui.screens
 
+import android.graphics.Outline
+import android.graphics.drawable.StateListDrawable
 import android.view.Gravity
 import android.view.View
+import android.view.ViewOutlineProvider
 import android.widget.LinearLayout
 import android.widget.TextView
 import app.toque.Prefs
@@ -62,7 +65,7 @@ class HomeScreen(a: MainActivity) : Screen(a) {
         strip.setPadding(Ui.u(26), 0, Ui.u(20), 0)
         // Trois cartes et demie visibles : même règle que la barre de programmes.
         val cardWidth = Ui.u(minOf(300f, (Ui.widthUnits - 2 * 26f) / 3.4f))
-        val (t1, s1) = menuCard(asset = "recipes", title = tr("Recettes"), sub = "") { a.push(RecipesScreen(a)) }
+        val (t1, s1) = menuCard(asset = "recipes", title = tr("Recettes"), sub = "", fullBleed = true) { a.push(RecipesScreen(a)) }
         recipesSub = s1
         strip.addView(t1, cardLp(cardWidth))
         strip.addView(menuCard(asset = "manual", title = tr("Cuisson manuelle"), sub = tr("Temps, chaleur, vitesse")) { a.push(ManualScreen(a)) }.first, cardLp(cardWidth))
@@ -94,18 +97,45 @@ class HomeScreen(a: MainActivity) : Screen(a) {
         icon: Icon.Kind? = null,
         title: String,
         sub: String,
+        fullBleed: Boolean = false,
         onClick: () -> Unit,
     ): Pair<LinearLayout, TextView> {
         val card = Ui.vertical(c)
-        card.setPadding(Ui.u(12), Ui.u(12), Ui.u(12), Ui.u(14))
+        // Photo au bord (modèle des programmes) : aucune marge intérieure, la carte rogne
+        // elle-même ses coins. Les visuels détourés gardent, eux, leur marge de respiration.
+        val inset = if (fullBleed) 0 else 12
+        card.setPadding(Ui.u(inset), Ui.u(inset), Ui.u(inset), Ui.u(14))
         Ui.focusable(card, 26f, normal = app.toque.ui.design.T.CARD_WHITE, pressed = Ui.SURFACE3)
+
+        // La photo couvre toute la carte : le liseré de focus doit donc être peint en
+        // avant-plan, sinon elle le recouvre sur toute sa hauteur (même règle que les programmes).
+        if (fullBleed) {
+            card.outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: Outline) {
+                    outline.setRoundRect(0, 0, view.width, view.height, Ui.uf(26f))
+                }
+            }
+            card.clipToOutline = true
+            card.foreground = StateListDrawable().apply {
+                addState(
+                    intArrayOf(android.R.attr.state_focused),
+                    Ui.round(app.toque.ui.design.T.CLEAR, 26f, Ui.BRAND, 3.2f),
+                )
+                addState(intArrayOf(), Ui.round(app.toque.ui.design.T.CLEAR, 26f))
+            }
+        }
 
         // Photo détourée quand elle existe ; sinon une grande icône, cadrée dans la même zone
         // pour que la bande reste alignée. Aucune photo trouvée ne veut dire « Favoris » ni
         // « Réglages » : mieux vaut l'icône qu'une photo hors sujet.
         if (asset != null) {
             val photo = android.widget.ImageView(c)
-            photo.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            // Une scène pleine (sans transparence) remplit la carte ; un détourage reste entier.
+            photo.scaleType = if (fullBleed) {
+                android.widget.ImageView.ScaleType.CENTER_CROP
+            } else {
+                android.widget.ImageView.ScaleType.FIT_CENTER
+            }
             photo.setImageBitmap(DesignAssets.bitmap(c, "menus/$asset.webp"))
             card.addView(photo, LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
         } else if (icon != null) {
@@ -114,8 +144,14 @@ class HomeScreen(a: MainActivity) : Screen(a) {
             card.addView(holder, LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
         }
 
-        card.addView(Ui.text(c, title, 21f, Ui.TEXT, Ui.MEDIUM).apply { setLineSpacing(0f, 1.02f) }, Ui.lp(t = 8))
+        val titleView = Ui.text(c, title, 21f, Ui.TEXT, Ui.MEDIUM).apply { setLineSpacing(0f, 1.02f) }
         val s = Ui.ellipsize(Ui.text(c, sub, 20f, Ui.TEXT2), 2)
+        if (fullBleed) {
+            // La marge du texte remplace celle de la carte, partie avec la photo.
+            titleView.setPadding(Ui.u(14), 0, Ui.u(14), 0)
+            s.setPadding(Ui.u(14), 0, Ui.u(14), 0)
+        }
+        card.addView(titleView, Ui.lp(t = 8))
         card.addView(s, Ui.lp(t = 3))
         card.isClickable = true
         card.setOnClickListener { onClick() }

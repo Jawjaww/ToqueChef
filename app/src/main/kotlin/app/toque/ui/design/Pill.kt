@@ -77,9 +77,15 @@ class PillBackground(
         )
 
         if (focused) {
+            // Le liseré est rentré de 3 unités : posé sur le bord, il tombait à moitié hors de la
+            // face et disparaissait sur le fond clair — invisible sur une pastille verte.
             paint.strokeWidth = Ui.uf(2.4f)
             paint.color = focusColour
-            canvas.drawRoundRect(rect, radius, radius, paint)
+            val gap = Ui.uf(3f)
+            canvas.drawRoundRect(
+                rect.left + gap, rect.top + gap, rect.right - gap, rect.bottom - gap,
+                radius - gap, radius - gap, paint,
+            )
         }
     }
 
@@ -122,6 +128,18 @@ object Pills {
         faceTop = app.toque.core.design.Palette.START_TOP,
         faceBottom = app.toque.core.design.Palette.START_BOTTOM,
         border = app.toque.core.design.Palette.START_BOTTOM,
+        corner = -1f,
+    )
+
+    /**
+     * Action principale ronde : même face verte, mais anneau de focus **clair**. Sur le vert, le
+     * liseré vert par défaut disparaîtrait ; le blanc garde le focus lisible au pourtour du disque.
+     */
+    fun accentCircle(): PillBackground = PillBackground(
+        faceTop = app.toque.core.design.Palette.START_TOP,
+        faceBottom = app.toque.core.design.Palette.START_BOTTOM,
+        border = app.toque.core.design.Palette.START_BOTTOM,
+        focusColour = T.SURFACE,
         corner = -1f,
     )
 

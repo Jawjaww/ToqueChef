@@ -781,30 +781,26 @@ class Dial(
     }
 }
 
-/** Contrôle principal tactile : dégradé statique, libellé large, focus explicite. */
-/** Bouton de lecture circulaire, comme sur la référence : anneau vert et triangle. */
- /**
- * Bouton de lancement : une pastille **aplatie en haut et en bas** — même forme que le bouton
- * Stop de la barre machine (rayon = demi-hauteur) — mais en orange et portant son libellé.
- * Le libellé suit l'état : « Démarrer » ou « Reprendre ».
+/**
+ * Bouton de lancement : une **pastille ronde** pleine, vert accent et triangle blanc. La forme
+ * suffit à nommer l'action ; le libellé (« Démarrer » ou « Reprendre ») reste dans la description
+ * d'accessibilité, et la pastille ne prend plus la largeur d'un mot sous les molettes.
  */
 class PlayButton(context: Context, private val action: () -> Unit) : LinearLayout(context) {
     private val icon = Icon(context, Icon.Kind.PLAY, T.SURFACE)
-    private val label = Ui.text(context, tr("Démarrer"), 22f, T.SURFACE, Ui.MEDIUM)
+    private var label = tr("Démarrer")
 
     init {
-        // Rectangle affiné : pictogramme et mot côte à côte, hauteur contenue, beaucoup d'air
-        // autour. Un carré plein aurait pesé plus lourd que l'action qu'il déclenche.
         orientation = HORIZONTAL
         gravity = Gravity.CENTER
-        minimumHeight = Ui.u(START_HEIGHT)
-        setPadding(Ui.u(46), Ui.u(2), Ui.u(50), Ui.u(2))
-        addView(icon, LayoutParams(Ui.u(22), Ui.u(22)).apply { rightMargin = Ui.u(10) })
-        addView(label, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
-        background = Pills.accent()
+        // Carré : le fond arrondi au demi-côté devient un disque exact.
+        minimumWidth = Ui.u(DIAMETER)
+        minimumHeight = Ui.u(DIAMETER)
+        addView(icon, LayoutParams(Ui.u(40), Ui.u(40)))
+        background = Pills.accentCircle()
         isClickable = true
         isFocusable = true
-        contentDescription = tr("Démarrer")
+        contentDescription = label
         setOnClickListener {
             if (isEnabled) {
                 performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
@@ -819,13 +815,13 @@ class PlayButton(context: Context, private val action: () -> Unit) : LinearLayou
     }
 
     fun setLabel(text: String) {
-        label.text = text
+        label = text
         contentDescription = text
     }
 
     private companion object {
-        /** Hauteur du rectangle, en unités : c'est aussi le double du rayon des coins. */
-        const val START_HEIGHT = 46f
+        /** Diamètre de la pastille, en unités : plus grande que les commandes rondes (67). */
+        const val DIAMETER = 112f
     }
 }
 

@@ -62,6 +62,13 @@ object T {
     val DIAL_TEXT = 0xFF98A094.toInt()
     /** Gris de la légende des cadrans : encore plus doux que la valeur. */
     val DIAL_LEGEND = 0xFFA3AA9D.toInt()
+    /**
+     * Crans de molette au repos. Ils ne doivent pas lire comme un voile : c'est le gris des textes
+     * secondaires de toute l'application (≈ 5,9:1 sur la face blanche), pas un gris translucide.
+     */
+    val TICK_IDLE = Palette.TEXT2
+    /** Crans parcourus : l'encre verte des commandes actives, la même que les icônes allumées. */
+    val TICK_DONE = Palette.BRAND
 
     val BRAND = Palette.BRAND
     val BRAND_PRESSED = Palette.BRAND_PRESSED
