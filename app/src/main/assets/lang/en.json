@@ -1,6 +1,5 @@
 {
   "_name": "English",
-  "%d favoris": "%d favourites",
   "%d pers.": "Serves %d",
   "%d recettes": "%d recipes",
   "%d recettes Lidl": "%d Lidl recipes",
@@ -14,7 +13,6 @@
   "%s/5 · %d notes": "%s/5 · %d ratings",
   "(%d en échec, réessayées à la prochaine synchro)": "(%d failed, retried at the next sync)",
   "(aucune nouveauté reçue : si ça persiste, utilisez « Ouvrir l'appli d'origine »)": "(nothing new received: if this persists, use “Open the stock app”)",
-  "1 favori": "1 favourite",
   "1 recette": "1 recipe",
   "30 min max": "30 min max",
   "Accessoire": "Accessory",
@@ -38,7 +36,6 @@
   "Arrêtez d'abord le programme en cours": "Stop the current program first",
   "Arrêté": "Stopped",
   "Attendez l'arrêt complet du moteur": "Wait for the motor to stop completely",
-  "Aucun favori": "No favourites",
   "Aucun favori pour l'instant.\nTouchez l'étoile d'une recette pour l'ajouter.": "No favourites yet.\nTap a recipe's star to add it.",
   "Aucun programme": "No program",
   "Aucune phase active": "No active phase",

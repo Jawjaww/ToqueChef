@@ -22,14 +22,13 @@ import java.util.Date
 class HomeScreen(a: MainActivity) : Screen(a) {
     override val title = tr("Accueil")
     private lateinit var recipesSub: TextView
-    private lateinit var favSub: TextView
     private lateinit var settingsSub: TextView
     private lateinit var resumeCard: LinearLayout
     private lateinit var resumeText: TextView
     private var unsub: (() -> Unit)? = null
 
     override fun build(): View {
-        // L'accueil ne montre que les six menus : ni horloge, ni date, ni recherche. Cette page
+        // L'accueil ne montre que les cinq menus : ni horloge, ni date, ni recherche. Cette page
         // sert à choisir où aller, rien d'autre — une horloge y prenait un tiers de la largeur
         // pour une information que la barre du haut affiche déjà.
         val root = Ui.vertical(c)
@@ -69,11 +68,8 @@ class HomeScreen(a: MainActivity) : Screen(a) {
         recipesSub = s1
         strip.addView(t1, cardLp(cardWidth))
         strip.addView(menuCard(asset = "manual", title = tr("Cuisson manuelle"), sub = tr("Temps, chaleur, vitesse"), fullBleed = true) { a.push(ManualScreen(a)) }.first, cardLp(cardWidth))
-        strip.addView(menuCard(asset = "programs", title = tr("Programmes"), sub = tr("Pétrir, vapeur, rissoler")) { a.push(ProgramsScreen(a)) }.first, cardLp(cardWidth))
-        strip.addView(menuCard(asset = "scale", title = tr("Balance"), sub = tr("Peser au gramme")) { a.push(ScaleScreen(a)) }.first, cardLp(cardWidth))
-        val (t5, s5) = menuCard(asset = null, icon = Icon.Kind.STAR, title = tr("Favoris"), sub = "") { a.push(RecipesScreen(a, favorites = true)) }
-        favSub = s5
-        strip.addView(t5, cardLp(cardWidth))
+        strip.addView(menuCard(asset = "programs", title = tr("Programmes"), sub = tr("Pétrir, vapeur, rissoler"), fullBleed = true) { a.push(ProgramsScreen(a)) }.first, cardLp(cardWidth))
+        strip.addView(menuCard(asset = "scale", title = tr("Balance"), sub = tr("Peser au gramme"), fullBleed = true) { a.push(ScaleScreen(a)) }.first, cardLp(cardWidth))
         val (t6, s6) = menuCard(asset = null, icon = Icon.Kind.SETTINGS, title = tr("Réglages"), sub = "") { a.push(SettingsScreen(a)) }
         settingsSub = s6
         strip.addView(t6, cardLp(cardWidth, last = true))
@@ -126,8 +122,8 @@ class HomeScreen(a: MainActivity) : Screen(a) {
         }
 
         // Photo détourée quand elle existe ; sinon une grande icône, cadrée dans la même zone
-        // pour que la bande reste alignée. Aucune photo trouvée ne veut dire « Favoris » ni
-        // « Réglages » : mieux vaut l'icône qu'une photo hors sujet.
+        // pour que la bande reste alignée. Aucune photo trouvée ne veut dire « Réglages » :
+        // mieux vaut l'icône qu'une photo hors sujet.
         if (asset != null) {
             val photo = android.widget.ImageView(c)
             // Une scène pleine (sans transparence) remplit la carte ; un détourage reste entier.
@@ -171,8 +167,6 @@ class HomeScreen(a: MainActivity) : Screen(a) {
             n == 0 -> tr("Aucune recette Lidl pour l'instant")
             else -> tr("%d recettes Lidl", n)
         }
-        val favs = repo.index.entries.count { it.favorite }
-        favSub.text = if (favs == 0) tr("Aucun favori") else if (favs == 1) tr("1 favori") else tr("%d favoris", favs)
         settingsSub.text = a.prefs.mode.label
         val guided = a.prefs.guidedRecipe
         val title = if (guided.isEmpty()) null else repo.index.entries.firstOrNull { it.id == guided }?.title

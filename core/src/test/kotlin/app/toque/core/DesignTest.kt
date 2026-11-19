@@ -129,7 +129,7 @@ class DesignTest {
         // Un jeu partiel n'a pas de sens : les trois zones du décor, ou aucune.
         assertTrue("Jeu de décor incomplet : " + images.joinToString { it.name }, images.isEmpty() || images.size == 3)
 
-        // Les six images du carrousel d'accueil suivent les mêmes règles, avec leur propre budget.
+        // Les quatre visuels du carrousel d'accueil suivent les mêmes règles, avec leur propre budget.
         val menus = File("../app/src/main/assets/menus")
         val menuImages = if (menus.isDirectory) {
             menus.listFiles()!!.filter { it.isFile && it.extension.lowercase() in setOf("webp", "jpg", "jpeg", "png") }
