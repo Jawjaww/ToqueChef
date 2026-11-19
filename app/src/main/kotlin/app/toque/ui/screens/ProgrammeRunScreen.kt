@@ -8,6 +8,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import app.toque.core.i18n.tr
 import app.toque.core.machine.EventType
+import app.toque.core.machine.JobKind
 import app.toque.core.machine.JobState
 import app.toque.core.machine.Prolong
 
@@ -317,10 +318,14 @@ class ProgrammeRunScreen(
                     val chip = Ui.button(c, "+" + Ui.duration(extra), Ui.Style.SECONDARY, null, height = 64) {
                         a.machine.adjust(totalMs = (totalSec + extra) * 1000L) { v ->
                             if (!v.ok) {
-                                a.toast(tr("Pas plus de 2 min d'affilée : laissez le moteur souffler."))
-                            } else if (!advisedRest) {
-                                // Conseil, pas une règle : le moteur a assez tourné pour mériter
-                                // une pause, et l'utilisateur reste libre de continuer.
+                                // La règle machine dit elle-même pourquoi elle refuse (durée
+                                // maximale du programme, mélange chaud…) : on relaie son message
+                                // au lieu d'un avertissement générique qui parle de 2 minutes.
+                                a.toast(v.message)
+                            } else if (!advisedRest && kind == JobKind.KNEAD) {
+                                // Conseil, pas une règle, et seulement pour le pétrissage : c'est
+                                // le seul travail de cet écran qui chauffe vraiment le moteur. Une
+                                // cuisson lente à vitesse 1 peut tourner longtemps sans risque.
                                 val cap = Prolong.ruleFor(kind!!).maxTotalSeconds
                                 if (totalSec + extra >= cap * 3 / 4) {
                                     advisedRest = true
@@ -332,6 +337,9 @@ class ProgrammeRunScreen(
                     }
                     prolongRow.addView(chip, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { rightMargin = Ui.u(10) })
                 }
+                // La durée ne se règle plus une fois le programme parti : le −/+ de la ligne
+                // de temps ne pilotait que le départ. Seules les pastilles d'extension restent.
+                timeRow.visibility = View.GONE
                 // Rien d'autre : pas de message fugitif, la barre du bas porte déjà Pause et Stop.
                 backButton.visibility = View.GONE
                 nextPill.visibility = View.GONE

@@ -79,6 +79,7 @@ Le guide applique une règle simple : **une étape, une action principale, un é
 - **Focus** : pendant un programme actif, la navigation du guide et la sortie de l'écran sont verrouillées ; la barre machine garde Pause et Stop. Après Stop, on peut quitter et reprendre plus tard.
 - **Fiche et accueil** : sur l'accueil, une **seule ligne** `Recette en cours · <recette> · étape X · Y/Z faites`, cliquable pour reprendre, avec un bouton `Annuler` à droite et 24 de marge latérale. Dans la fiche, `Reprendre · étape X` et une rangée `Recommencer` / `Annuler`. `Recommencer` repart de zéro ; `Annuler la recette` abandonne le guide (confirmation, arrêt du programme actif si besoin) sans effacer la recette, les favoris ni les notes. L'annulation existe aussi au pied du sommaire.
 - Aucune règle machine n'est modifiée : le guide ne fait qu'appeler `startJob`, `tare`, et les commandes existantes.
+- **Pendant un programme** : la durée ne se règle plus — la ligne `− N min +` disparaît dès le départ, seules les pastilles d'extension (`+30 s`, `+1 min`, `+2 min`) restent. L'alerte de chauffe du moteur est réservée au **pétrissage** : une cuisson lente à vitesse 1 peut tourner longtemps sans risque, elle ne doit pas afficher d'avertissement de repos.
 
 ## Focus et navigation
 

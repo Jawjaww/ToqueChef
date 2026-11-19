@@ -516,7 +516,6 @@
   "%d %s · c'est bon": "%d %s · that's it",
   "%d / %d %s": "%d / %d %s",
   "%d %s · retirer %d %s": "%d %s · remove %d %s",
-  "Pas plus de 2 min d'affilée : laissez le moteur souffler.": "No more than 2 min in one go: let the motor cool down.",
   "Le moteur a beaucoup tourné. Un instant de repos lui fera du bien.": "The motor has worked a lot. A short rest will do it good.",
   "Retour": "Back",
   "Légumes": "Vegetables",
