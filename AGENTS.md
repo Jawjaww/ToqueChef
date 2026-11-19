@@ -183,7 +183,7 @@ If you were asked to change Toque rather than install it: `core/` is pure Kotlin
 holds the protocol, the safety rules, the controller and the recipe parsing; `app/` is the Android
 app (minSdk 23, no AndroidX, views built in code). Run `gradlew :core:test` (unit tests, including a
 check that every interface text has an English translation in `app/src/main/assets/lang/en.json`)
-and `gradlew :app:assembleRelease`. Interface texts are written in French and wrapped in `tr(...)`.
+and `gradlew :app:assembleRelease`. Interface texts are written in French and wrapped in `tr(...)`. Every horizontal card strip (home, programs, recipes) must answer the physical knob through `onKnob` / `onKnobPress`; without it the cursor navigation silently dies.
 Motor safety rules live in `core/.../machine/Safety.kt` and are enforced by `MachineController`:
 keep them strict, and add a test in `ControllerTest` for any behaviour change.
 

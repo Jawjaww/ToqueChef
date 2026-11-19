@@ -26,6 +26,20 @@ class HomeScreen(a: MainActivity) : Screen(a) {
     private lateinit var resumeCard: LinearLayout
     private lateinit var resumeText: TextView
     private var unsub: (() -> Unit)? = null
+    // Cartes du carrousel, dans l'ordre : la molette physique passe de l'une à l'autre.
+    private val menuCards = ArrayList<LinearLayout>()
+    private var selected = 0
+    private lateinit var scroller: android.widget.HorizontalScrollView
+
+    /** Une carte de l'accueil : visuel, textes et destination. */
+    private class Entry(
+        val asset: String?,
+        val icon: Icon.Kind?,
+        val title: String,
+        val sub: String,
+        val bleed: Boolean,
+        val open: () -> Unit,
+    )
 
     override fun build(): View {
         // L'accueil ne montre que les cinq menus : ni horloge, ni date, ni recherche. Cette page
@@ -62,25 +76,62 @@ class HomeScreen(a: MainActivity) : Screen(a) {
         val strip = Ui.horizontal(c)
         // La marge vit dans la bande : premiere carte en retrait, mais coupure au bord ecran.
         strip.setPadding(Ui.u(26), 0, Ui.u(20), 0)
-        // Trois cartes et demie visibles : même règle que la barre de programmes.
-        val cardWidth = Ui.u(minOf(300f, (Ui.widthUnits - 2 * 26f) / 3.4f))
-        val (t1, s1) = menuCard(asset = "recipes", title = tr("Recettes"), sub = "", fullBleed = true) { a.push(RecipesScreen(a)) }
-        recipesSub = s1
-        strip.addView(t1, cardLp(cardWidth))
-        strip.addView(menuCard(asset = "programs", title = tr("Programmes"), sub = tr("Pétrir, vapeur, rissoler"), fullBleed = true) { a.push(ProgramsScreen(a)) }.first, cardLp(cardWidth))
-        strip.addView(menuCard(asset = "manual", title = tr("Cuisson manuelle"), sub = tr("Temps, chaleur, vitesse"), fullBleed = true) { a.push(ManualScreen(a)) }.first, cardLp(cardWidth))
-        strip.addView(menuCard(asset = "scale", title = tr("Balance"), sub = tr("Peser au gramme"), fullBleed = true) { a.push(ScaleScreen(a)) }.first, cardLp(cardWidth))
-        val (t6, s6) = menuCard(asset = null, icon = Icon.Kind.SETTINGS, title = tr("Réglages"), sub = "") { a.push(SettingsScreen(a)) }
-        settingsSub = s6
-        strip.addView(t6, cardLp(cardWidth, last = true))
+        // Même largeur de carte que la barre de programmes : l'accueil est le menu principal,
+        // il ne doit pas être plus petit que l'écran qu'il dessert. Deux cartes et demie visibles.
+        val cardWidth = Ui.u(minOf(352f, (Ui.widthUnits - 2 * 26f) / 2.6f))
+        val entries = listOf(
+            Entry("recipes", null, tr("Recettes"), "", true) { a.push(RecipesScreen(a)) },
+            Entry("programs", null, tr("Programmes"), tr("Pétrir, vapeur, rissoler"), true) { a.push(ProgramsScreen(a)) },
+            Entry("manual", null, tr("Cuisson manuelle"), tr("Temps, chaleur, vitesse"), true) { a.push(ManualScreen(a)) },
+            Entry("scale", null, tr("Balance"), tr("Peser au gramme"), true) { a.push(ScaleScreen(a)) },
+            Entry(null, Icon.Kind.SETTINGS, tr("Réglages"), "", false) { a.push(SettingsScreen(a)) },
+        )
+        for ((i, e) in entries.withIndex()) {
+            val (card, sub) = menuCard(e.asset, e.icon, e.title, e.sub, e.bleed) { e.open() }
+            menuCards += card
+            card.setOnFocusChangeListener { _, focused -> if (focused) selected = i }
+            strip.addView(card, cardLp(cardWidth, last = i == entries.lastIndex))
+            when {
+                e.asset == "recipes" -> recipesSub = sub
+                e.asset == null -> settingsSub = sub
+            }
+        }
 
-        val scroller = android.widget.HorizontalScrollView(c).apply {
+        scroller = android.widget.HorizontalScrollView(c).apply {
             isHorizontalScrollBarEnabled = false
             overScrollMode = View.OVER_SCROLL_NEVER
             addView(strip, android.widget.FrameLayout.LayoutParams(Ui.WRAP, Ui.MATCH))
         }
         root.addView(scroller, LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
         return root
+    }
+
+    /**
+     * Molette physique : une rotation passe à la carte suivante ou précédente, l'appui ouvre
+     * la carte sélectionnée. La carte choisie est toujours ramenée dans la vue.
+     */
+    override fun onKnob(delta: Int): Boolean {
+        if (menuCards.isEmpty()) return false
+        // Si aucune carte n'a encore le focus, la première rotation doit poser le curseur sur
+        // la première carte (ou la dernière, en tournant à gauche), pas sauter la première.
+        val focused = menuCards.indexOfFirst { it.isFocused }
+        selected = if (focused >= 0) {
+            (focused + delta).coerceIn(0, menuCards.lastIndex)
+        } else if (delta > 0) {
+            0
+        } else {
+            menuCards.lastIndex
+        }
+        val card = menuCards[selected]
+        card.requestFocus()
+        scroller.smoothScrollTo(card.left - Ui.u(26), 0)
+        return true
+    }
+
+    override fun onKnobPress(): Boolean {
+        val card = menuCards.getOrNull(selected) ?: return false
+        card.performClick()
+        return true
     }
 
     private fun cardLp(width: Int, last: Boolean = false) = LinearLayout.LayoutParams(width, Ui.MATCH).apply {

@@ -86,6 +86,8 @@ Les vues interactives reçoivent un anneau de focus BRAND de 3 unités ; sur fon
 
 Les flèches D-pad sont laissées au système quand un contrôle a le focus. La calibration du bouton rotatif mémorise maintenant aussi le `deviceId` Android : les touches du périphérique physique sont traitées comme des commandes de molette, tandis que celles de la télécommande D-pad restent disponibles pour le focus TV. Les anciens réglages sans identifiant gardent leur comportement historique. Les évènements AXIS_SCROLL restent pris en charge par `dispatchGenericMotionEvent`. Recalibrer la molette dans Réglages après cette mise à jour pour enregistrer son identifiant.
 
+Toute bande horizontale de cartes (accueil, programmes, recettes) **doit** répondre à la molette physique : `onKnob` passe d'une carte à la suivante ou à la précédente, `onKnobPress` ouvre la carte sélectionnée, et la carte choisie est toujours ramenée dans la vue. Une bande qui laisse la molette sans effet est un défaut de navigation, pas une option : l'accueil en particulier est le menu principal du robot.
+
 ## Budget graphique
 
 - Pas de blur, glassmorphism, ombres dynamiques ni animation décorative.
