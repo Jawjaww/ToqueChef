@@ -607,5 +607,6 @@
   "Le programme en cours sera arrêté. La progression sera perdue. La recette restera disponible.": "The current programme will be stopped. Progress will be lost. The recipe will remain available.",
   "Recette annulée": "Recipe cancelled",
   "Recette en cours · %s · étape %d · %d/%d faites": "Recipe in progress · %s · step %d · %d/%d done",
-  "Recette en cours · %s · étape %d": "Recipe in progress · %s · step %d"
+  "Recette en cours · %s · étape %d": "Recipe in progress · %s · step %d",
+  "Impulsion en cours": "Pulse in progress"
 }

@@ -14,7 +14,9 @@ import app.toque.core.machine.Prolong
 
 import app.toque.core.machine.MachineEvent
 import app.toque.core.machine.Snapshot
+import app.toque.core.machine.StirMode
 import app.toque.core.recipes.Recipe
+import app.toque.core.recipes.StepProgram
 import app.toque.core.recipes.Step
 import app.toque.ui.Icon
 import app.toque.ui.MainActivity
@@ -104,6 +106,8 @@ class ProgrammeRunScreen(
     private lateinit var prolongRow: LinearLayout
     private lateinit var status: TextView
     private lateinit var heading: TextView
+    /** « Impulsion en cours » : sobre, et seulement pendant le brassage. */
+    private lateinit var impulseText: TextView
 
     override fun build(): View {
         val root = Ui.horizontal(c, Gravity.TOP)
@@ -113,6 +117,10 @@ class ProgrammeRunScreen(
 
         heading = Ui.text(c, tr("Préparation"), 20f, Ui.TEXT3, Ui.MEDIUM)
         left.addView(heading)
+        // Même place réservée dans tous les états : le libellé apparaît et disparaît sans faire
+        // sauter le reste de l'écran. Rien de technique : juste « Impulsion en cours ».
+        impulseText = Ui.text(c, "", 20f, Ui.ACCENT, Ui.MEDIUM)
+        left.addView(impulseText, Ui.lp(Ui.MATCH, Ui.u(26), t = 2))
 
         stepText = Ui.text(c, "", 26f, Ui.TEXT).apply {
             setLineSpacing(0f, 1.15f)
@@ -271,6 +279,7 @@ class ProgrammeRunScreen(
     }
 
     private fun refresh() {
+        impulseText.text = ""
         when (phase) {
             Phase.PREP -> {
                 val step = prep.getOrNull(prepIndex)
@@ -306,6 +315,7 @@ class ProgrammeRunScreen(
             Phase.RUNNING -> {
                 heading.text = tr("En cours")
                 stepText.text = ""
+                showImpulse(lastSnapshot)
                 val totalSec = ((lastSnapshot?.totalMs ?: 0L) / 1000L).toInt()
                 if (totalSec > 0) timeText.text = Ui.duration(totalSec)
                 // Pendant le travail, les pastilles allongent le programme en cours, à partir de
@@ -425,6 +435,7 @@ class ProgrammeRunScreen(
             return
         }
         if (phase == Phase.RUNNING) {
+            showImpulse(s)
             when (s.state) {
                 JobState.RUNNING, JobState.STARTING -> {
                     status.text = tr("En cours… reste %s", Ui.clock(s.remainingMs))
@@ -443,6 +454,14 @@ class ProgrammeRunScreen(
                 else -> Unit
             }
         }
+    }
+
+    /** Affiche « Impulsion en cours » uniquement quand la lame brasse par impulsions. */
+    private fun showImpulse(s: Snapshot?) {
+        val m = machine?.machine
+        val pulsing = m?.program == StepProgram.TOAST && m.stir == StirMode.PULSES &&
+            (s?.motorOn == true || (s?.jobSpeed ?: 0) > 0)
+        impulseText.text = if (pulsing) tr("Impulsion en cours") else ""
     }
 
     override fun onEvent(e: MachineEvent) {
