@@ -106,7 +106,9 @@ class ProgrammeRunScreen(
     private lateinit var prolongRow: LinearLayout
     private lateinit var status: TextView
     private lateinit var heading: TextView
-    /** « Impulsion en cours » : sobre, et seulement pendant le brassage. */
+    /** Le compteur unique de l'écran : en haut, pas en bas. */
+    private lateinit var remainingText: TextView
+    /** « Impulsion dans 6 s » puis « Impulsion en cours » : sobre, jamais de mécanique. */
     private lateinit var impulseText: TextView
 
     override fun build(): View {
@@ -117,8 +119,13 @@ class ProgrammeRunScreen(
 
         heading = Ui.text(c, tr("Préparation"), 20f, Ui.TEXT3, Ui.MEDIUM)
         left.addView(heading)
+        // Le compteur de l'écran vit en haut : « Reste 03:59 ». Il remplace le doublon qui
+        // traînait en bas de la page.
+        remainingText = Ui.text(c, "", 44f, Ui.TEXT, Ui.LIGHT)
+        remainingText.visibility = View.GONE
+        left.addView(remainingText, Ui.lp(t = 4))
         // Même place réservée dans tous les états : le libellé apparaît et disparaît sans faire
-        // sauter le reste de l'écran. Rien de technique : juste « Impulsion en cours ».
+        // sauter le reste de l'écran. Rien de technique.
         impulseText = Ui.text(c, "", 20f, Ui.ACCENT, Ui.MEDIUM)
         left.addView(impulseText, Ui.lp(Ui.MATCH, Ui.u(26), t = 2))
 
@@ -280,6 +287,8 @@ class ProgrammeRunScreen(
 
     private fun refresh() {
         impulseText.text = ""
+        remainingText.visibility = View.GONE
+        status.visibility = View.VISIBLE
         when (phase) {
             Phase.PREP -> {
                 val step = prep.getOrNull(prepIndex)
@@ -313,9 +322,12 @@ class ProgrammeRunScreen(
                 status.text = ""
             }
             Phase.RUNNING -> {
-                heading.text = tr("En cours")
+                heading.text = tr("Cuisson en cours…")
                 stepText.text = ""
+                remainingText.visibility = View.VISIBLE
+                showRemaining(lastSnapshot)
                 showImpulse(lastSnapshot)
+                status.visibility = View.GONE
                 val totalSec = ((lastSnapshot?.totalMs ?: 0L) / 1000L).toInt()
                 if (totalSec > 0) timeText.text = Ui.duration(totalSec)
                 // Pendant le travail, les pastilles allongent le programme en cours, à partir de
@@ -325,7 +337,7 @@ class ProgrammeRunScreen(
                 val extras = if (kind != null && totalSec > 0) Prolong.available(kind, totalSec, 0) else emptyList()
                 prolongRow.visibility = if (extras.isEmpty()) View.GONE else View.VISIBLE
                 for (extra in extras) {
-                    val chip = Ui.button(c, "+" + Ui.duration(extra), Ui.Style.SECONDARY, null, height = 64) {
+                    val chip = Ui.button(c, "+" + Ui.duration(extra), Ui.Style.SECONDARY, null, height = 108, textSize = 20f) {
                         a.machine.adjust(totalMs = (totalSec + extra) * 1000L) { v ->
                             if (!v.ok) {
                                 // La règle machine dit elle-même pourquoi elle refuse (durée
@@ -345,7 +357,13 @@ class ProgrammeRunScreen(
                             refresh()
                         }
                     }
-                    prolongRow.addView(chip, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { rightMargin = Ui.u(10) })
+                    chip.setPadding(0, 0, 0, 0)
+                    prolongRow.addView(
+                        chip,
+                        LinearLayout.LayoutParams(Ui.u(108), Ui.u(108)).apply {
+                            if (extra != extras.last()) rightMargin = Ui.u(16)
+                        },
+                    )
                 }
                 // La durée ne se règle plus une fois le programme parti : le −/+ de la ligne
                 // de temps ne pilotait que le départ. Seules les pastilles d'extension restent.
@@ -436,9 +454,10 @@ class ProgrammeRunScreen(
         }
         if (phase == Phase.RUNNING) {
             showImpulse(s)
+            showRemaining(s)
             when (s.state) {
                 JobState.RUNNING, JobState.STARTING -> {
-                    status.text = tr("En cours… reste %s", Ui.clock(s.remainingMs))
+                    status.visibility = View.GONE
                     // Le compteur et les pastilles ne se redessinent que si la durée a changé.
                     val totalSec = (s.totalMs / 1000L).toInt()
                     if (totalSec != shownTotalSec) {
@@ -446,8 +465,8 @@ class ProgrammeRunScreen(
                         refresh()
                     }
                 }
-                JobState.PAUSED -> status.text = tr("En pause")
-                JobState.STOPPING -> status.text = tr("Arrêt du moteur…")
+                JobState.PAUSED -> { status.visibility = View.VISIBLE; status.text = tr("En pause") }
+                JobState.STOPPING -> { status.visibility = View.VISIBLE; status.text = tr("Arrêt du moteur…") }
                 // Le travail s'est arrêté : plus de « en cours » une fois le moteur à l'arrêt.
                 JobState.FINISHED -> { stopped = false; advanceAfterMachine() }
                 JobState.ABORTED -> { phase = Phase.DONE; stopped = true; refresh() }
@@ -456,12 +475,26 @@ class ProgrammeRunScreen(
         }
     }
 
-    /** Affiche « Impulsion en cours » uniquement quand la lame brasse par impulsions. */
+    private fun showRemaining(s: Snapshot?) {
+        remainingText.text = tr("Reste %s", Ui.clock(s?.remainingMs ?: 0))
+    }
+
+    /**
+     * « Impulsion dans 6 s » pendant les six dernières secondes du repos, puis « Impulsion en
+     * cours » pendant le brassage. Rien le reste du temps : pas de mécanique, pas de 5 s / 30 s.
+     */
     private fun showImpulse(s: Snapshot?) {
         val m = machine?.machine
-        val pulsing = m?.program == StepProgram.TOAST && m.stir == StirMode.PULSES &&
-            (s?.motorOn == true || (s?.jobSpeed ?: 0) > 0)
-        impulseText.text = if (pulsing) tr("Impulsion en cours") else ""
+        if (m?.program != StepProgram.TOAST || m.stir != StirMode.PULSES) {
+            impulseText.text = ""
+            return
+        }
+        val rest = s?.phaseRemainingMs ?: 0
+        impulseText.text = when {
+            (s?.jobSpeed ?: 0) > 0 -> tr("Impulsion en cours")
+            rest in 1L..6_000L -> tr("Impulsion dans %d s", ((rest + 999) / 1000).toInt())
+            else -> ""
+        }
     }
 
     override fun onEvent(e: MachineEvent) {

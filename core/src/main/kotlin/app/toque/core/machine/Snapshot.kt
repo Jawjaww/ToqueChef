@@ -34,6 +34,8 @@ data class Snapshot(
     val endReason: String = "",
     val phaseIndex: Int = 0,
     val phaseCount: Int = 0,
+    /** Temps restant dans la phase courante (0 hors exécution). */
+    val phaseRemainingMs: Long = 0,
     val elapsedMs: Long = 0,
     val totalMs: Long = 0,
     val remainingMs: Long = 0,

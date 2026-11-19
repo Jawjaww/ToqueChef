@@ -686,6 +686,9 @@ class MachineController(
             endReason = j?.endReason ?: "",
             phaseIndex = j?.phaseIndex ?: 0,
             phaseCount = j?.spec?.phases?.size ?: 0,
+            phaseRemainingMs = j?.let { job ->
+                if (job.state == JobState.RUNNING) (job.phase.durationMs - job.phaseElapsed).coerceAtLeast(0) else 0
+            } ?: 0,
             elapsedMs = j?.totalElapsed ?: 0,
             totalMs = j?.spec?.totalMs ?: 0,
             remainingMs = remaining,
