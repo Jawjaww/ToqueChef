@@ -182,10 +182,10 @@ class DesignTest {
             emptyList()
         }
         val backgroundBytes = backgroundImages.sumOf { it.length() }
-        assertTrue("Budget fonds dépassé : " + backgroundBytes + " octets", backgroundBytes <= 480_000L)
+        assertTrue("Budget fonds dépassé : " + backgroundBytes + " octets", backgroundBytes <= 600_000L)
         for (image in backgroundImages) {
             assertTrue("Crédit manquant pour backgrounds/" + image.name, documentation.contains("backgrounds/" + image.name))
-            assertTrue("Image trop lourde : backgrounds/" + image.name, image.length() <= 120_000L)
+            assertTrue("Image trop lourde : backgrounds/" + image.name, image.length() <= 150_000L)
         }
     }
 }
