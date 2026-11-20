@@ -93,9 +93,10 @@ L'écran d'exécution est un pattern, pas une variante du sauté :
   programme et sous-titre au centre, état/heure/home à droite. La transparence laisse la photo
   passer dessous. Comme la barre du bas, elle n'est arrondie que **côté centre** : le bord de
   l'écran reste droit.
-- **Carte blanche** (`CookingCard`) à gauche : « Personnaliser », titre en capitales,
-  description, pastilles température (rouge délavé, encre rouge) et brassage (bleu), pastilles
-  de prolongation vert pâle avec un rembourrage régulier. La même coque porte la préparation, le réglage, le programme et la fin.
+- **Carte blanche** (`CookingCard`) à gauche, **centrée verticalement** : titre en capitales en
+  haut, réglage par une icône discrète à sa droite, description, pastilles température (rouge
+  délavé, encre rouge) et brassage (bleu), puis « Prolonger de » et trois **pastilles rondes**
+  à deux lignes (« +30 / s », « +1 / min », « +2 / min »). La même coque porte la préparation, le réglage, le programme et la fin.
 - **Barre machine sombre** : nom + pastilles à gauche, « NN:NN écoulées » + « Fin à HH:MM » au
   centre, Pause (contour blanc) et Stop (rouge) à droite. En pause, l'heure de fin laisse la
   place à « En pause » ; à l'arrêt, au motif.

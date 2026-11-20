@@ -97,7 +97,8 @@ class ProgrammeRunScreen(
 
     private lateinit var action: View
     private lateinit var cardTitle: TextView
-    private lateinit var personnaliser: TextView
+    private lateinit var personnaliser: View
+    private lateinit var prolongCaption: TextView
     private lateinit var description: TextView
     private lateinit var cardChips: LinearLayout
     private lateinit var prevButton: LinearLayout
@@ -144,18 +145,19 @@ class ProgrammeRunScreen(
         // Une seule carte blanche à gauche, sur la photo : le contenu change avec la phase.
         val card = CookingCard(c)
 
-        // Comme la maquette : « Personnaliser » seul en haut à droite, le titre dessous.
-        val topRow = Ui.horizontal(c, Gravity.END)
-        personnaliser = Ui.text(c, tr("Personnaliser"), 20f, Ui.TEXT2, Ui.MEDIUM).apply {
-            setPadding(Ui.u(14), Ui.u(8), Ui.u(14), Ui.u(8))
-            background = Ui.round(T.CLEAR, 999f, T.STROKE, 1f)
-            isClickable = true
-            setOnClickListener { customize() }
-        }
-        topRow.addView(personnaliser, Ui.lp(Ui.WRAP, Ui.WRAP))
-        card.addView(topRow)
+        // Titre en haut, réglage discret à sa droite : l'icône parle mieux qu'un gros mot.
+        val header = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
         cardTitle = Ui.text(c, "", 30f, Ui.TEXT, Ui.BOLD)
-        card.addView(cardTitle, Ui.lp(t = 4))
+        val gear = FrameLayout(c)
+        gear.contentDescription = tr("Personnaliser")
+        gear.addView(Icon(c, Icon.Kind.SETTINGS, Ui.TEXT2), FrameLayout.LayoutParams(Ui.u(26), Ui.u(26), Gravity.CENTER))
+        gear.background = Ui.pressable(Ui.round(T.CLEAR, 999f), 999f)
+        gear.isClickable = true
+        gear.setOnClickListener { customize() }
+        personnaliser = gear
+        header.addView(cardTitle, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        header.addView(gear, Ui.lp(Ui.u(44), Ui.u(44)))
+        card.addView(header)
 
         description = Ui.text(c, "", 20f, Ui.TEXT2).apply { setLineSpacing(0f, 1.2f) }
         card.addView(description, Ui.lp(t = 10))
@@ -180,8 +182,10 @@ class ProgrammeRunScreen(
         cardChips = Ui.horizontal(c)
         card.addView(cardChips, Ui.lp(Ui.MATCH, Ui.WRAP, t = 10))
 
-        prolongRow = Ui.horizontal(c, Gravity.CENTER)
-        card.addView(prolongRow, Ui.lp(Ui.MATCH, Ui.WRAP, t = 12))
+        prolongCaption = Ui.text(c, tr("Prolonger de"), 20f, Ui.TEXT3, Ui.MEDIUM)
+        card.addView(prolongCaption, Ui.lp(t = 12))
+        prolongRow = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
+        card.addView(prolongRow, Ui.lp(Ui.MATCH, Ui.WRAP, t = 6))
 
         actions = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
         prevButton = Ui.button(c, tr("Précédent"), Ui.Style.GHOST, null, height = 56, textSize = 20f) { goBack() }
@@ -191,9 +195,8 @@ class ProgrammeRunScreen(
         actions.addView(primaryButton, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         card.addView(actions, Ui.lp(Ui.MATCH, Ui.WRAP, t = 14))
 
-        root.addView(card, FrameLayout.LayoutParams(Ui.u(390), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START).apply {
+        root.addView(card, FrameLayout.LayoutParams(Ui.u(390), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.START or Gravity.CENTER_VERTICAL).apply {
             leftMargin = Ui.u(24)
-            topMargin = Ui.u(24)
         })
         action = primaryButton
 
@@ -312,6 +315,7 @@ class ProgrammeRunScreen(
         description.visibility = View.GONE
         cardChips.visibility = View.GONE
         prolongRow.visibility = View.GONE
+        prolongCaption.visibility = View.GONE
         actions.visibility = View.GONE
         prevButton.visibility = View.GONE
         stepText.visibility = View.GONE
@@ -346,6 +350,7 @@ class ProgrammeRunScreen(
                 description.text = prog.runDescription
                 cardChips.visibility = View.VISIBLE
                 buildRunChips()
+                prolongCaption.visibility = View.VISIBLE
                 buildRunPills()
             }
             Phase.DONE -> {
@@ -392,28 +397,29 @@ class ProgrammeRunScreen(
         }
     }
 
-    /** Prolongation : pastilles vert pâle de la carte, la première dit « prolonger ». */
+    /** Prolongation : « Prolonger de » puis trois pastilles rondes à deux lignes. */
     private fun buildRunPills() {
         prolongRow.removeAllViews()
         val kind = machine?.machine?.program?.kind
         val totalSec = ((lastSnapshot?.totalMs ?: 0L) / 1000L).toInt()
         val extras = if (kind != null && totalSec > 0) Prolong.available(kind, totalSec, 0) else emptyList()
+        prolongCaption.visibility = if (extras.isEmpty()) View.GONE else View.VISIBLE
         prolongRow.visibility = if (extras.isEmpty()) View.GONE else View.VISIBLE
         for ((index, extra) in extras.withIndex()) {
-            val pill = Ui.vertical(c, Gravity.CENTER)
-            pill.background = Ui.pressable(Ui.round(T.WASH_BRAND, 14f), 14f)
+            val minutes = extra % 60 == 0
+            val number = if (minutes) "+" + (extra / 60) else "+$extra"
+            val unit = if (minutes) tr("min") else tr("s")
+            val pill = FrameLayout(c)
+            pill.background = Ui.pressable(Ui.round(T.WASH_BRAND, 999f), 999f)
             pill.isClickable = true
-            pill.setPadding(Ui.u(8), Ui.u(6), Ui.u(8), Ui.u(6))
-            if (index == 0) {
-                pill.addView(Ui.text(c, tr("prolonger"), 20f, T.BRAND, Ui.MEDIUM))
-                pill.addView(Ui.text(c, "+" + Ui.duration(extra), 20f, T.BRAND, Ui.MEDIUM), Ui.lp(t = 2))
-            } else {
-                pill.addView(Ui.text(c, "+" + Ui.duration(extra), 20f, T.BRAND, Ui.MEDIUM))
-            }
+            val lines = Ui.vertical(c, Gravity.CENTER)
+            lines.addView(Ui.text(c, number, 22f, T.BRAND, Ui.BOLD).apply { gravity = Gravity.CENTER })
+            lines.addView(Ui.text(c, unit, 20f, T.BRAND, Ui.MEDIUM).apply { gravity = Gravity.CENTER })
+            pill.addView(lines, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
             pill.setOnClickListener { adjustProlong(extra) }
             prolongRow.addView(
                 pill,
-                LinearLayout.LayoutParams(0, Ui.u(56), 1f).apply { if (index != extras.size - 1) rightMargin = Ui.u(8) },
+                LinearLayout.LayoutParams(Ui.u(78), Ui.u(78)).apply { if (index != extras.size - 1) rightMargin = Ui.u(12) },
             )
         }
     }
@@ -421,6 +427,7 @@ class ProgrammeRunScreen(
     /** Ajout de minutes après coup, dans la carte de fin. */
     private fun buildDonePills() {
         prolongRow.removeAllViews()
+        prolongCaption.visibility = View.GONE
         val kind = machine?.machine?.program?.kind
         val cap = kind?.let { Prolong.ruleFor(it).maxTotalSeconds } ?: (14 * 60)
         val minus = Ui.button(c, tr("−1 min"), Ui.Style.SECONDARY, null, height = 56, textSize = 20f) {
