@@ -46,7 +46,7 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
     // Plafond de largeur : un titre long ne doit pas pousser la marque et l'horloge hors écran.
     // Le libellé dit où l'on RETOURNE, pas où l'on est : « ← Réglages » se lit comme une
     // destination. Tout le bloc — flèche et mot — est cliquable.
-    private val parentLabel = Ui.text(a, "", 26f, Ui.TEXT2, Ui.MEDIUM).apply {
+    private val parentLabel = Ui.text(a, "", 22f, Ui.TEXT2, Ui.MEDIUM).apply {
         maxWidth = Ui.u(Ui.widthUnits * 0.42f)
         isSingleLine = true
         ellipsize = TextUtils.TruncateAt.MARQUEE
@@ -242,11 +242,11 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
         val left = Ui.vertical(a)
         left.addView(label, Ui.lp(Ui.MATCH, Ui.WRAP))
         val infoRow = Ui.horizontal(a, Gravity.CENTER_VERTICAL)
-        infoRow.addView(state, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        infoRow.addView(state, Ui.lp(Ui.WRAP, Ui.WRAP))
         chips.addView(speedChip, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
         chips.addView(tempChip, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
         chips.addView(dirChip, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
-        infoRow.addView(chips)
+        infoRow.addView(chips, Ui.lp(Ui.WRAP, Ui.WRAP, l = 14))
         left.addView(infoRow, Ui.lp(Ui.MATCH, Ui.WRAP, t = 4))
         jobRow.addView(left, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         // Le compteur est tout à droite, juste avant Pause.
