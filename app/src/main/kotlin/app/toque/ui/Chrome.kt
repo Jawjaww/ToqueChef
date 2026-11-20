@@ -4,11 +4,14 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.Typeface
 import android.os.Handler
+import android.view.Choreographer
 import android.os.Looper
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
+import android.view.View.MeasureSpec
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -62,50 +65,109 @@ abstract class Screen(val a: MainActivity) {
 }
 
 /**
- * Texte à défilement : une fois sa place mesurée, il repart du début à chaque nouveau texte
- * et ne défile que s'il est réellement trop large. Le marquee d'Android se fige sinon sur une
- * position héritée du texte précédent.
+ * Libellé à défilement continu, dessiné au Canvas.
+ *
+ * La marquee d'Android repartait à chaque réaffectation du texte (une fois par seconde) et
+ * s'arrêtait avant la fin sur un texte à peine trop large. On tient donc le défilement nous-mêmes :
+ * on avance le texte de quelques pixels par image, on s'arrête quand la fin est visible, on
+ * marque une pause, puis on repart. Le texte n'est jamais réaffecté par les instantanés.
  */
-private class MarqueeTitle(c: Context, size: Float, color: Int, face: android.graphics.Typeface) :
-    TextView(c) {
-    init {
-        setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.uf(size))
-        setTextColor(color)
+private class ScrollingLabel(c: Context, size: Float, color: Int, face: Typeface) : View(c) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textSize = Ui.uf(size)
+        this.color = color
         typeface = face
-        includeFontPadding = false
-        isSingleLine = true
-        maxLines = 1
-        ellipsize = TextUtils.TruncateAt.MARQUEE
-        marqueeRepeatLimit = -1
     }
+    private var value = ""
+    private var offset = 0f
+    private var textWidth = 0f
+    private var lastFrame = 0L
+    private var holdUntil = 0L
+    private var attached = false
+    private var scheduled = false
+    private val speedPxPerMs = Ui.uf(38f) / 1000f
+    private val gap = Ui.uf(28f)
+    private val frame = Choreographer.FrameCallback { t -> step(t) }
 
-    /** Nouveau texte : on repart du début dès que la place est connue. */
     fun show(t: String) {
-        text = t
-        isSelected = false
-        post { if (width > 0 && text.isNotEmpty()) isSelected = true }
+        if (value == t) return
+        value = t
+        textWidth = paint.measureText(t)
+        offset = 0f
+        holdUntil = 0L
+        lastFrame = 0L
+        contentDescription = t
+        invalidate()
+        schedule()
     }
 
-    /**
-     * Le texte s'étend au-delà de sa boîte, dans la limite du parent : c'est la marquee
-     * d'Android qui le fait défiler dans ce cadre, au lieu de l'écraser sur une largeur figée
-     * (un texte à peine plus large ne défile pas et reste coupé net).
-     */
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val bound = measureBound
-        var spec = widthMeasureSpec
-        if (bound > 0) {
-            spec = android.view.View.MeasureSpec.makeMeasureSpec(bound, android.view.View.MeasureSpec.AT_MOST)
+        val w = if (MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED) {
+            textWidth.toInt().coerceAtLeast(1)
+        } else {
+            MeasureSpec.getSize(widthMeasureSpec)
         }
-        super.onMeasure(spec, heightMeasureSpec)
+        val fm = paint.fontMetrics
+        val h = (fm.descent - fm.ascent).toInt() + Ui.u(6)
+        setMeasuredDimension(w, h)
     }
 
-    /** Largeur maximale imposée par la place disponible : le parent la fixe à chaque mise en page. */
-    var measureBound: Int = 0
+    override fun onDraw(canvas: Canvas) {
+        if (value.isEmpty()) return
+        val fm = paint.fontMetrics
+        val baseline = height / 2f - (fm.ascent + fm.descent) / 2f
+        canvas.drawText(value, -offset, baseline, paint)
+    }
 
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        super.onSizeChanged(w, h, oldw, oldh)
-        post { if (w > 0 && text.isNotEmpty() && !isSelected) isSelected = true }
+    private fun maxOffset(): Float = (textWidth - width + gap).coerceAtLeast(0f)
+
+    private fun step(t: Long) {
+        scheduled = false
+        if (!attached) return
+        if (lastFrame == 0L) lastFrame = t
+        val dt = ((t - lastFrame) / 1_000_000L).coerceIn(0L, 80L)
+        lastFrame = t
+        if (value.isEmpty() || maxOffset() <= 0f) {
+            schedule()
+            return
+        }
+        if (holdUntil > 0L) {
+            if (t < holdUntil) {
+                schedule()
+                return
+            }
+            holdUntil = 0L
+            offset = 0f
+            invalidate()
+        }
+        if (offset >= maxOffset()) {
+            // La fin reste visible une seconde et demie avant de repartir du début.
+            holdUntil = t + 1_500_000_000L
+        } else {
+            offset = (offset + speedPxPerMs * dt).coerceAtMost(maxOffset())
+            invalidate()
+        }
+        schedule()
+    }
+
+    private fun schedule() {
+        if (!attached || scheduled || value.isEmpty()) return
+        scheduled = true
+        Choreographer.getInstance().postFrameCallback(frame)
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        attached = true
+        lastFrame = 0L
+        schedule()
+    }
+
+    override fun onDetachedFromWindow() {
+        attached = false
+        Choreographer.getInstance().removeFrameCallback(frame)
+        scheduled = false
+        super.onDetachedFromWindow()
     }
 }
 
@@ -129,7 +191,7 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
     private val brand = Ui.horizontal(a, Gravity.CENTER)
     private lateinit var brandRow: LinearLayout
     private lateinit var center: LinearLayout
-    private lateinit var centerTitle: MarqueeTitle
+    private lateinit var centerTitle: ScrollingLabel
     private lateinit var centerSubtitle: TextView
     private val sep = View(a)
     private val homeSep = View(a)
@@ -187,7 +249,7 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         addView(brandRow, LayoutParams(Ui.WRAP, Ui.MATCH))
 
         // Mode contexte : au centre, le nom de la recette ou du programme.
-        centerTitle = MarqueeTitle(a, 28f, T.BAR_TEXT, Ui.BOLD)
+        centerTitle = ScrollingLabel(a, 28f, T.BAR_TEXT, Ui.BOLD)
         centerSubtitle = Ui.text(a, "", 20f, T.BAR_MUTED, Ui.MEDIUM)
         center = Ui.vertical(a, Gravity.CENTER)
         center.addView(centerTitle, LayoutParams(Ui.MATCH, LayoutParams.WRAP_CONTENT))
@@ -296,10 +358,6 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         if (style is ChromeStyle.Context) {
             brandRow.visibility = View.GONE
             center.visibility = View.VISIBLE
-            centerWidth = Ui.u(CENTER_WIDTH)
-            (center.layoutParams as? LayoutParams)?.width = centerWidth
-            center.requestLayout()
-            centerTitle.measureBound = centerWidth
             centerTitle.show(style.title)
             centerSubtitle.text = style.subtitle
             centerSubtitle.visibility = if (style.subtitle.isEmpty()) View.INVISIBLE else View.VISIBLE
@@ -371,12 +429,7 @@ class ProgressLine(c: Context) : View(c) {
 class MachineBar(private val a: MainActivity) : FrameLayout(a) {
     private val jobRow = Ui.horizontal(a)
     private val faultRow = Ui.horizontal(a)
-    private val label = Ui.text(a, "", 22f, T.BAR_TEXT, Ui.BOLD).apply {
-        isSingleLine = true
-        ellipsize = TextUtils.TruncateAt.MARQUEE
-        marqueeRepeatLimit = -1
-        isSelected = true
-    }
+    private val label = ScrollingLabel(a, 22f, T.BAR_TEXT, Ui.BOLD)
     /** Temps parcouru sur le total, au centre de la barre : « 00:04 / 07:00 ». */
     private val elapsed = Ui.text(a, "", 30f, T.BAR_TEXT, Ui.BOLD)
     /** Le total, plus petit : c'est lui qui donne le sens du chiffre de gauche. */
@@ -468,7 +521,7 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
         }
         if (!showJob) return
         if (s.turboActive) {
-            label.text = "Turbo"
+            label.show("Turbo")
             elapsed.text = "●"
             total.visibility = View.GONE
             end.visibility = View.GONE
@@ -476,7 +529,7 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
             return
         }
         end.visibility = View.VISIBLE
-        label.text = s.jobLabel
+        label.show(s.jobLabel)
         total.visibility = View.GONE
         elapsed.text = Ui.clock(s.elapsedMs)
         if (s.totalMs > 0) {

@@ -773,7 +773,6 @@ class CookScreen(
     }
 
     override fun onSnapshot(s: Snapshot) {
-        a.refreshChrome()
         reconcile(s)
         if (!rendering && index != renderedIndex) {
             render()
