@@ -114,7 +114,7 @@ class ProgrammeRunScreen(
     private lateinit var prolongRow: LinearLayout
     private var bgView: View? = null
 
-    override val chrome: ChromeStyle get() = ChromeStyle.Cooking(prog.runTitle, subtitle())
+    override val chrome: ChromeStyle get() = ChromeStyle.Context(prog.runTitle, subtitle())
 
     private fun subtitle(): String = when (phase) {
         Phase.PREP -> tr("Préparation %d/%d", prepIndex + 1, prep.size.coerceAtLeast(1))

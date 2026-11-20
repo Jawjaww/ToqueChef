@@ -27,6 +27,7 @@ import app.toque.ui.ImageLoader
 import app.toque.ui.MainActivity
 import app.toque.ui.ProgressLine
 import app.toque.ui.ChromeStyle
+import app.toque.ui.HeaderAction
 import app.toque.ui.Screen
 import app.toque.ui.Ui
 import app.toque.ui.design.T
@@ -45,9 +46,15 @@ class CookScreen(
     startStep: Int,
 ) : Screen(a) {
     override val title = recipe.title
-    /** Pendant un travail machine, la recette passe au chrome sombre, comme les programmes. */
+    /** La recette est le contexte de la barre haute, travail en cours ou non. */
     override val chrome: ChromeStyle
-        get() = if (a.snapshot.jobActive) ChromeStyle.Cooking(recipe.title, tr("Programme en cours")) else ChromeStyle.Light
+        get() = ChromeStyle.Context(
+            recipe.title,
+            tr("Recette en cours"),
+            HeaderAction(tr("Sommaire"), Icon.Kind.BOOK) { showSummary() },
+        )
+
+    override val destination: String get() = tr("Recettes")
     private var index = startStep.coerceIn(0, maxOf(0, recipe.steps.size - 1))
     private val reviewed = HashSet<Int>()
     private val done: MutableSet<Int>
@@ -75,13 +82,15 @@ class CookScreen(
     private companion object {
         /** Hauteur de l'action principale et des pastilles du pied. */
         const val PRIMARY_HEIGHT = 48
-        /** Part de largeur de la colonne gauche ; la photo ne prend plus que le reste. */
-        const val LEFT_SHARE = 0.54f
+        /** Action de lancement : deux lignes, le réglage sous le libellé. */
+        const val LAUNCH_HEIGHT = 72
+        const val CARD_WIDTH = 440
+        const val CARD_HEIGHT = 420
     }
 
-    private lateinit var segments: LinearLayout
-    private lateinit var counter: TextView
-    private lateinit var summaryLabel: TextView
+    private lateinit var stepTitle: TextView
+    private lateinit var personnaliser: View
+    private var bgView: View? = null
     private lateinit var text: TextView
     private lateinit var weighBox: LinearLayout
     private lateinit var weighLabel: TextView
@@ -107,39 +116,25 @@ class CookScreen(
     }
 
     override fun build(): View {
-        val root = Ui.vertical(c)
-        root.setPadding(0, Ui.u(4), 0, 0)
-        segments = Ui.horizontal(c)
-        root.addView(segments, Ui.lp(Ui.MATCH, Ui.u(6), b = 14).apply { leftMargin = Ui.u(24); rightMargin = Ui.u(24) })
+        val root = FrameLayout(c)
 
-        val body = FrameLayout(c)
-        val columns = Ui.horizontal(c, Gravity.TOP)
+        // Photo plein écran de la recette, derrière la carte et le chrome.
+        val card = app.toque.ui.design.CookingCard(c)
+        val header = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
+        stepTitle = Ui.text(c, "", 30f, Ui.TEXT, Ui.BOLD)
+        personnaliser = personnaliserRow()
+        header.addView(stepTitle, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        header.addView(personnaliser, Ui.lp(Ui.WRAP, Ui.WRAP))
+        card.addView(header)
 
-        // ---- colonne gauche : progression, consigne, réglages
-        val left = Ui.vertical(c)
-        // Le pied est superposé : la colonne réserve sa hauteur pour qu'aucun réglage ne passe dessous.
-        left.setPadding(Ui.u(24), 0, Ui.u(20), Ui.u(100))
-        val top = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
-        counter = Ui.text(c, "", 20f, Ui.TEXT2, Ui.MEDIUM).apply { letterSpacing = 0.06f }
-        top.addView(counter, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        val summary = Ui.button(c, tr("Sommaire"), Ui.Style.GHOST, Icon.Kind.BOOK, height = 40, textSize = 20f) {
-            showSummary()
-        }
-        summaryLabel = summary.getChildAt(1) as TextView
-        top.addView(summary)
-        left.addView(top, Ui.lp(Ui.MATCH, Ui.WRAP, b = 6))
-
-        // Le contenu de gauche défile d'un bloc : la consigne garde sa taille lisible, les
-        // réglages suivent immédiatement, et une consigne longue ne pousse plus le panneau
-        // hors de l'écran ni ne creuse un vide au milieu.
         val content = Ui.vertical(c)
-        text = Ui.text(c, "", 28f, Ui.TEXT, Ui.LIGHT).apply { setLineSpacing(0f, 1.16f) }
+        text = Ui.text(c, "", 22f, Ui.TEXT).apply { setLineSpacing(0f, 1.16f) }
         content.addView(text, Ui.lp(t = 8))
 
         // Pesée : le libellé du pas du robot est déjà la consigne ; on n'ajoute que le poids cible.
         weighBox = Ui.vertical(c)
-        weighBox.background = Ui.round(Ui.SURFACE, 22f)
-        weighBox.setPadding(Ui.u(20), Ui.u(12), Ui.u(16), Ui.u(12))
+        weighBox.background = Ui.round(Ui.SURFACE2, 22f)
+        weighBox.setPadding(Ui.u(18), Ui.u(12), Ui.u(14), Ui.u(12))
         val wRow = Ui.horizontal(c)
         wRow.addView(Icon(c, Icon.Kind.SCALE, Ui.COOL), LinearLayout.LayoutParams(Ui.u(28), Ui.u(28)).apply { rightMargin = Ui.u(12) })
         weighLabel = Ui.text(c, "", 20f, Ui.TEXT, Ui.MEDIUM)
@@ -150,48 +145,55 @@ class CookScreen(
         weighBox.addView(wRow)
         weighBar = ProgressLine(c).apply { color = Ui.COOL }
         weighBox.addView(weighBar, Ui.lp(Ui.MATCH, Ui.u(8), t = 10))
-        content.addView(weighBox, Ui.lp(t = 14))
+        content.addView(weighBox, Ui.lp(t = 12))
 
         panel = Ui.vertical(c)
-        panel.background = Ui.round(Ui.SURFACE, 22f, Ui.STROKE, 1f)
-        panel.setPadding(Ui.u(16), Ui.u(12), Ui.u(16), Ui.u(12))
-        content.addView(panel, Ui.lp(t = 14))
-        left.addView(Ui.scrollBar(c, content), LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
+        panel.background = Ui.round(Ui.SURFACE2, 22f, Ui.STROKE, 1f)
+        panel.setPadding(Ui.u(14), Ui.u(12), Ui.u(14), Ui.u(12))
+        content.addView(panel, Ui.lp(t = 12))
 
-        // ---- colonne droite : la photo seule, pleine hauteur
-        val side = FrameLayout(c)
-        side.background = Ui.gradient(Ui.placeholderColors(recipe.title), 0f)
-        val initials = Ui.text(c, Ui.initials(recipe.title), 64f, Ui.TEXT3, Ui.THIN)
-        side.addView(initials, Ui.flp(Ui.WRAP, Ui.WRAP, Gravity.CENTER))
-        val photo = ImageView(c)
-        photo.scaleType = ImageView.ScaleType.CENTER_CROP
-        side.addView(photo, Ui.flp())
-        ImageLoader.load(photo, a.app.recipes.imageFile(recipe.image), Ui.u(560))
+        card.addView(Ui.scrollBar(c, content), LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
 
-        columns.addView(left, LinearLayout.LayoutParams(0, Ui.MATCH, LEFT_SHARE))
-        columns.addView(side, LinearLayout.LayoutParams(0, Ui.MATCH, 1f - LEFT_SHARE))
-        body.addView(columns, Ui.flp())
+        val bottom = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
+        prevPill = Ui.chevronPill(c, 56, flip = true, description = tr("Étape précédente"), enabled = false) { previous() }
+        bottom.addView(prevPill, LinearLayout.LayoutParams(Ui.u(56), Ui.u(56)))
+        actionBox = Ui.vertical(c, Gravity.CENTER_VERTICAL)
+        bottom.addView(actionBox, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { leftMargin = Ui.u(10) })
+        card.addView(bottom, Ui.lp(t = 10))
 
-        // ---- pied compact et superposé : le retour à gauche, l'action (ou le bouton suivant)
-        // à hauteur de la photo. Plus de chevron suivant séparé : il est intégré au bouton.
-        val footer = FrameLayout(c)
-        prevPill = Ui.chevronPill(c, PRIMARY_HEIGHT, flip = true, description = tr("Étape précédente"), enabled = false) { previous() }
-        footer.addView(prevPill, FrameLayout.LayoutParams(Ui.u(PRIMARY_HEIGHT), Ui.u(PRIMARY_HEIGHT), Gravity.START or Gravity.CENTER_VERTICAL).apply {
+        root.addView(card, FrameLayout.LayoutParams(Ui.u(CARD_WIDTH), Ui.u(CARD_HEIGHT), Gravity.START or Gravity.CENTER_VERTICAL).apply {
             leftMargin = Ui.u(24)
         })
-        actionBox = Ui.vertical(c, Gravity.CENTER_VERTICAL)
-        // L'encadré d'action est dans l'angle bas droit ; le retour reste seul à gauche.
-        footer.addView(actionBox, FrameLayout.LayoutParams(Ui.u(340), Ui.WRAP, Gravity.END or Gravity.CENTER_VERTICAL).apply {
-            rightMargin = Ui.u(20)
-        })
-        body.addView(footer, Ui.flp(Ui.MATCH, Ui.WRAP, Gravity.BOTTOM).apply { bottomMargin = Ui.u(16) })
-        root.addView(body, LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
-
         reconcile(a.snapshot)
         render()
         return root
     }
 
+    /** « Personnaliser » discret de l'étape, à droite du titre. */
+    private fun personnaliserRow(): View {
+        val row = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
+        row.background = Ui.pressable(Ui.round(T.CLEAR, 999f, T.STROKE, 1f), 999f)
+        row.setPadding(Ui.u(12), Ui.u(6), Ui.u(12), Ui.u(6))
+        row.addView(Icon(c, Icon.Kind.SETTINGS, Ui.TEXT2), LinearLayout.LayoutParams(Ui.u(24), Ui.u(24)).apply { rightMargin = Ui.u(6) })
+        row.addView(Ui.text(c, tr("Personnaliser"), 20f, Ui.TEXT2, Ui.MEDIUM))
+        row.setOnClickListener { editStep() }
+        row.visibility = View.GONE
+        return row
+    }
+
+    /** Photo de la recette plein écran, derrière le chrome et la carte. */
+    override fun background(): View? {
+        val v = bgView ?: FrameLayout(c).apply {
+            background = Ui.gradient(Ui.placeholderColors(recipe.title), 0f)
+            addView(Ui.text(c, Ui.initials(recipe.title), 64f, Ui.TEXT3, Ui.THIN), FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+            val photo = ImageView(c)
+            photo.scaleType = ImageView.ScaleType.CENTER_CROP
+            addView(photo, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+            ImageLoader.load(photo, a.app.recipes.imageFile(recipe.image), Ui.u(560))
+        }.also { bgView = it }
+        return v
+    }
 
     // ------------------------------------------------------------------ navigation
 
@@ -266,21 +268,9 @@ class CookScreen(
         rendering = true
         try {
             val n = recipe.steps.size
-            segments.removeAllViews()
-            for (i in 0 until n) {
-                val v = View(c)
-                val color = when {
-                    i in done -> Ui.ACCENT
-                    i in skipped -> Ui.WARN
-                    i == index -> Ui.TEXT
-                    else -> Ui.SURFACE3
-                }
-                v.background = Ui.round(color, 4f)
-                segments.addView(v, LinearLayout.LayoutParams(0, Ui.MATCH, 1f).apply { if (i < n - 1) rightMargin = Ui.u(6) })
-            }
-            updateSummaryLabel()
             if (n == 0) {
-                counter.text = ""
+                stepTitle.text = tr("Recette")
+                personnaliser.visibility = View.GONE
                 text.text = tr("Cette recette ne contient pas d'étapes.")
                 weighBox.visibility = View.GONE
                 prevPill.visibility = View.INVISIBLE
@@ -291,7 +281,8 @@ class CookScreen(
             }
             val step = recipe.steps[index]
             val machine = machineAt(index)
-            counter.text = tr("ÉTAPE %d SUR %d", index + 1, n)
+            stepTitle.text = stepHeadline(step, machine)
+            updatePersonnaliser()
             text.text = step.text.ifBlank { machine?.summary ?: "" }
             val w = step.weigh
             weighBox.visibility = if (w != null) View.VISIBLE else View.GONE
@@ -307,8 +298,18 @@ class CookScreen(
         }
     }
 
-    private fun updateSummaryLabel() {
-        summaryLabel.text = tr("Sommaire · %d/%d", done.size, recipe.steps.size)
+    /** Le réglage de l'étape n'est proposé que hors travail et avant qu'elle soit faite. */
+    private fun updatePersonnaliser() {
+        val editable = machineAt(index)?.program == StepProgram.MANUAL && index !in done && !activeJob()
+        personnaliser.visibility = if (editable) View.VISIBLE else View.GONE
+    }
+
+    /** Titre court de la carte : le premier mot de la consigne, en capitales. */
+    private fun stepHeadline(step: Step, machine: StepMachine?): String {
+        val source = step.text.ifBlank { machine?.summary ?: "" }.trim()
+        val first = source.split(Regex("\\s+")).firstOrNull().orEmpty().trim('.', ',', ':', '!', '?', '…')
+        val clean = first.replace(Regex("[^\\p{L}\\p{N}-]"), "")
+        return if (clean.isEmpty()) tr("ÉTAPE %d", index + 1) else clean.uppercase()
     }
 
     private fun machineAt(i: Int): StepMachine? = adjustments[i] ?: recipe.steps.getOrNull(i)?.machine
@@ -351,11 +352,6 @@ class CookScreen(
                 Icon(c, Icon.Kind.CHECK, Ui.ACCENT).apply { contentDescription = tr("Ajusté") },
                 Ui.lp(Ui.u(24), Ui.u(24), l = 8),
             )
-        }
-        if (m.program == StepProgram.MANUAL && index !in done && !activeJob()) {
-            val modify = Ui.button(c, tr("Modifier"), Ui.Style.GHOST, null, height = 36, textSize = 20f) { editStep() }
-            modify.contentDescription = tr("Ajuster l'étape")
-            head.addView(modify, Ui.lp(Ui.WRAP, Ui.WRAP, l = 8))
         }
         panel.addView(head)
 
@@ -472,7 +468,12 @@ class CookScreen(
             return
         }
         if (violations.isNotEmpty()) statusRow(tr("Réglage refusé par la sécurité"), Ui.WARN, Icon.Kind.WARNING)
-        primary(if (isStopped) tr("Relancer") else tr("Lancer"), Icon.Kind.PLAY, !blocked) { launch() }
+        primary(
+            if (isStopped) tr("Relancer") else tr("Démarrer la cuisson"),
+            Icon.Kind.PLAY,
+            !blocked,
+            subtitle = launchSubtitle(m),
+        ) { launch() }
     }
 
     /** Bouton de progression quand aucune action de cuisson n'est disponible. */
@@ -505,7 +506,26 @@ class CookScreen(
         return label
     }
 
-    private fun primary(label: String, icon: Icon.Kind, enabled: Boolean, textSize: Float = 22f, onClick: () -> Unit): View {
+    private fun primary(label: String, icon: Icon.Kind, enabled: Boolean, textSize: Float = 22f,
+                        subtitle: String? = null, onClick: () -> Unit): View {
+        if (subtitle != null) {
+            // Action de lancement : deux lignes, le réglage (durée · température · vitesse) dessous.
+            val b = Ui.horizontal(c, Gravity.CENTER)
+            b.background = Ui.pressable(Ui.round(T.ACCENT, 999f), 999f)
+            b.setPadding(Ui.u(18), 0, Ui.u(18), 0)
+            b.minimumHeight = Ui.u(LAUNCH_HEIGHT)
+            b.addView(Icon(c, icon, T.SURFACE), LinearLayout.LayoutParams(Ui.u(28), Ui.u(28)).apply { rightMargin = Ui.u(12) })
+            val col = Ui.vertical(c, Gravity.CENTER_VERTICAL)
+            col.addView(Ui.text(c, label, 22f, T.SURFACE, Ui.MEDIUM))
+            col.addView(Ui.text(c, subtitle, 20f, T.SURFACE, Ui.REGULAR))
+            b.addView(col, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+            Ui.focusable(b, 999f, normal = T.ACCENT, pressed = T.OK)
+            b.setOnClickListener { onClick() }
+            b.layoutParams = LinearLayout.LayoutParams(Ui.MATCH, Ui.u(LAUNCH_HEIGHT))
+            Ui.setButtonEnabled(b, enabled)
+            actionBox.addView(b)
+            return b
+        }
         val b = Ui.button(c, label, Ui.Style.PRIMARY, icon, height = PRIMARY_HEIGHT, textSize = textSize) { onClick() }
         // Pastille franchement arrondie, identique au bouton suivant : le fond mécanique de la
         // pastille principale laissait des angles droits selon le rendu de l'appareil.
@@ -516,6 +536,15 @@ class CookScreen(
         Ui.setButtonEnabled(b, enabled)
         actionBox.addView(b)
         return b
+    }
+
+    /** Réglages du lancement, sous le libellé du bouton : « 14 min · 120 °C · Vitesse 1 ». */
+    private fun launchSubtitle(m: StepMachine): String? {
+        val parts = ArrayList<String>()
+        if (m.seconds > 0) parts += Ui.duration(m.seconds)
+        if (m.tempC > 0) parts += "${Mcc.celsiusForLevel(m.temperatureLevel)} °C"
+        if (m.speed > 0) parts += tr("Vitesse %d", m.speed)
+        return parts.joinToString(" · ").ifEmpty { null }
     }
 
     private fun secondary(label: String, icon: Icon.Kind, onClick: () -> Unit) {
@@ -648,7 +677,7 @@ class CookScreen(
         }
         if (!activeJob() && a.snapshot.jobActive) a.machine.clearFinished()
         val series = series(first)
-        val job = series ?: m.toJob(tr("Étape %d · %s", first + 1, recipe.title), hotBlendOk) ?: return
+        val job = series ?: m.toJob(recipe.title, hotBlendOk) ?: return
         val count = series?.phases?.size ?: 1
         a.prefs.guidedRecipe = recipe.id
         a.prefs.guidedStep = first
@@ -681,7 +710,7 @@ class CookScreen(
         val phases = machines.map { it.toJob("", hotBlendOk)?.phases?.singleOrNull() ?: return null }
         val spec = JobSpec(
             kind = JobKind.MANUAL,
-            label = tr("Étapes %d à %d · %s", first + 1, first + n + 1, recipe.title),
+            label = recipe.title,
             phases = phases,
             totalMs = phases.sumOf { it.durationMs },
             cyclic = false,
@@ -788,10 +817,10 @@ class CookScreen(
         if (key != lastStateKey) {
             lastStateKey = key
             if (!rendering) {
+                updatePersonnaliser()
                 buildPanel()
                 buildAction()
                 updateNavigation()
-                updateSummaryLabel()
                 if (s.jobActive && mine) actionStatusText?.text = runningLabel(s)
             }
         }

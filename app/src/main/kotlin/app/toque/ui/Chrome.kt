@@ -26,20 +26,26 @@ import app.toque.core.protocol.Mcc
 import app.toque.ui.design.T
 
 /**
- * Style du chrome autour d'un écran. Le mode [Cooking] bascule la barre du haut en sombre
- * translucide et affiche le titre du programme, pour laisser la photo de fond respirer.
+ * Style du chrome autour d'un écran. La barre du haut est toujours sombre et translucide ;
+ * [Brand] garde la marque au centre, [Context] affiche le contexte en cours (recette, programme,
+ * mode manuel) avec une action facultative, comme le Sommaire d'une recette.
  */
 sealed class ChromeStyle {
-    object Light : ChromeStyle()
-    data class Cooking(val title: String, val subtitle: String) : ChromeStyle()
+    object Brand : ChromeStyle()
+    data class Context(val title: String, val subtitle: String, val action: HeaderAction? = null) : ChromeStyle()
 }
+
+/** Action facultative de la barre du haut, à droite. */
+data class HeaderAction(val label: String, val icon: Icon.Kind, val onClick: () -> Unit)
 
 /** Écran de l'appli (vue construite une fois, réutilisée). */
 abstract class Screen(val a: MainActivity) {
     abstract val title: String
     val view: View by lazy { build() }
     val c: Context get() = a
-    open val chrome: ChromeStyle get() = ChromeStyle.Light
+    open val chrome: ChromeStyle get() = ChromeStyle.Brand
+    /** Libellé de la destination ; null = le titre de l'écran précédent. */
+    open val destination: String? get() = null
     /** Vue plein écran posée derrière le chrome (photo de fond de la cuisson). */
     open fun background(): View? = null
 
@@ -58,29 +64,32 @@ abstract class Screen(val a: MainActivity) {
 /** Barre supérieure : retour, titre, état de la base, heure. */
 class TopBar(private val a: MainActivity) : LinearLayout(a) {
     /** Même chevron que les pastilles de page, tourné vers la gauche. */
-    private val back = Ui.chevron(a, Ui.ACCENT, flip = true)
-    // Plafond de largeur : un titre long ne doit pas pousser la marque et l'horloge hors écran.
-    // Le libellé dit où l'on RETOURNE, pas où l'on est : « ← Réglages » se lit comme une
-    // destination. Tout le bloc — flèche et mot — est cliquable.
-    private val parentLabel = Ui.text(a, "", 22f, Ui.TEXT2, Ui.MEDIUM).apply {
+    private val back = Ui.chevron(a, T.BAR_TEXT, flip = true)
+    // Le libellé dit où l'on RETOURNE, pas où l'on est. Deux lignes, comme la maquette :
+    // la destination, puis « Retour » en plus discret.
+    private val parentLabel = Ui.text(a, "", 22f, T.BAR_TEXT, Ui.MEDIUM).apply {
         maxWidth = Ui.u(Ui.widthUnits * 0.42f)
         isSingleLine = true
         ellipsize = TextUtils.TruncateAt.MARQUEE
         marqueeRepeatLimit = -1
         isSelected = true
     }
+    private val returnLabel = Ui.text(a, tr("Retour"), 20f, T.BAR_MUTED, Ui.MEDIUM)
     private val lid = Ui.chip(a, tr("Couvercle ouvert"), Icon.Kind.LID, Ui.WARN, Ui.WARN_WASH)
-    private val temp = Ui.chip(a, "", Icon.Kind.THERMO, Ui.TEXT2, Ui.SURFACE)
-    private val link = Ui.chip(a, "", Icon.Kind.LINK, Ui.TEXT2, Ui.SURFACE)
+    private val temp = Ui.chip(a, "", Icon.Kind.THERMO, T.BAR_TEXT, T.SURFACE)
+    private val link = Ui.chip(a, "", Icon.Kind.LINK, T.BAR_TEXT, T.SURFACE)
     private val brand = Ui.horizontal(a, Gravity.CENTER)
     private lateinit var brandRow: LinearLayout
     private lateinit var center: LinearLayout
     private lateinit var centerTitle: TextView
     private lateinit var centerSubtitle: TextView
     private val sep = View(a)
-    private var cooking = false
-    // Pas de fond ni de contour : l'heure se lit seule dans la barre.
-    private val clock = Ui.text(a, "", 22f, Ui.TEXT, Ui.LIGHT)
+    private val homeSep = View(a)
+    private val actionRow = Ui.horizontal(a, Gravity.CENTER_VERTICAL)
+    private val actionIcon = Icon(a, Icon.Kind.BOOK, T.BAR_TEXT)
+    private val actionLabel = Ui.text(a, "", 20f, T.BAR_TEXT, Ui.MEDIUM)
+    private var action: HeaderAction? = null
+    private val clock = Ui.text(a, "", 22f, T.BAR_TEXT, Ui.LIGHT).apply { isSingleLine = true; maxLines = 1 }
     private val home = barIcon(app.toque.R.drawable.ic_home)
     private lateinit var backRow: LinearLayout
     private val handler = Handler(Looper.getMainLooper())
@@ -102,32 +111,38 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         orientation = HORIZONTAL
         setGravity(Gravity.CENTER_VERTICAL)
         setPadding(Ui.u(12), 0, Ui.u(12), 0)
-        // Transparent : le dégradé de fond de l'activité passe dessous, sans bande ivoire.
-        setBackgroundColor(android.graphics.Color.TRANSPARENT)
+        background = Ui.bar(T.BAR_DARK, top = 0f, bottom = 18f)
 
         back.setOnClickListener { a.back() }
 
-        // Flèche et nom de la destination forment un seul bouton : on ne devine pas où la flèche
-        // mène, on le lit, et le mot est cliquable comme elle.
+        // Flèche, destination et « Retour » forment un seul bouton.
         val left = Ui.horizontal(a, Gravity.CENTER_VERTICAL)
         backRow = left
         left.setPadding(Ui.u(4), 0, Ui.u(14), 0)
         left.addView(back, LayoutParams(Ui.u(ICON - 6), Ui.u(ICON - 6)))
-        left.addView(parentLabel, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { leftMargin = Ui.u(8) })
-        // Aucun cadre : la flèche et son mot sont cliquables, sans pastille ni contour.
+        val labels = Ui.vertical(a, Gravity.CENTER_VERTICAL)
+        labels.addView(parentLabel, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+        labels.addView(returnLabel, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = Ui.u(1) })
+        left.addView(labels, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { leftMargin = Ui.u(8) })
         left.isClickable = true
         left.setOnClickListener { a.back() }
         addView(left, LayoutParams(0, Ui.MATCH, 1f))
 
         // Marque centrée, encadrée de deux filets fins.
         brand.addView(Icon(a, Icon.Kind.CHEF_HAT, Ui.ACCENT), LayoutParams(Ui.u(30), Ui.u(30)).apply { rightMargin = Ui.u(10) })
-        brand.addView(Ui.text(a, "Toque", 24f, Ui.TEXT, Ui.MEDIUM))
+        brand.addView(Ui.text(a, "Toque", 24f, T.BAR_TEXT, Ui.MEDIUM))
         brandRow = Ui.horizontal(a, Gravity.CENTER)
         brandRow.addView(brand)
         addView(brandRow, LayoutParams(Ui.WRAP, Ui.MATCH))
 
-        // Mode cuisson : au centre, le nom du programme et son sous-titre, à la place de la marque.
-        centerTitle = Ui.text(a, "", 28f, T.BAR_TEXT, Ui.BOLD)
+        // Mode contexte : au centre, le nom de la recette ou du programme.
+        centerTitle = Ui.text(a, "", 28f, T.BAR_TEXT, Ui.BOLD).apply {
+            maxWidth = Ui.u(Ui.widthUnits * 0.28f)
+            isSingleLine = true
+            ellipsize = TextUtils.TruncateAt.MARQUEE
+            marqueeRepeatLimit = -1
+            isSelected = true
+        }
         centerSubtitle = Ui.text(a, "", 20f, T.BAR_MUTED, Ui.MEDIUM)
         center = Ui.vertical(a, Gravity.CENTER)
         center.addView(centerTitle, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
@@ -135,13 +150,29 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         addView(center, LayoutParams(Ui.WRAP, Ui.MATCH))
         center.visibility = View.GONE
 
+        // Action facultative (Sommaire…), en pastille fantôme à contour clair.
+        actionRow.background = Ui.round(T.CLEAR, 999f, T.BAR_BORDER, 1f)
+        actionRow.setPadding(Ui.u(10), Ui.u(6), Ui.u(12), Ui.u(6))
+        actionRow.addView(actionIcon, LayoutParams(Ui.u(24), Ui.u(24)).apply { rightMargin = Ui.u(8) })
+        actionRow.addView(actionLabel)
+        actionRow.isClickable = true
+        actionRow.setOnClickListener { action?.onClick?.invoke() }
+        actionRow.visibility = View.GONE
+
         val right = Ui.horizontal(a, Gravity.END or Gravity.CENTER_VERTICAL)
+        right.addView(actionRow, Ui.lp(Ui.WRAP, Ui.WRAP, r = 10))
         right.addView(lid, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
         right.addView(temp, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
         right.addView(link, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
-        sep.setBackgroundColor(T.STROKE)
+        sep.setBackgroundColor(T.BAR_BORDER)
         right.addView(sep, LayoutParams(Ui.u(1), Ui.u(26)).apply { rightMargin = Ui.u(12) })
-        right.addView(clock, Ui.lp(Ui.WRAP, Ui.WRAP, r = 6))
+        right.addView(clock, Ui.lp(Ui.WRAP, Ui.WRAP, r = 0))
+        // L'heure ne touche plus la maison : filet et air avant le bouton d'accueil.
+        homeSep.setBackgroundColor(T.BAR_BORDER)
+        right.addView(homeSep, LayoutParams(Ui.u(1), Ui.u(26)).apply {
+            leftMargin = Ui.u(10)
+            rightMargin = Ui.u(10)
+        })
 
         home.setOnClickListener { a.home() }
         right.addView(home, LayoutParams(Ui.u(ICON), Ui.u(ICON)))
@@ -170,7 +201,7 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         setImageResource(res)
         scaleType = ImageView.ScaleType.FIT_CENTER
         @Suppress("DEPRECATION")
-        setColorFilter(Ui.ACCENT, android.graphics.PorterDuff.Mode.SRC_IN)
+        setColorFilter(T.BAR_TEXT, android.graphics.PorterDuff.Mode.SRC_IN)
         contentDescription = null
     }
 
@@ -182,7 +213,7 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
     fun stopClock() = handler.removeCallbacks(tick)
 
     /**
-     * @param t       titre de l'écran courant (conservé pour la mémoire et l'accessibilité locale)
+     * @param t       titre de l'écran courant (conservé pour l'accessibilité locale)
      * @param parent  nom de l'écran où l'on revient ; vide sur l'accueil
      */
     fun setTitle(t: String, parent: String?) {
@@ -192,36 +223,43 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         backRow.contentDescription = parent?.let { tr("Retour à %s", it) } ?: t
         back.visibility = if (canGoBack) View.VISIBLE else View.INVISIBLE
         home.visibility = if (canGoBack) View.VISIBLE else View.GONE
+        homeSep.visibility = if (canGoBack) View.VISIBLE else View.GONE
     }
 
+    /** La barre est toujours sombre ; seul le contenu du centre change. */
     fun setChrome(style: ChromeStyle) {
-        cooking = style is ChromeStyle.Cooking
-        if (style is ChromeStyle.Cooking) {
-            background = Ui.bar(T.BAR_DARK, top = 0f, bottom = 18f)
+        background = Ui.bar(T.BAR_DARK, top = 0f, bottom = 18f)
+        parentLabel.setTextColor(T.BAR_TEXT)
+        returnLabel.setTextColor(T.BAR_MUTED)
+        back.color = T.BAR_TEXT
+        clock.setTextColor(T.BAR_TEXT)
+        sep.setBackgroundColor(T.BAR_BORDER)
+        homeSep.setBackgroundColor(T.BAR_BORDER)
+        home.setColorFilter(T.BAR_TEXT, android.graphics.PorterDuff.Mode.SRC_IN)
+        home.background = Ui.round(T.BRAND, 8f)
+        link.background = Ui.round(T.CLEAR, 40f)
+        linkInk(T.BAR_TEXT)
+
+        if (style is ChromeStyle.Context) {
             brandRow.visibility = View.GONE
             center.visibility = View.VISIBLE
             centerTitle.text = style.title
             centerSubtitle.text = style.subtitle
-            parentLabel.setTextColor(T.BAR_TEXT)
-            back.color = T.BAR_TEXT
-            clock.setTextColor(T.BAR_TEXT)
-            sep.setBackgroundColor(T.BAR_BORDER)
-            home.setColorFilter(T.BAR_TEXT, android.graphics.PorterDuff.Mode.SRC_IN)
-            home.background = Ui.round(T.BRAND, 8f)
-            link.background = Ui.round(T.CLEAR, 40f)
-            linkInk(T.BAR_TEXT)
+            val a = style.action
+            action = a
+            if (a != null) {
+                actionLabel.text = a.label
+                actionIcon.set(a.icon)
+                actionIcon.color = T.BAR_TEXT
+                actionRow.visibility = View.VISIBLE
+            } else {
+                actionRow.visibility = View.GONE
+            }
         } else {
-            background = null
             brandRow.visibility = View.VISIBLE
             center.visibility = View.GONE
-            parentLabel.setTextColor(T.TEXT2)
-            back.color = Ui.ACCENT
-            clock.setTextColor(T.TEXT)
-            sep.setBackgroundColor(T.STROKE)
-            home.setColorFilter(Ui.ACCENT, android.graphics.PorterDuff.Mode.SRC_IN)
-            home.background = null
-            link.background = Ui.round(T.SURFACE, 40f)
-            linkInk(T.TEXT2)
+            actionRow.visibility = View.GONE
+            action = null
         }
     }
 
@@ -232,18 +270,17 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
 
     fun update(s: Snapshot) {
         lid.visibility = if (s.hasSample && s.lidOpen) View.VISIBLE else View.GONE
-        // La température mesurée n'est plus affichée ici : elle vit sur la molette et la barre machine.
         temp.visibility = View.GONE
         val demo = a.prefs.mode == Prefs.Mode.DEMO
-        val (label, color) = when {
-            s.hasFault -> tr("Alerte") to Ui.DANGER
-            s.link == LinkState.READY -> (if (demo) tr("Démo") else tr("Prête")) to (if (demo) Ui.COOL else Ui.OK)
-            s.link == LinkState.ARMING -> tr("Connexion…") to Ui.WARN
-            s.link == LinkState.LOST -> tr("Liaison perdue") to Ui.DANGER
-            else -> tr("Base absente") to Ui.TEXT3
+        val label = when {
+            s.hasFault -> tr("Alerte")
+            s.link == LinkState.READY -> if (demo) tr("Démo") else tr("Prête")
+            s.link == LinkState.ARMING -> tr("Connexion…")
+            s.link == LinkState.LOST -> tr("Liaison perdue")
+            else -> tr("Base absente")
         }
         Ui.chipText(link).text = label
-        linkInk(if (cooking) T.BAR_TEXT else color)
+        linkInk(T.BAR_TEXT)
     }
 }
 

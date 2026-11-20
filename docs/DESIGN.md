@@ -81,6 +81,30 @@ Le guide applique une règle simple : **une étape, une action principale, un é
 - Aucune règle machine n'est modifiée : le guide ne fait qu'appeler `startJob`, `tare`, et les commandes existantes.
 - **Pendant un programme** : la durée ne se règle plus — la ligne `− N min +` disparaît dès le départ, seules les pastilles d'extension (`+30 s`, `+1 min`, `+2 min`) restent. L'alerte de chauffe du moteur est réservée au **pétrissage** : une cuisson lente à vitesse 1 peut tourner longtemps sans risque, elle ne doit pas afficher d'avertissement de repos.
 
+## Barre haute mutualisée
+
+Une seule barre sombre translucide pour toute l'application, avec un contenu contextuel :
+
+- à gauche, le chevron, la destination et un « Retour » discret sur une deuxième ligne ;
+- au centre, la marque « Toque » sur les écrans ordinaires, ou le contexte en cours
+  (titre + sous-titre) sur une cuisson ;
+- à droite, une action facultative (le Sommaire d'une recette), l'état de la base, l'heure,
+  un filet et un peu d'air, puis la maison. L'heure ne touche plus le bouton d'accueil ;
+- les coins ne sont arrondis que côté centre : le bord de l'écran reste droit.
+
+`ChromeStyle.Brand` (défaut) et `ChromeStyle.Context(titre, sous-titre, action)` remplacent
+l'ancien chrome clair. La recette est toujours en `Context` (« Recette en cours », Sommaire) ;
+le mode manuel porte son titre et « Mode manuel » ; les programmes leur nom et leur phase.
+
+## Écran recette
+
+L'écran de recette suit le même pattern que les programmes : photo de la recette plein écran,
+`CookingCard` blanche à gauche (440 × 420, centrée verticalement), chrome sombre. La carte
+porte le titre court de l'étape (premier mot, en capitales), la consigne, le pèse-ingrédients,
+les réglages, « Personnaliser » si l'étape est ajustable, et l'action principale. Le lancement
+affiche « Démarrer la cuisson » avec les réglages en sous-titre (durée · température · vitesse).
+Le Sommaire vit dans la barre haute ; la barre du bas nomme la recette.
+
 ## Pattern d'exécution (cuisson)
 
 L'écran d'exécution est un pattern, pas une variante du sauté :

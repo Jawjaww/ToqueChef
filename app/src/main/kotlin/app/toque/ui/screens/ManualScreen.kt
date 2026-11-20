@@ -19,6 +19,7 @@ import app.toque.core.protocol.Direction
 import app.toque.core.protocol.Mcc
 import app.toque.ui.Icon
 import app.toque.ui.MainActivity
+import app.toque.ui.ChromeStyle
 import app.toque.ui.Screen
 import app.toque.ui.Ui
 import app.toque.ui.design.Click
@@ -45,6 +46,8 @@ class ManualScreen(
     private val original: app.toque.core.recipes.StepMachine? = null,
 ) : Screen(a) {
     override val title = if (onApply != null) tr("Ajuster l'étape") else JobKind.MANUAL.label
+    override val chrome: ChromeStyle
+        get() = ChromeStyle.Context(title, if (onApply != null) tr("Réglage de l'étape") else tr("Mode manuel"))
     private var seconds = preset?.seconds?.takeIf { it > 0 } ?: 60
     private var tempLevel = preset?.temperatureLevel ?: 0
     private var speed = preset?.speed?.coerceIn(1, 10) ?: 2

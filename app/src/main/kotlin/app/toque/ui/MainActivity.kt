@@ -207,7 +207,7 @@ class MainActivity : Activity() {
         (v.parent as? FrameLayout)?.removeView(v)
         content.addView(v, Ui.flp())
         installBackground(s.background())
-        topBar.setTitle(s.title, parentTitle())
+        topBar.setTitle(s.title, s.destination ?: parentTitle())
         topBar.setChrome(s.chrome)
         s.onShow()
         s.onSnapshot(snapshot)
@@ -241,7 +241,7 @@ class MainActivity : Activity() {
 
     /** Réapplique le chrome de l'écran courant (cuisson ou normal). */
     fun refreshChrome() {
-        topBar.setChrome(current?.chrome ?: ChromeStyle.Light)
+        topBar.setChrome(current?.chrome ?: ChromeStyle.Brand)
     }
 
     /** Nom de l'écran où l'on revient, ou null sur l'accueil. */
