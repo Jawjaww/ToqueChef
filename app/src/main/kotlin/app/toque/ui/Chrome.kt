@@ -61,6 +61,54 @@ abstract class Screen(val a: MainActivity) {
     open fun canLeave(): Boolean = true
 }
 
+/**
+ * Texte à défilement : une fois sa place mesurée, il repart du début à chaque nouveau texte
+ * et ne défile que s'il est réellement trop large. Le marquee d'Android se fige sinon sur une
+ * position héritée du texte précédent.
+ */
+private class MarqueeTitle(c: Context, size: Float, color: Int, face: android.graphics.Typeface) :
+    TextView(c) {
+    init {
+        setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.uf(size))
+        setTextColor(color)
+        typeface = face
+        includeFontPadding = false
+        isSingleLine = true
+        maxLines = 1
+        ellipsize = TextUtils.TruncateAt.MARQUEE
+        marqueeRepeatLimit = -1
+    }
+
+    /** Nouveau texte : on repart du début dès que la place est connue. */
+    fun show(t: String) {
+        text = t
+        isSelected = false
+        post { if (width > 0 && text.isNotEmpty()) isSelected = true }
+    }
+
+    /**
+     * Le texte s'étend au-delà de sa boîte, dans la limite du parent : c'est la marquee
+     * d'Android qui le fait défiler dans ce cadre, au lieu de l'écraser sur une largeur figée
+     * (un texte à peine plus large ne défile pas et reste coupé net).
+     */
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val bound = measureBound
+        var spec = widthMeasureSpec
+        if (bound > 0) {
+            spec = android.view.View.MeasureSpec.makeMeasureSpec(bound, android.view.View.MeasureSpec.AT_MOST)
+        }
+        super.onMeasure(spec, heightMeasureSpec)
+    }
+
+    /** Largeur maximale imposée par la place disponible : le parent la fixe à chaque mise en page. */
+    var measureBound: Int = 0
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        post { if (w > 0 && text.isNotEmpty() && !isSelected) isSelected = true }
+    }
+}
+
 /** Barre supérieure : retour, titre, état de la base, heure. */
 class TopBar(private val a: MainActivity) : LinearLayout(a) {
     /** Même chevron que les pastilles de page, tourné vers la gauche. */
@@ -81,7 +129,7 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
     private val brand = Ui.horizontal(a, Gravity.CENTER)
     private lateinit var brandRow: LinearLayout
     private lateinit var center: LinearLayout
-    private lateinit var centerTitle: TextView
+    private lateinit var centerTitle: MarqueeTitle
     private lateinit var centerSubtitle: TextView
     private val sep = View(a)
     private val homeSep = View(a)
@@ -89,6 +137,7 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
     private val actionIcon = Icon(a, Icon.Kind.BOOK, T.BAR_TEXT)
     private val actionLabel = Ui.text(a, "", 20f, T.BAR_TEXT, Ui.MEDIUM)
     private var action: HeaderAction? = null
+    private var centerWidth = 0
     private val clock = Ui.text(a, "", 22f, T.BAR_TEXT, Ui.LIGHT).apply { isSingleLine = true; maxLines = 1 }
     private val home = barIcon(app.toque.R.drawable.ic_home)
     private lateinit var backRow: LinearLayout
@@ -102,6 +151,8 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
     private companion object {
         /** Taille des deux icônes de barre : petites et nettes. */
         const val ICON = 36
+        /** Largeur du contexte central : un titre un peu long y défile au lieu d'être coupé. */
+        const val CENTER_WIDTH = 330
     }
 
     private var adminTaps = 0
@@ -136,18 +187,20 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         addView(brandRow, LayoutParams(Ui.WRAP, Ui.MATCH))
 
         // Mode contexte : au centre, le nom de la recette ou du programme.
-        centerTitle = Ui.text(a, "", 28f, T.BAR_TEXT, Ui.BOLD).apply {
-            maxWidth = Ui.u(Ui.widthUnits * 0.28f)
-            isSingleLine = true
-            ellipsize = TextUtils.TruncateAt.MARQUEE
-            marqueeRepeatLimit = -1
-            isSelected = true
-        }
+        centerTitle = MarqueeTitle(a, 28f, T.BAR_TEXT, Ui.BOLD)
         centerSubtitle = Ui.text(a, "", 20f, T.BAR_MUTED, Ui.MEDIUM)
         center = Ui.vertical(a, Gravity.CENTER)
-        center.addView(centerTitle, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
-        center.addView(centerSubtitle, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = Ui.u(2) })
-        addView(center, LayoutParams(Ui.WRAP, Ui.MATCH))
+        center.addView(centerTitle, LayoutParams(Ui.MATCH, LayoutParams.WRAP_CONTENT))
+        center.addView(centerSubtitle, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
+            topMargin = Ui.u(2)
+            gravity = Gravity.CENTER_HORIZONTAL
+        })
+        // Le centre a une largeur bornée : la marquee défile dans cette place, sans pousser
+        // la destination (gauche) ni le Sommaire, l'heure et la maison (droite) hors de l'écran.
+        // Largeur fixe : la zone centrale occupe une place connue, la marquee peut donc mesurer
+        // son texte au-delà de cette place sans jamais pousser les blocs voisins.
+        centerWidth = Ui.u(CENTER_WIDTH)
+        addView(center, LayoutParams(centerWidth, Ui.MATCH))
         center.visibility = View.GONE
 
         // Action facultative (Sommaire…), en pastille fantôme à contour clair.
@@ -243,8 +296,13 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         if (style is ChromeStyle.Context) {
             brandRow.visibility = View.GONE
             center.visibility = View.VISIBLE
-            centerTitle.text = style.title
+            centerWidth = Ui.u(CENTER_WIDTH)
+            (center.layoutParams as? LayoutParams)?.width = centerWidth
+            center.requestLayout()
+            centerTitle.measureBound = centerWidth
+            centerTitle.show(style.title)
             centerSubtitle.text = style.subtitle
+            centerSubtitle.visibility = if (style.subtitle.isEmpty()) View.INVISIBLE else View.VISIBLE
             val a = style.action
             action = a
             if (a != null) {
