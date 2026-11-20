@@ -59,7 +59,7 @@ enum class Programme(
     SAUTE(
         key = "saute",
         photo = "programs/saute.webp",
-        title = tr("Sauter"),
+        title = tr("Rissoler"),
         description = tr("Viande hachée, oignons, légumes saisis à 130 °C."),
         steps = listOf(
             tr("Coupez viande hachée, oignons et légumes en morceaux réguliers, sans les écraser."),

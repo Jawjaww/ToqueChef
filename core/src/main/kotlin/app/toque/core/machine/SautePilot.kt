@@ -78,7 +78,7 @@ object SautePilot {
             steps += Step(text = tr("Ne remplissez pas le bol au-delà des deux tiers : la préparation doit remuer librement."))
         }
         steps += Step(
-            text = tr("Sauter à 130 °C, couvercle fermé."),
+            text = tr("Rissoler à 130 °C, couvercle fermé."),
             machine = StepMachine(program = StepProgram.TOAST, seconds = p.seconds, stir = stir),
         )
         steps += Step(text = finalText)

@@ -289,7 +289,7 @@ class ProgrammeRunScreen(
         refresh()
     }
 
-    /** Tous les programmes portent leur nom d'exécution : « Rissolage » pour le sauté. */
+    /** Chaque programme porte son nom d'exécution : « Rissoler » se nomme « Rissolage » en cours. */
     private fun jobLabel(): String = prog.runTitle
 
     private fun onAction() {

@@ -70,17 +70,17 @@ restant opaques et l'ombre de pose conservée.
 | `menus/programs.webp` | carte Programmes de l'accueil | Gemini, fournie par le propriétaire |
 | `programs/knead.webp` | Pétrir | Meta AI, fournie par le propriétaire |
 | `programs/steam.webp` | Cuisson vapeur | Meta AI, fournie par le propriétaire |
-| `programs/saute.webp` | Sauter | Meta AI, fournie par le propriétaire |
+| `programs/saute.webp` | Rissoler | Meta AI, fournie par le propriétaire |
 | `programs/rice.webp` | Riz | Meta AI, fournie par le propriétaire |
 | `programs/eggs-pipeline.webp` | Œufs (guide) | Fournie par le propriétaire du projet | — |
 | `programs/eggs.webp` | Œufs | [Boiled eggs on a white plate.jpg](https://commons.wikimedia.org/wiki/File:Boiled_eggs_on_a_white_plate.jpg) | CC0 1.0 |
 | `programs/knead.webp` | Pétrir | Fournie par le propriétaire du projet | — |
 | `programs/steam.webp` | Cuisson vapeur | Fournie par le propriétaire du projet | — |
-| `programs/saute.webp` | Sauter | Fournie par le propriétaire du projet | — |
+| `programs/saute.webp` | Rissoler | Fournie par le propriétaire du projet | — |
 | `programs/rice.webp` | Riz | Fournie par le propriétaire du projet | — |
 | `programs/knead-pipeline.webp` | Pétrir (guide) | Fournie par le propriétaire du projet | — |
 | `programs/steam-pipeline.webp` | Cuisson vapeur (guide) | Fournie par le propriétaire du projet | — |
-| `programs/saute-pipeline.webp` | Sauter (guide) | Fournie par le propriétaire du projet | — |
+| `programs/saute-pipeline.webp` | Rissoler (guide) | Fournie par le propriétaire du projet | — |
 | `programs/rice-pipeline.webp` | Riz (guide) | Fournie par le propriétaire du projet | — |
 
 ## Fonds d'exécution

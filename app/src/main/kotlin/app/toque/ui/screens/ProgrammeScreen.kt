@@ -134,7 +134,7 @@ class ProgrammeScreen(
         Programme.RICE -> if (page == 0) tr("Variété de riz") else tr("Personnes")
         Programme.STEAM -> if (page == 0) tr("Ce que vous cuisez") else tr("Quantité")
         Programme.SAUTE -> when (page) {
-            0 -> tr("Ce que vous faites sauter")
+            0 -> tr("Ce que vous faites rissoler")
             1 -> tr("Quantité")
             2 -> tr("Brassage")
             else -> tr("Faire revenir oignon ou ail ?")
