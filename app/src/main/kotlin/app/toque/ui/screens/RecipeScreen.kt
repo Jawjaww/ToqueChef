@@ -15,8 +15,10 @@ import app.toque.recipes.Reviews
 import app.toque.ui.Icon
 import app.toque.ui.ImageLoader
 import app.toque.ui.MainActivity
+import app.toque.ui.ChromeStyle
 import app.toque.ui.Screen
 import app.toque.ui.Ui
+import app.toque.ui.design.CookingCard
 import app.toque.ui.design.T
 
 /**
@@ -27,6 +29,10 @@ import app.toque.ui.design.T
 class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
     override val title = recipe.title
     private lateinit var favIcon: Icon
+    private var bgView: View? = null
+
+    /** La fiche recette est un contexte de recette, comme l'écran de cuisson. */
+    override val chrome: ChromeStyle get() = ChromeStyle.Context(recipe.title, tr("Recette"))
 
     // Modale des avis : reconstruite à chaque ouverture. La génération ignore les réponses
     // d'une modale déjà fermée.
@@ -40,31 +46,41 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
     private lateinit var restartRow: View
 
     override fun build(): View {
-        val root = Ui.horizontal(c, Gravity.TOP)
+        val root = FrameLayout(c)
 
-        // ---- colonne gauche : actions puis ingrédients
-        val left = Ui.vertical(c)
-        left.setPadding(Ui.u(24), Ui.u(12), Ui.u(20), Ui.u(18))
-
-        val primary = Ui.button(c, primaryLabel(), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 66, textSize = 22f) {
-            startCooking()
+        // Carte blanche à gauche : les entrées de la fiche, puis le vert tout en bas.
+        val card = CookingCard(c)
+        if (recipe.ingredients.isNotEmpty()) {
+            card.addView(
+                Ui.button(c, tr("Ingrédients"), Ui.Style.SECONDARY, Icon.Kind.POT, height = 56, textSize = 20f) {
+                    showIngredients()
+                },
+                Ui.lp(Ui.MATCH, Ui.WRAP),
+            )
         }
-        primaryLabelView = primary.getChildAt(1) as TextView
-        left.addView(primary, Ui.lp(Ui.MATCH, Ui.WRAP))
-
         if (recipe.steps.isNotEmpty()) {
-            left.addView(
+            card.addView(
                 Ui.button(c, tr("Étapes"), Ui.Style.SECONDARY, Icon.Kind.BOOK, height = 56, textSize = 20f) {
                     showSteps()
                 },
-                Ui.lp(Ui.MATCH, Ui.WRAP, t = 12),
+                Ui.lp(Ui.MATCH, Ui.WRAP, t = 10),
             )
         }
 
         val apiId = McOnline.apiIdOf(recipe.id)
-        // Toujours construit, puis masqué : l'écran est réutilisé au retour du guide et doit
-        // refléter la progression sans être reconstruit. Les deux actions d'abandon/relance
-        // restent discrètes, côte à côte, pour ne pas ajouter deux grosses lignes.
+        if (apiId != null) {
+            val label = if (recipe.ratingCount > 0)
+                tr("Avis · %s/5 (%d notes)", rating(recipe.rating), recipe.ratingCount)
+            else tr("Avis")
+            card.addView(
+                Ui.button(c, label, Ui.Style.SECONDARY, Icon.Kind.STAR, height = 56, textSize = 20f) {
+                    showReviews(apiId)
+                },
+                Ui.lp(Ui.MATCH, Ui.WRAP, t = 10),
+            )
+        }
+
+        // Progression guidée : deux actions discrètes, au-dessus du vert.
         val progressActions = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
         progressActions.addView(
             Ui.button(c, tr("Recommencer"), Ui.Style.GHOST, Icon.Kind.REVERSE, height = 44, textSize = 20f) {
@@ -88,96 +104,101 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
         progressActions.addView(cancelButton, Ui.lp(Ui.WRAP, Ui.WRAP, l = 8))
         restartRow = progressActions
         progressActions.visibility = if (GuidedProgress.isActive(a.prefs, recipe.id)) View.VISIBLE else View.GONE
-        left.addView(progressActions, Ui.lp(Ui.MATCH, Ui.WRAP, t = 8))
-        if (apiId != null) {
-            val label = if (recipe.ratingCount > 0)
-                tr("Avis · %s/5 (%d notes)", rating(recipe.rating), recipe.ratingCount)
-            else tr("Avis")
-            left.addView(
-                Ui.button(c, label, Ui.Style.SECONDARY, Icon.Kind.STAR, height = 56, textSize = 20f) {
-                    showReviews(apiId)
-                },
-                Ui.lp(Ui.MATCH, Ui.WRAP, t = 10),
-            )
+        card.addView(progressActions, Ui.lp(Ui.MATCH, Ui.WRAP, t = 8))
+
+        card.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 0, 1f))
+
+        val primary = Ui.button(c, primaryLabel(), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 66, textSize = 22f) {
+            startCooking()
         }
+        primaryLabelView = primary.getChildAt(1) as TextView
+        card.addView(primary, Ui.lp(Ui.MATCH, Ui.WRAP, t = 14))
 
-        val ing = Ui.vertical(c)
-        ing.addView(section(tr("Ingrédients")))
-        for (g in recipe.ingredients) {
-            if (g.title.isNotBlank()) ing.addView(Ui.text(c, g.title, 20f, Ui.ACCENT, Ui.MEDIUM), Ui.lp(t = 12, b = 2))
-            for (i in g.items) {
-                val row = Ui.horizontal(c, Gravity.TOP)
-                row.addView(Ui.text(c, "•", 20f, Ui.TEXT3), Ui.lp(Ui.WRAP, Ui.WRAP, r = 10))
-                row.addView(Ui.text(c, i.display, 20f, Ui.TEXT).apply { setLineSpacing(0f, 1.1f) }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-                ing.addView(row, Ui.lp(t = 8))
-            }
-        }
-        if (recipe.ingredients.isEmpty()) ing.addView(Ui.text(c, tr("Pas de liste d'ingrédients."), 20f, Ui.TEXT3), Ui.lp(t = 8))
-        left.addView(Ui.scrollBar(c, ing), LinearLayout.LayoutParams(Ui.MATCH, 0, 1f).apply { topMargin = Ui.u(8) })
-        root.addView(left, LinearLayout.LayoutParams(0, Ui.MATCH, 0.54f))
+        root.addView(card, FrameLayout.LayoutParams(Ui.u(440), Ui.u(420), Gravity.START or Gravity.CENTER_VERTICAL).apply {
+            leftMargin = Ui.u(24)
+        })
 
-        // ---- colonne droite : la photo, à même l'écran, avec les informations dessus
-        root.addView(hero(), LinearLayout.LayoutParams(0, Ui.MATCH, 0.46f))
-        refreshFavorite()
-        return root
-    }
+        // Métadonnées et auteur en bas à droite, sur un voile de lisibilité.
+        root.addView(infoOverlay(), Ui.flp())
 
-    private fun hero(): FrameLayout {
-        val frame = FrameLayout(c)
-        frame.background = Ui.gradient(Ui.placeholderColors(recipe.title), 0f)
-
-        val initials = Ui.text(c, Ui.initials(recipe.title), 80f, Ui.TEXT3, Ui.THIN)
-        frame.addView(initials, Ui.flp(Ui.WRAP, Ui.WRAP, Gravity.CENTER))
-
-        val image = ImageView(c)
-        image.scaleType = ImageView.ScaleType.CENTER_CROP
-        frame.addView(image, Ui.flp())
-        ImageLoader.load(image, a.app.recipes.imageFile(recipe.image), Ui.u(560))
-
-        val scrim = View(c)
-        scrim.background = Ui.bottomScrim()
-        frame.addView(scrim, Ui.flp(Ui.MATCH, Ui.u(320), Gravity.BOTTOM))
-
-        val info = Ui.vertical(c)
-        info.setPadding(Ui.u(24), 0, Ui.u(24), Ui.u(24))
-        val title = Ui.text(c, recipe.title, 28f, Ui.SURFACE, Ui.LIGHT).apply { setLineSpacing(0f, 1.04f) }
-        info.addView(Ui.ellipsize(title, 4))
-
-        val meta = Ui.horizontal(c)
-        if (recipe.totalMinutes > 0) {
-            meta.addView(Ui.chip(c, "${recipe.totalMinutes} min", Icon.Kind.CLOCK, Ui.SURFACE, T.LABEL_SCRIM, 20f), Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
-        }
-        if (recipe.servings > 0) {
-            meta.addView(Ui.chip(c, tr("%d pers.", recipe.servings), Icon.Kind.POT, Ui.SURFACE, T.LABEL_SCRIM, 20f), Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
-        }
-        meta.addView(
-            Ui.chip(c, when (recipe.difficulty) { 1 -> tr("Facile"); 2 -> tr("Moyen"); else -> tr("Difficile") }, Icon.Kind.STAR, Ui.SURFACE, T.LABEL_SCRIM, 20f),
-        )
-        info.addView(meta, Ui.lp(t = 12))
-
-        val byline = ArrayList<String>()
-        if (recipe.author.isNotBlank()) byline += tr("Par %s", authorName(recipe.author))
-        if (recipe.ratingCount > 0) byline += "★ " + tr("%s/5 · %d notes", rating(recipe.rating), recipe.ratingCount)
-        if (byline.isNotEmpty()) {
-            // Une information par ligne : l'auteur d'abord, puis la note. Collés, ils se coupaient
-            // en laissant « notes » seul sur une deuxième ligne.
-            info.addView(
-                Ui.ellipsize(Ui.text(c, byline.joinToString("\n"), 20f, Ui.SURFACE), 2),
-                Ui.lp(t = 10),
-            )
-        }
-        frame.addView(info, Ui.flp(Ui.MATCH, Ui.WRAP, Gravity.BOTTOM))
-
+        // Favori en haut à droite, au-dessus de la photo.
         val star = FrameLayout(c)
         Ui.focusable(star, 999f, normal = T.LABEL_SCRIM, pressed = Ui.SURFACE3)
         favIcon = Icon(c, Icon.Kind.STAR, Ui.SURFACE)
         star.addView(favIcon, Ui.flp(Ui.u(28), Ui.u(28), Gravity.CENTER))
         star.contentDescription = tr("Favori")
         star.setOnClickListener { toggleFavorite() }
-        frame.addView(star, Ui.flp(Ui.u(52), Ui.u(52), Gravity.TOP or Gravity.END).apply {
+        root.addView(star, Ui.flp(Ui.u(52), Ui.u(52), Gravity.TOP or Gravity.END).apply {
             setMargins(0, Ui.u(16), Ui.u(16), 0)
         })
-        return frame
+
+        refreshFavorite()
+        return root
+    }
+
+    /** Photo plein écran de la recette, derrière le chrome et la carte. */
+    override fun background(): View? {
+        val v = bgView ?: FrameLayout(c).apply {
+            background = Ui.gradient(Ui.placeholderColors(recipe.title), 0f)
+            addView(
+                Ui.text(c, Ui.initials(recipe.title), 80f, Ui.TEXT3, Ui.THIN),
+                FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER),
+            )
+            val image = ImageView(c)
+            image.scaleType = ImageView.ScaleType.CENTER_CROP
+            addView(image, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+            ImageLoader.load(image, a.app.recipes.imageFile(recipe.image), Ui.u(560))
+        }.also { bgView = it }
+        return v
+    }
+
+    /** Voile du bas + pastilles durée/personnes/difficulté et signature, à droite. */
+    private fun infoOverlay(): View {
+        val overlay = FrameLayout(c)
+        val scrim = View(c)
+        scrim.background = Ui.bottomScrim()
+        overlay.addView(scrim, Ui.flp())
+
+        val info = Ui.vertical(c)
+        info.setPadding(Ui.u(24), Ui.u(20), Ui.u(24), Ui.u(24))
+
+        val meta = Ui.horizontal(c)
+        if (recipe.totalMinutes > 0) {
+            meta.addView(
+                Ui.chip(c, "${recipe.totalMinutes} min", Icon.Kind.CLOCK, Ui.SURFACE, T.LABEL_SCRIM, 20f),
+                Ui.lp(Ui.WRAP, Ui.WRAP, r = 8),
+            )
+        }
+        if (recipe.servings > 0) {
+            meta.addView(
+                Ui.chip(c, tr("%d pers.", recipe.servings), Icon.Kind.POT, Ui.SURFACE, T.LABEL_SCRIM, 20f),
+                Ui.lp(Ui.WRAP, Ui.WRAP, r = 8),
+            )
+        }
+        meta.addView(
+            Ui.chip(c, when (recipe.difficulty) { 1 -> tr("Facile"); 2 -> tr("Moyen"); else -> tr("Difficile") },
+                Icon.Kind.STAR, Ui.SURFACE, T.LABEL_SCRIM, 20f),
+        )
+        info.addView(meta)
+
+        val byline = ArrayList<String>()
+        if (recipe.author.isNotBlank()) byline += tr("Par %s", authorName(recipe.author))
+        if (recipe.ratingCount > 0) byline += "★ " + tr("%s/5 · %d notes", rating(recipe.rating), recipe.ratingCount)
+        if (byline.isNotEmpty()) {
+            info.addView(
+                Ui.ellipsize(Ui.text(c, byline.joinToString("\n"), 20f, Ui.SURFACE), 2),
+                Ui.lp(t = 10),
+            )
+        }
+
+        overlay.addView(
+            info,
+            FrameLayout.LayoutParams(Ui.u(440), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.END).apply {
+                rightMargin = Ui.u(24)
+                bottomMargin = Ui.u(24)
+            },
+        )
+        return overlay
     }
 
     // ------------------------------------------------------------------ modales
@@ -203,6 +224,38 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
         head.addView(Ui.text(c, label, 26f, Ui.TEXT, Ui.MEDIUM), Ui.lp(0, Ui.WRAP, 1f))
         head.addView(closeControl(), LinearLayout.LayoutParams(Ui.u(44), Ui.u(44)))
         return head
+    }
+
+    private fun showIngredients() {
+        if (recipe.ingredients.isEmpty()) return
+        val card = modalCard()
+        card.addView(modalHeader(tr("Ingrédients")))
+
+        val list = Ui.vertical(c)
+        for (g in recipe.ingredients) {
+            if (g.title.isNotBlank()) {
+                list.addView(Ui.text(c, g.title, 20f, Ui.ACCENT, Ui.MEDIUM), Ui.lp(t = 12, b = 2))
+            }
+            for (i in g.items) {
+                val row = Ui.horizontal(c, Gravity.TOP)
+                row.addView(Ui.text(c, "•", 20f, Ui.TEXT3), Ui.lp(Ui.WRAP, Ui.WRAP, r = 10))
+                row.addView(
+                    Ui.text(c, i.display, 20f, Ui.TEXT).apply { setLineSpacing(0f, 1.1f) },
+                    LinearLayout.LayoutParams(0, Ui.WRAP, 1f),
+                )
+                list.addView(row, Ui.lp(t = 8))
+            }
+        }
+        card.addView(Ui.scrollBar(c, list), LinearLayout.LayoutParams(Ui.MATCH, 0, 1f).apply { topMargin = Ui.u(8) })
+
+        card.addView(
+            Ui.button(c, primaryLabel(), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 64, textSize = 22f) {
+                a.closeOverlay()
+                startCooking()
+            },
+            Ui.lp(Ui.MATCH, Ui.WRAP, t = 14),
+        )
+        a.showOverlay(card, width = 840, height = 500)
     }
 
     private fun showSteps() {
@@ -369,9 +422,6 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
 
     private fun authorName(name: String): String =
         if (name.equals("Monsieur Cuisine Official", ignoreCase = true)) tr("Monsieur Cuisine (recette officielle)") else name
-
-    private fun section(t: String): TextView =
-        Ui.text(c, t.uppercase(), 20f, Ui.TEXT3, Ui.MEDIUM).apply { letterSpacing = 0.08f; setPadding(0, Ui.u(10), 0, Ui.u(4)) }
 
     private fun stepRow(i: Int, s: Step): View {
         val row = Ui.horizontal(c, Gravity.TOP)

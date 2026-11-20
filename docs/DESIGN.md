@@ -81,6 +81,21 @@ Le guide applique une règle simple : **une étape, une action principale, un é
 - Aucune règle machine n'est modifiée : le guide ne fait qu'appeler `startJob`, `tare`, et les commandes existantes.
 - **Pendant un programme** : la durée ne se règle plus — la ligne `− N min +` disparaît dès le départ, seules les pastilles d'extension (`+30 s`, `+1 min`, `+2 min`) restent. L'alerte de chauffe du moteur est réservée au **pétrissage** : une cuisson lente à vitesse 1 peut tourner longtemps sans risque, elle ne doit pas afficher d'avertissement de repos.
 
+## Fiche recette (avant cuisson)
+
+La fiche recette suit le pattern de cuisson : photo plein écran, chrome sombre contextuel
+(`ChromeStyle.Context(recipe.title, "Recette")`), carte blanche `CookingCard` à gauche
+(440 × 420, centrée) et informations en overlay à droite.
+
+- La carte ne contient plus la liste d'ingrédients : **Ingrédients**, **Étapes** et **Avis**
+  sont trois labels de même facture ; chacun ouvre sa modale (`modalCard` + `scrollBar`,
+  840 × 500) avec le bouton vert en bas.
+- Le bouton vert de la fiche est **le dernier élément de la carte**, poussé en bas par un
+  ressort ; la progression guidée ajoute Recommencer / Annuler juste au-dessus.
+- Les pastilles durée/personnes/difficulté et la signature sont en bas à droite sur un voile ;
+  le favori reste en haut à droite.
+- Les ingrédients, les étapes, les avis, le favori et le démarrage ne changent pas de logique.
+
 ## Barre haute mutualisée
 
 Une seule barre sombre translucide pour toute l'application, avec un contenu contextuel :
