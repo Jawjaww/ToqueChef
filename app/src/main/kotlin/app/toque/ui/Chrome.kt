@@ -282,8 +282,10 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
         marqueeRepeatLimit = -1
         isSelected = true
     }
-    /** « 00:04 écoulées », au centre de la barre. */
+    /** Temps parcouru sur le total, au centre de la barre : « 00:04 / 07:00 ». */
     private val elapsed = Ui.text(a, "", 30f, T.BAR_TEXT, Ui.BOLD)
+    /** Le total, plus petit : c'est lui qui donne le sens du chiffre de gauche. */
+    private val total = Ui.text(a, "", 24f, T.BAR_MUTED, Ui.MEDIUM)
     /** « Fin à 11:20 », ou l'état quand le programme est en pause / terminé. */
     private val end = Ui.text(a, "", 20f, T.BAR_MUTED, Ui.MEDIUM)
     private val chips = Ui.horizontal(a)
@@ -312,7 +314,10 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
         jobRow.addView(left, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         // Temps écoulé et heure de fin au centre de la barre.
         val mid = Ui.vertical(a, Gravity.CENTER)
-        mid.addView(elapsed, Ui.lp(Ui.WRAP, Ui.WRAP))
+        val clockRow = Ui.horizontal(a, Gravity.CENTER)
+        clockRow.addView(elapsed, Ui.lp(Ui.WRAP, Ui.WRAP))
+        clockRow.addView(total, Ui.lp(Ui.WRAP, Ui.WRAP, l = 8))
+        mid.addView(clockRow, Ui.lp(Ui.WRAP, Ui.WRAP))
         mid.addView(end, Ui.lp(Ui.WRAP, Ui.WRAP, t = 2))
         jobRow.addView(mid, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         pauseBtn = Ui.button(a, tr("Pause"), Ui.Style.GHOST, Icon.Kind.PAUSE, height = 64) { onPause() }
@@ -370,13 +375,19 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
         if (s.turboActive) {
             label.text = "Turbo"
             elapsed.text = "●"
+            total.visibility = View.GONE
             end.visibility = View.GONE
             setButtons(running = false, ended = false, turbo = true)
             return
         }
         end.visibility = View.VISIBLE
         label.text = s.jobLabel
-        elapsed.text = tr("%s écoulées", Ui.clock(s.elapsedMs))
+        total.visibility = View.GONE
+        elapsed.text = Ui.clock(s.elapsedMs)
+        if (s.totalMs > 0) {
+            total.visibility = View.VISIBLE
+            total.text = "/ " + Ui.clock(s.totalMs)
+        }
         end.text = when (st) {
             JobState.STOPPING -> tr("Arrêt du moteur…")
             JobState.PAUSED -> when (s.pauseReason) {
