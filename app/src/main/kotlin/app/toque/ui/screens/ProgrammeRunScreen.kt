@@ -373,7 +373,7 @@ class ProgrammeRunScreen(
         val shownLevel = if (level > 0) level else m.temperatureLevel
         if (level > 0 || m.tempC > 0) {
             cardChips.addView(
-                Ui.chip(c, "${Mcc.celsiusForLevel(shownLevel)} °C", Icon.Kind.THERMO, T.WARN, T.WARN_WASH, size = 20f),
+                Ui.chip(c, "${Mcc.celsiusForLevel(shownLevel)} °C", Icon.Kind.THERMO, T.TEMP_INK, T.TEMP_WASH, size = 20f),
                 Ui.lp(Ui.WRAP, Ui.WRAP, r = 8),
             )
         }
@@ -403,8 +403,13 @@ class ProgrammeRunScreen(
             val pill = Ui.vertical(c, Gravity.CENTER)
             pill.background = Ui.pressable(Ui.round(T.WASH_BRAND, 14f), 14f)
             pill.isClickable = true
-            if (index == 0) pill.addView(Ui.text(c, tr("prolonger"), 20f, T.BRAND, Ui.MEDIUM))
-            pill.addView(Ui.text(c, "+" + Ui.duration(extra), 20f, T.BRAND, Ui.MEDIUM))
+            pill.setPadding(Ui.u(8), Ui.u(6), Ui.u(8), Ui.u(6))
+            if (index == 0) {
+                pill.addView(Ui.text(c, tr("prolonger"), 20f, T.BRAND, Ui.MEDIUM))
+                pill.addView(Ui.text(c, "+" + Ui.duration(extra), 20f, T.BRAND, Ui.MEDIUM), Ui.lp(t = 2))
+            } else {
+                pill.addView(Ui.text(c, "+" + Ui.duration(extra), 20f, T.BRAND, Ui.MEDIUM))
+            }
             pill.setOnClickListener { adjustProlong(extra) }
             prolongRow.addView(
                 pill,

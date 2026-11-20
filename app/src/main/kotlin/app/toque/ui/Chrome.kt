@@ -197,7 +197,7 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
     fun setChrome(style: ChromeStyle) {
         cooking = style is ChromeStyle.Cooking
         if (style is ChromeStyle.Cooking) {
-            setBackgroundColor(T.BAR_DARK)
+            background = Ui.bar(T.BAR_DARK, top = 0f, bottom = 18f)
             brandRow.visibility = View.GONE
             center.visibility = View.VISIBLE
             centerTitle.text = style.title
@@ -211,7 +211,7 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
             link.background = Ui.round(T.CLEAR, 40f)
             linkInk(T.BAR_TEXT)
         } else {
-            setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            background = null
             brandRow.visibility = View.VISIBLE
             center.visibility = View.GONE
             parentLabel.setTextColor(T.TEXT2)
@@ -289,7 +289,7 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
     private val chips = Ui.horizontal(a)
     // Sur la barre sombre, l'impulsion est bleue et la température orange, comme la maquette.
     private val speedChip = Ui.chip(a, "", Icon.Kind.SPEED, T.COOL, T.COOL_WASH, size = 20f)
-    private val tempChip = Ui.chip(a, "", Icon.Kind.THERMO, T.WARN, T.WARN_WASH, size = 20f)
+    private val tempChip = Ui.chip(a, "", Icon.Kind.THERMO, T.TEMP_INK, T.TEMP_WASH, size = 20f)
     // Même pictogramme que la page, retourné : le sens inverse se lit partout de la même façon.
     private val dirChip = Ui.chip(a, tr("Inverse"), Icon.Kind.SYNC, T.COOL, T.COOL_WASH, size = 20f, flip = true)
     private val endFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
@@ -300,7 +300,7 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
     private var last: Snapshot? = null
 
     init {
-        setBackgroundColor(T.BAR_DARK)
+        background = Ui.bar(T.BAR_DARK, top = 18f, bottom = 0f)
         // Programme : le nom défile, les pastilles passent dessous.
         jobRow.setPadding(Ui.u(22), Ui.u(8), Ui.u(18), Ui.u(8))
         val left = Ui.vertical(a)

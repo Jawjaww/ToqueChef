@@ -92,6 +92,9 @@ object T {
     val COOL_WASH = Palette.COOL_WASH
     val DANGER_WASH = Palette.DANGER_WASH
     val WARN_WASH = Palette.WARN_WASH
+    /** Rouge délavé de la température : fond pâle, encre rouge nette. */
+    val TEMP_WASH = 0xFFF6D8D3.toInt()
+    val TEMP_INK = 0xFFA93226.toInt()
     val DISABLED_BG = Palette.DISABLED_BG
     val DISABLED_TEXT = Palette.DISABLED_TEXT
     val BUTTON_FACE = Palette.BUTTON_FACE

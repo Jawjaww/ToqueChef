@@ -93,6 +93,15 @@ object Ui {
     fun u(v: Int): Int = Math.round(v * scale)
     fun uf(v: Float): Float = v * scale
 
+    /**
+     * Bande collée au bord de l'écran : seuls les coins tournés vers le centre sont arrondis.
+     * Le bord haut/bas de l'écran reste droit.
+     */
+    fun bar(color: Int, top: Float = 0f, bottom: Float = 0f): GradientDrawable = GradientDrawable().apply {
+        setColor(color)
+        cornerRadii = floatArrayOf(uf(top), uf(top), uf(top), uf(top), uf(bottom), uf(bottom), uf(bottom), uf(bottom))
+    }
+
     fun round(color: Int, radius: Float, strokeColor: Int = 0, strokeWidth: Float = 0f): GradientDrawable =
         GradientDrawable().apply {
             setColor(color)
