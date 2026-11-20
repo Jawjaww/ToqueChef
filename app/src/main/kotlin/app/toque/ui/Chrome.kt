@@ -6,6 +6,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.os.Handler
 import android.os.Looper
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
@@ -45,8 +46,12 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
     // Plafond de largeur : un titre long ne doit pas pousser la marque et l'horloge hors écran.
     // Le libellé dit où l'on RETOURNE, pas où l'on est : « ← Réglages » se lit comme une
     // destination. Tout le bloc — flèche et mot — est cliquable.
-    private val parentLabel = Ui.ellipsize(Ui.text(a, "", 26f, Ui.TEXT2, Ui.MEDIUM)).apply {
-        maxWidth = Ui.u(Ui.widthUnits * 0.40f)
+    private val parentLabel = Ui.text(a, "", 26f, Ui.TEXT2, Ui.MEDIUM).apply {
+        maxWidth = Ui.u(Ui.widthUnits * 0.42f)
+        isSingleLine = true
+        ellipsize = TextUtils.TruncateAt.MARQUEE
+        marqueeRepeatLimit = -1
+        isSelected = true
     }
     private val lid = Ui.chip(a, tr("Couvercle ouvert"), Icon.Kind.LID, Ui.WARN, Ui.WARN_WASH)
     private val temp = Ui.chip(a, "", Icon.Kind.THERMO, Ui.TEXT2, Ui.SURFACE)
@@ -206,7 +211,12 @@ class ProgressLine(c: Context) : View(c) {
 class MachineBar(private val a: MainActivity) : FrameLayout(a) {
     private val jobRow = Ui.horizontal(a)
     private val faultRow = Ui.horizontal(a)
-    private val label = Ui.ellipsize(Ui.text(a, "", 20f, Ui.TEXT, Ui.MEDIUM))
+    private val label = Ui.text(a, "", 20f, Ui.TEXT, Ui.MEDIUM).apply {
+        isSingleLine = true
+        ellipsize = TextUtils.TruncateAt.MARQUEE
+        marqueeRepeatLimit = -1
+        isSelected = true
+    }
     private val state = Ui.ellipsize(Ui.text(a, "", 20f, Ui.TEXT2))
     private val time = Ui.text(a, "", 40f, Ui.TEXT, Ui.LIGHT)
     /** Le total du programme, à côté du temps écoulé : « 03:20 / 08:00 ». */
@@ -226,22 +236,27 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
     init {
         setBackgroundColor(Ui.SURFACE)
         // Programme
-        jobRow.setPadding(Ui.u(22), Ui.u(12), Ui.u(18), Ui.u(12))
+        jobRow.setPadding(Ui.u(22), Ui.u(10), Ui.u(18), Ui.u(10))
+        // Le nom de la recette prend toute la largeur utile et défile s'il le faut ; les
+        // pastilles vitesse/température passent en dessous, à côté de l'état.
         val left = Ui.vertical(a)
-        left.addView(label)
-        left.addView(state, Ui.lp(t = 4))
-        jobRow.addView(left, LinearLayout.LayoutParams(Ui.u(230), Ui.WRAP))
-        val mid = Ui.vertical(a, Gravity.CENTER_HORIZONTAL)
-        val timeRow = Ui.horizontal(a, Gravity.CENTER)
-        timeRow.addView(time, Ui.lp(Ui.WRAP, Ui.WRAP))
-        timeRow.addView(total, Ui.lp(Ui.WRAP, Ui.WRAP, l = 8))
-        mid.addView(timeRow, Ui.lp(Ui.WRAP, Ui.WRAP))
-        mid.addView(progress, Ui.lp(Ui.MATCH, Ui.u(6), t = 6))
-        jobRow.addView(mid, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { leftMargin = Ui.u(10); rightMargin = Ui.u(16) })
+        left.addView(label, Ui.lp(Ui.MATCH, Ui.WRAP))
+        val infoRow = Ui.horizontal(a, Gravity.CENTER_VERTICAL)
+        infoRow.addView(state, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         chips.addView(speedChip, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
         chips.addView(tempChip, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
         chips.addView(dirChip, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
-        jobRow.addView(chips)
+        infoRow.addView(chips)
+        left.addView(infoRow, Ui.lp(Ui.MATCH, Ui.WRAP, t = 4))
+        jobRow.addView(left, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        // Le compteur est tout à droite, juste avant Pause.
+        val mid = Ui.vertical(a, Gravity.END)
+        val timeRow = Ui.horizontal(a, Gravity.END)
+        timeRow.addView(time, Ui.lp(Ui.WRAP, Ui.WRAP))
+        timeRow.addView(total, Ui.lp(Ui.WRAP, Ui.WRAP, l = 8))
+        mid.addView(timeRow, Ui.lp(Ui.WRAP, Ui.WRAP))
+        mid.addView(progress, Ui.lp(Ui.u(230), Ui.u(6), t = 6))
+        jobRow.addView(mid, LinearLayout.LayoutParams(Ui.u(240), Ui.WRAP).apply { rightMargin = Ui.u(12) })
         pauseBtn = Ui.button(a, "", Ui.Style.SECONDARY, Icon.Kind.PAUSE, height = 64) { onPause() }
         stopBtn = Ui.button(a, "", Ui.Style.DANGER, Icon.Kind.STOP, height = 64) {
             a.machine.stop()
