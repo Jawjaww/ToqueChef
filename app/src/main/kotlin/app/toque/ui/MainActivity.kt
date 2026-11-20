@@ -66,13 +66,10 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         app = ToqueApp.of(this)
-        // Taille RÉELLE de l'écran, pas la zone laissée par les barres système :
-        // `resources.displayMetrics` renvoyait 1024 × 540 (barre d'état comptée) et toute
-        // l'interface se retrouvait réduite à 90 %, avec un canevas faux.
-        val real = android.util.DisplayMetrics()
-        @Suppress("DEPRECATION")
-        windowManager.defaultDisplay.getRealMetrics(real)
-        Ui.init(real.widthPixels, real.heightPixels)
+        // Le canevas de l'appli est celui du robot : 1024 × 600, quelles que soient les
+        // caractéristiques de l'écran. Sur un téléphone, le tout est mis à l'échelle et
+        // centré dans une zone noire ; le reste du téléphone n'est pas modifié.
+        Ui.init(1024, 600)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         // Fond gris très clair en dégradé vertical : plus neutre que l'ivoire, il s'accorde
         // avec la face des molettes et laisse la lumière venir du haut.
@@ -97,7 +94,20 @@ class MainActivity : Activity() {
         overlay = FrameLayout(this)
         overlay.visibility = View.GONE
         root.addView(overlay, Ui.flp())
-        setContentView(root)
+
+        // Viewport 1024 × 600 : l'appli garde exactement le rendu du robot sur n'importe quel
+        // écran, sans toucher à la résolution système du téléphone.
+        val viewport = FrameLayout(this)
+        viewport.setBackgroundColor(T.BAR_SOLID)
+        viewport.addView(root, FrameLayout.LayoutParams(Ui.u(1024), Ui.u(600), Gravity.CENTER))
+        viewport.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            val scale = minOf(viewport.width / 1024f, viewport.height / 600f)
+            root.pivotX = Ui.u(512).toFloat()
+            root.pivotY = Ui.u(300).toFloat()
+            root.scaleX = scale
+            root.scaleY = scale
+        }
+        setContentView(viewport)
 
         try {
             tone = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 85)
