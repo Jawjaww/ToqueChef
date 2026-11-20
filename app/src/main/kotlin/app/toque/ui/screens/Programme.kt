@@ -21,6 +21,14 @@ enum class Programme(
     val icon: Icon.Kind,
     /** Photo du guide de cuisson. La carte montre un plat, le guide montre le geste. */
     val pipelinePhoto: String = photo,
+    /** Nom et texte du pattern d'exécution : plus doux que le titre du catalogue. */
+    val runTitle: String = title,
+    val runDescription: String = description,
+    /**
+     * Photo plein écran derrière l'écran d'exécution (1024×600 de préférence). Vide tant qu'un
+     * visuel dédié n'existe pas : le pattern reste sombre, sans détourage approximatif.
+     */
+    val backgroundPhoto: String = "",
 ) {
     KNEAD(
         key = "knead",
@@ -59,6 +67,9 @@ enum class Programme(
             tr("Ne remplissez pas le bol au-delà des deux tiers : la préparation doit remuer librement."),
         ),
         pipelinePhoto = "programs/saute-pipeline.webp",
+        runTitle = tr("Rissolage"),
+        runDescription = tr("Fonds de sauce, oignons grillés, ail, herbes, épices, viande hachée, huile. Dorés et parfumés."),
+        backgroundPhoto = "backgrounds/rissolage.webp",
         icon = Icon.Kind.FLAME,
     ),
     RICE(

@@ -12,6 +12,10 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.TextView
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import app.toque.Prefs
 import app.toque.core.i18n.tr
 import app.toque.core.machine.JobState
@@ -21,11 +25,23 @@ import app.toque.core.machine.Snapshot
 import app.toque.core.protocol.Mcc
 import app.toque.ui.design.T
 
+/**
+ * Style du chrome autour d'un écran. Le mode [Cooking] bascule la barre du haut en sombre
+ * translucide et affiche le titre du programme, pour laisser la photo de fond respirer.
+ */
+sealed class ChromeStyle {
+    object Light : ChromeStyle()
+    data class Cooking(val title: String, val subtitle: String) : ChromeStyle()
+}
+
 /** Écran de l'appli (vue construite une fois, réutilisée). */
 abstract class Screen(val a: MainActivity) {
     abstract val title: String
     val view: View by lazy { build() }
     val c: Context get() = a
+    open val chrome: ChromeStyle get() = ChromeStyle.Light
+    /** Vue plein écran posée derrière le chrome (photo de fond de la cuisson). */
+    open fun background(): View? = null
 
     protected abstract fun build(): View
     open fun onShow() {}
@@ -57,6 +73,12 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
     private val temp = Ui.chip(a, "", Icon.Kind.THERMO, Ui.TEXT2, Ui.SURFACE)
     private val link = Ui.chip(a, "", Icon.Kind.LINK, Ui.TEXT2, Ui.SURFACE)
     private val brand = Ui.horizontal(a, Gravity.CENTER)
+    private lateinit var brandRow: LinearLayout
+    private lateinit var center: LinearLayout
+    private lateinit var centerTitle: TextView
+    private lateinit var centerSubtitle: TextView
+    private val sep = View(a)
+    private var cooking = false
     // Pas de fond ni de contour : l'heure se lit seule dans la barre.
     private val clock = Ui.text(a, "", 22f, Ui.TEXT, Ui.LIGHT)
     private val home = barIcon(app.toque.R.drawable.ic_home)
@@ -100,15 +122,25 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         // Marque centrée, encadrée de deux filets fins.
         brand.addView(Icon(a, Icon.Kind.CHEF_HAT, Ui.ACCENT), LayoutParams(Ui.u(30), Ui.u(30)).apply { rightMargin = Ui.u(10) })
         brand.addView(Ui.text(a, "Toque", 24f, Ui.TEXT, Ui.MEDIUM))
-        val brandRow = Ui.horizontal(a, Gravity.CENTER)
+        brandRow = Ui.horizontal(a, Gravity.CENTER)
         brandRow.addView(brand)
         addView(brandRow, LayoutParams(Ui.WRAP, Ui.MATCH))
+
+        // Mode cuisson : au centre, le nom du programme et son sous-titre, à la place de la marque.
+        centerTitle = Ui.text(a, "", 28f, T.BAR_TEXT, Ui.BOLD)
+        centerSubtitle = Ui.text(a, "", 20f, T.BAR_MUTED, Ui.MEDIUM)
+        center = Ui.vertical(a, Gravity.CENTER)
+        center.addView(centerTitle, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+        center.addView(centerSubtitle, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = Ui.u(2) })
+        addView(center, LayoutParams(Ui.WRAP, Ui.MATCH))
+        center.visibility = View.GONE
 
         val right = Ui.horizontal(a, Gravity.END or Gravity.CENTER_VERTICAL)
         right.addView(lid, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
         right.addView(temp, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
         right.addView(link, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
-        right.addView(separator(), LayoutParams(Ui.u(1), Ui.u(26)).apply { rightMargin = Ui.u(12) })
+        sep.setBackgroundColor(T.STROKE)
+        right.addView(sep, LayoutParams(Ui.u(1), Ui.u(26)).apply { rightMargin = Ui.u(12) })
         right.addView(clock, Ui.lp(Ui.WRAP, Ui.WRAP, r = 6))
 
         home.setOnClickListener { a.home() }
@@ -127,8 +159,6 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
             }
         }
     }
-
-    private fun separator(): View = View(a).apply { setBackgroundColor(Ui.STROKE) }
 
     /**
      * Icône de barre : un vector drawable du framework, teinté à l'exécution.
@@ -164,6 +194,42 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         home.visibility = if (canGoBack) View.VISIBLE else View.GONE
     }
 
+    fun setChrome(style: ChromeStyle) {
+        cooking = style is ChromeStyle.Cooking
+        if (style is ChromeStyle.Cooking) {
+            setBackgroundColor(T.BAR_DARK)
+            brandRow.visibility = View.GONE
+            center.visibility = View.VISIBLE
+            centerTitle.text = style.title
+            centerSubtitle.text = style.subtitle
+            parentLabel.setTextColor(T.BAR_TEXT)
+            back.color = T.BAR_TEXT
+            clock.setTextColor(T.BAR_TEXT)
+            sep.setBackgroundColor(T.BAR_BORDER)
+            home.setColorFilter(T.BAR_TEXT, android.graphics.PorterDuff.Mode.SRC_IN)
+            home.background = Ui.round(T.BRAND, 8f)
+            link.background = Ui.round(T.CLEAR, 40f)
+            linkInk(T.BAR_TEXT)
+        } else {
+            setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            brandRow.visibility = View.VISIBLE
+            center.visibility = View.GONE
+            parentLabel.setTextColor(T.TEXT2)
+            back.color = Ui.ACCENT
+            clock.setTextColor(T.TEXT)
+            sep.setBackgroundColor(T.STROKE)
+            home.setColorFilter(Ui.ACCENT, android.graphics.PorterDuff.Mode.SRC_IN)
+            home.background = null
+            link.background = Ui.round(T.SURFACE, 40f)
+            linkInk(T.TEXT2)
+        }
+    }
+
+    private fun linkInk(ink: Int) {
+        Ui.chipText(link).setTextColor(ink)
+        (link.getChildAt(0) as Icon).color = ink
+    }
+
     fun update(s: Snapshot) {
         lid.visibility = if (s.hasSample && s.lidOpen) View.VISIBLE else View.GONE
         // La température mesurée n'est plus affichée ici : elle vit sur la molette et la barre machine.
@@ -177,8 +243,7 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
             else -> tr("Base absente") to Ui.TEXT3
         }
         Ui.chipText(link).text = label
-        Ui.chipText(link).setTextColor(color)
-        (link.getChildAt(0) as Icon).color = color
+        linkInk(if (cooking) T.BAR_TEXT else color)
     }
 }
 
@@ -211,22 +276,23 @@ class ProgressLine(c: Context) : View(c) {
 class MachineBar(private val a: MainActivity) : FrameLayout(a) {
     private val jobRow = Ui.horizontal(a)
     private val faultRow = Ui.horizontal(a)
-    private val label = Ui.text(a, "", 20f, Ui.TEXT, Ui.MEDIUM).apply {
+    private val label = Ui.text(a, "", 22f, T.BAR_TEXT, Ui.BOLD).apply {
         isSingleLine = true
         ellipsize = TextUtils.TruncateAt.MARQUEE
         marqueeRepeatLimit = -1
         isSelected = true
     }
-    private val state = Ui.ellipsize(Ui.text(a, "", 20f, Ui.TEXT2))
-    private val time = Ui.text(a, "", 40f, Ui.TEXT, Ui.LIGHT)
-    /** Le total du programme, à côté du temps écoulé : « 03:20 / 08:00 ». */
-    private val total = Ui.text(a, "", 22f, Ui.TEXT2, Ui.MEDIUM)
-    private val progress = ProgressLine(a)
+    /** « 00:04 écoulées », au centre de la barre. */
+    private val elapsed = Ui.text(a, "", 30f, T.BAR_TEXT, Ui.BOLD)
+    /** « Fin à 11:20 », ou l'état quand le programme est en pause / terminé. */
+    private val end = Ui.text(a, "", 20f, T.BAR_MUTED, Ui.MEDIUM)
     private val chips = Ui.horizontal(a)
-    private val speedChip = Ui.chip(a, "", Icon.Kind.SPEED, Ui.TEXT)
-    private val tempChip = Ui.chip(a, "", Icon.Kind.THERMO, Ui.TEXT)
+    // Sur la barre sombre, l'impulsion est bleue et la température orange, comme la maquette.
+    private val speedChip = Ui.chip(a, "", Icon.Kind.SPEED, T.COOL, T.COOL_WASH, size = 20f)
+    private val tempChip = Ui.chip(a, "", Icon.Kind.THERMO, T.WARN, T.WARN_WASH, size = 20f)
     // Même pictogramme que la page, retourné : le sens inverse se lit partout de la même façon.
-    private val dirChip = Ui.chip(a, tr("Inverse"), Icon.Kind.SYNC, Ui.COOL, flip = true)
+    private val dirChip = Ui.chip(a, tr("Inverse"), Icon.Kind.SYNC, T.COOL, T.COOL_WASH, size = 20f, flip = true)
+    private val endFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
     private val pauseBtn: LinearLayout
     private val stopBtn: LinearLayout
     private val okBtn: LinearLayout
@@ -234,36 +300,31 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
     private var last: Snapshot? = null
 
     init {
-        setBackgroundColor(Ui.SURFACE)
-        // Programme
-        jobRow.setPadding(Ui.u(22), Ui.u(10), Ui.u(18), Ui.u(10))
-        // Le nom de la recette prend toute la largeur utile et défile s'il le faut ; les
-        // pastilles vitesse/température passent en dessous, à côté de l'état.
+        setBackgroundColor(T.BAR_DARK)
+        // Programme : le nom défile, les pastilles passent dessous.
+        jobRow.setPadding(Ui.u(22), Ui.u(8), Ui.u(18), Ui.u(8))
         val left = Ui.vertical(a)
         left.addView(label, Ui.lp(Ui.MATCH, Ui.WRAP))
-        val infoRow = Ui.horizontal(a, Gravity.CENTER_VERTICAL)
-        infoRow.addView(state, Ui.lp(Ui.WRAP, Ui.WRAP))
         chips.addView(speedChip, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
         chips.addView(tempChip, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
         chips.addView(dirChip, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
-        infoRow.addView(chips, Ui.lp(Ui.WRAP, Ui.WRAP, l = 14))
-        left.addView(infoRow, Ui.lp(Ui.MATCH, Ui.WRAP, t = 4))
+        left.addView(chips, Ui.lp(Ui.MATCH, Ui.WRAP, t = 4))
         jobRow.addView(left, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        // Le compteur est tout à droite, juste avant Pause.
-        val mid = Ui.vertical(a, Gravity.END)
-        val timeRow = Ui.horizontal(a, Gravity.END)
-        timeRow.addView(time, Ui.lp(Ui.WRAP, Ui.WRAP))
-        timeRow.addView(total, Ui.lp(Ui.WRAP, Ui.WRAP, l = 8))
-        mid.addView(timeRow, Ui.lp(Ui.WRAP, Ui.WRAP))
-        mid.addView(progress, Ui.lp(Ui.u(230), Ui.u(6), t = 6))
-        jobRow.addView(mid, LinearLayout.LayoutParams(Ui.u(240), Ui.WRAP).apply { rightMargin = Ui.u(12) })
-        pauseBtn = Ui.button(a, "", Ui.Style.SECONDARY, Icon.Kind.PAUSE, height = 64) { onPause() }
-        stopBtn = Ui.button(a, "", Ui.Style.DANGER, Icon.Kind.STOP, height = 64) {
+        // Temps écoulé et heure de fin au centre de la barre.
+        val mid = Ui.vertical(a, Gravity.CENTER)
+        mid.addView(elapsed, Ui.lp(Ui.WRAP, Ui.WRAP))
+        mid.addView(end, Ui.lp(Ui.WRAP, Ui.WRAP, t = 2))
+        jobRow.addView(mid, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        pauseBtn = Ui.button(a, tr("Pause"), Ui.Style.GHOST, Icon.Kind.PAUSE, height = 64) { onPause() }
+        pauseBtn.background = Ui.round(T.CLEAR, 32f, T.BAR_BORDER, 1.5f)
+        (pauseBtn.getChildAt(0) as Icon).color = T.BAR_TEXT
+        (pauseBtn.getChildAt(1) as TextView).setTextColor(T.BAR_TEXT)
+        stopBtn = Ui.button(a, tr("Stop"), Ui.Style.DANGER, Icon.Kind.STOP, height = 64) {
             a.machine.stop()
         }
         okBtn = Ui.button(a, "OK", Ui.Style.SECONDARY, Icon.Kind.CHECK, height = 64) { a.machine.clearFinished() }
-        jobRow.addView(pauseBtn, Ui.lp(Ui.u(84), Ui.WRAP, l = 6))
-        jobRow.addView(stopBtn, Ui.lp(Ui.u(84), Ui.WRAP, l = 10))
+        jobRow.addView(pauseBtn, Ui.lp(Ui.WRAP, Ui.WRAP, l = 6))
+        jobRow.addView(stopBtn, Ui.lp(Ui.WRAP, Ui.WRAP, l = 10))
         jobRow.addView(okBtn, Ui.lp(Ui.WRAP, Ui.WRAP, l = 10))
         addView(jobRow, Ui.flp(Ui.MATCH, Ui.WRAP))
         // Toute la zone d'information ramène au travail en cours, même depuis l'accueil.
@@ -308,18 +369,15 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
         if (!showJob) return
         if (s.turboActive) {
             label.text = "Turbo"
-            state.text = tr("Relâchez pour arrêter")
-            time.text = "●"
-            total.visibility = View.GONE
-            progress.progress = 0f
+            elapsed.text = "●"
+            end.visibility = View.GONE
             setButtons(running = false, ended = false, turbo = true)
             return
         }
-        total.visibility = View.VISIBLE
+        end.visibility = View.VISIBLE
         label.text = s.jobLabel
-        state.text = when (st) {
-            JobState.STARTING -> if (s.elapsedMs == 0L) tr("Démarrage…") else tr("Reprise…")
-            JobState.RUNNING -> if (s.waitingStop) tr("Changement de sens…") else if (s.phaseCount > 1) tr("En cours · phase %d/%d", s.phaseIndex + 1, s.phaseCount) else tr("En cours")
+        elapsed.text = tr("%s écoulées", Ui.clock(s.elapsedMs))
+        end.text = when (st) {
             JobState.STOPPING -> tr("Arrêt du moteur…")
             JobState.PAUSED -> when (s.pauseReason) {
                 "LID" -> tr("Pause : couvercle ouvert")
@@ -328,19 +386,14 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
             }
             JobState.FINISHED -> tr("Terminé")
             JobState.ABORTED -> s.endReason
-            null -> ""
+            else -> tr("Fin à %s", endFormat.format(Date(System.currentTimeMillis() + s.remainingMs)))
         }
-        state.setTextColor(when (st) {
+        end.setTextColor(when (st) {
             JobState.PAUSED -> Ui.WARN
             JobState.FINISHED -> Ui.OK
             JobState.ABORTED -> Ui.DANGER
-            else -> Ui.TEXT2
+            else -> T.BAR_MUTED
         })
-        // Le barreau affiche le temps parcouru sur le total : « 03:20 / 08:00 ».
-        time.text = Ui.clock(s.elapsedMs)
-        total.text = " / " + Ui.clock(s.totalMs)
-        progress.progress = if (s.totalMs > 0) s.elapsedMs.toFloat() / s.totalMs else 0f
-        progress.color = if (s.jobTempLevel > 0) Ui.ACCENT else Ui.COOL
         // Impulsion : la pastille de vitesse devient une lame, le temps du brassage.
         val pulsing = s.jobKind == "TOAST" && s.phaseCount > 1 && st == JobState.RUNNING &&
             !s.waitingStop && s.jobSpeed > 0

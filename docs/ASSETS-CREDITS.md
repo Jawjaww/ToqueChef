@@ -83,6 +83,14 @@ restant opaques et l'ombre de pose conservée.
 | `programs/saute-pipeline.webp` | Sauter (guide) | Fournie par le propriétaire du projet | — |
 | `programs/rice-pipeline.webp` | Riz (guide) | Fournie par le propriétaire du projet | — |
 
+## Fonds d'exécution
+
+Photo plein écran derrière la carte de cuisson, 1024 × 600.
+
+| Fichier | Sujet | Source | Licence |
+|---|---|---|---|
+| `backgrounds/rissolage.webp` | Rissolage (fond) | Fournie par le propriétaire du projet | — |
+
 ## Icônes
 
 | Fichiers | Source | Licence |

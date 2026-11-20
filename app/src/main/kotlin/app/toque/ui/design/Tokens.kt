@@ -43,6 +43,14 @@ object T {
 
     val CARD_WHITE = 0xFFFFFFFF.toInt()
 
+    /** Barres de cuisson : noir translucide, la photo passe dessous. */
+    val BAR_DARK = 0xD90A0A0A.toInt()
+    /** Fond opaque des écrans de cuisson qui n'ont pas encore de photo dédiée. */
+    val BAR_SOLID = 0xFF0A0A0A.toInt()
+    val BAR_TEXT = 0xFFFFFFFF.toInt()
+    val BAR_MUTED = 0xFFB9C0BA.toInt()
+    val BAR_BORDER = 0x33FFFFFF.toInt()
+
     /** Étiquette posée sur une photo : assez sombre pour du texte blanc, assez clair pour laisser voir l'image. */
     val LABEL_SCRIM = 0x99000000.toInt()
 
@@ -81,6 +89,7 @@ object T {
     val WARN = Palette.WARN
     val DANGER = Palette.DANGER
     val COOL = Palette.COOL
+    val COOL_WASH = Palette.COOL_WASH
     val DANGER_WASH = Palette.DANGER_WASH
     val WARN_WASH = Palette.WARN_WASH
     val DISABLED_BG = Palette.DISABLED_BG

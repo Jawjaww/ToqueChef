@@ -81,6 +81,29 @@ Le guide applique une règle simple : **une étape, une action principale, un é
 - Aucune règle machine n'est modifiée : le guide ne fait qu'appeler `startJob`, `tare`, et les commandes existantes.
 - **Pendant un programme** : la durée ne se règle plus — la ligne `− N min +` disparaît dès le départ, seules les pastilles d'extension (`+30 s`, `+1 min`, `+2 min`) restent. L'alerte de chauffe du moteur est réservée au **pétrissage** : une cuisson lente à vitesse 1 peut tourner longtemps sans risque, elle ne doit pas afficher d'avertissement de repos.
 
+## Pattern d'exécution (cuisson)
+
+L'écran d'exécution est un pattern, pas une variante du sauté :
+
+- **Fond plein écran** : la photo dédiée du programme (1024 × 600) est posée derrière le chrome
+  via `Screen.background()`. Le sauté utilise `backgrounds/rissolage.webp` ; les autres
+  programmes restent sur un fond sombre opaque tant qu'un visuel dédié n'existe pas (pas de
+  détourage approximatif).
+- **Barre du haut sombre** (`ChromeStyle.Cooking`) : destination blanche à gauche, nom du
+  programme et sous-titre au centre, état/heure/home à droite. La transparence laisse la photo
+  passer dessous.
+- **Carte blanche** (`CookingCard`) à gauche : « Personnaliser », titre en capitales,
+  description, pastilles température (orange) et brassage (bleu), pastilles de prolongation
+  vert pâle. La même coque porte la préparation, le réglage, le programme et la fin.
+- **Barre machine sombre** : nom + pastilles à gauche, « NN:NN écoulées » + « Fin à HH:MM » au
+  centre, Pause (contour blanc) et Stop (rouge) à droite. En pause, l'heure de fin laisse la
+  place à « En pause » ; à l'arrêt, au motif.
+- **Recette guidée** : le chrome sombre s'applique pendant un travail machine ; la colonne de
+  guidage reste inchangée.
+
+Aucune règle machine n'est modifiée : le pattern ne lit que `Snapshot` et ne fait qu'appeler les
+commandes existantes (Pause, Stop, `adjust`).
+
 ## Focus et navigation
 
 Les vues interactives reçoivent un anneau de focus BRAND de 3 unités ; sur fond BRAND, le focus est ivoire. Sur API 26+, le focus highlight Android blanc est désactivé après vérification de version. Sur API 23, les anneaux personnalisés fonctionnent sans appeler l'API 26.

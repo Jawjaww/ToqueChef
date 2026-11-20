@@ -173,5 +173,19 @@ class DesignTest {
             assertTrue("Crédit manquant pour foods/" + image.name, documentation.contains("foods/" + image.name))
             assertTrue("Image trop lourde : foods/" + image.name, image.length() <= 60_000L)
         }
+
+        // Fonds plein écran de l'écran d'exécution : 1024×600, budget propre.
+        val backgrounds = File("../app/src/main/assets/backgrounds")
+        val backgroundImages = if (backgrounds.isDirectory) {
+            backgrounds.listFiles()!!.filter { it.isFile && it.extension.lowercase() in setOf("webp", "jpg", "jpeg", "png") }
+        } else {
+            emptyList()
+        }
+        val backgroundBytes = backgroundImages.sumOf { it.length() }
+        assertTrue("Budget fonds dépassé : " + backgroundBytes + " octets", backgroundBytes <= 480_000L)
+        for (image in backgroundImages) {
+            assertTrue("Crédit manquant pour backgrounds/" + image.name, documentation.contains("backgrounds/" + image.name))
+            assertTrue("Image trop lourde : backgrounds/" + image.name, image.length() <= 120_000L)
+        }
     }
 }

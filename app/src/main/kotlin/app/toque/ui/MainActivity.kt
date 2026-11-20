@@ -49,6 +49,8 @@ class MainActivity : Activity() {
     private val stack = ArrayList<Screen>()
     /** Écran qui a lancé le travail en cours : la barre machine y ramène d'un clic. */
     private var jobOwner: Screen? = null
+    /** Photo plein écran de l'écran courant, posée derrière le chrome. */
+    private var screenBackground: View? = null
     private val main = Handler(Looper.getMainLooper())
     private var unsubscribe: (() -> Unit)? = null
     private var unsubscribeEvents: (() -> Unit)? = null
@@ -204,7 +206,9 @@ class MainActivity : Activity() {
         val v = s.view
         (v.parent as? FrameLayout)?.removeView(v)
         content.addView(v, Ui.flp())
+        installBackground(s.background())
         topBar.setTitle(s.title, parentTitle())
+        topBar.setChrome(s.chrome)
         s.onShow()
         s.onSnapshot(snapshot)
     }
@@ -224,6 +228,20 @@ class MainActivity : Activity() {
         } else {
             push(owner)
         }
+    }
+
+    private fun installBackground(v: View?) {
+        screenBackground?.let { root.removeView(it) }
+        screenBackground = v
+        if (v != null) {
+            (v.parent as? android.view.ViewGroup)?.removeView(v)
+            root.addView(v, 0, Ui.flp())
+        }
+    }
+
+    /** Réapplique le chrome de l'écran courant (cuisson ou normal). */
+    fun refreshChrome() {
+        topBar.setChrome(current?.chrome ?: ChromeStyle.Light)
     }
 
     /** Nom de l'écran où l'on revient, ou null sur l'accueil. */

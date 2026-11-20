@@ -25,6 +25,8 @@ object Palette {
     val WARN = 0xFF8A5A00.toInt()
     val DANGER = 0xFFA8322A.toInt()
     val COOL = 0xFF1F5F7A.toInt()
+    /** Voile bleu clair des pastilles « impulsion / brassage » sur fond sombre. */
+    val COOL_WASH = 0xFFE6F2F8.toInt()
     val DANGER_WASH = 0xFFFBE9E7.toInt()
     val WARN_WASH = 0xFFFBF0DC.toInt()
     val DISABLED_BG = 0xFFEDE5D8.toInt()

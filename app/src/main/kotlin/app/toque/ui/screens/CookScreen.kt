@@ -26,6 +26,7 @@ import app.toque.ui.Icon
 import app.toque.ui.ImageLoader
 import app.toque.ui.MainActivity
 import app.toque.ui.ProgressLine
+import app.toque.ui.ChromeStyle
 import app.toque.ui.Screen
 import app.toque.ui.Ui
 import app.toque.ui.design.T
@@ -44,6 +45,9 @@ class CookScreen(
     startStep: Int,
 ) : Screen(a) {
     override val title = recipe.title
+    /** Pendant un travail machine, la recette passe au chrome sombre, comme les programmes. */
+    override val chrome: ChromeStyle
+        get() = if (a.snapshot.jobActive) ChromeStyle.Cooking(recipe.title, tr("Programme en cours")) else ChromeStyle.Light
     private var index = startStep.coerceIn(0, maxOf(0, recipe.steps.size - 1))
     private val reviewed = HashSet<Int>()
     private val done: MutableSet<Int>
@@ -740,6 +744,7 @@ class CookScreen(
     }
 
     override fun onSnapshot(s: Snapshot) {
+        a.refreshChrome()
         reconcile(s)
         if (!rendering && index != renderedIndex) {
             render()

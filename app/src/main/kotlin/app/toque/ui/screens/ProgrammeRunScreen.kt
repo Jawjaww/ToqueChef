@@ -16,12 +16,15 @@ import app.toque.core.machine.MachineEvent
 import app.toque.core.machine.Snapshot
 import app.toque.core.machine.StirMode
 import app.toque.core.recipes.Recipe
+import app.toque.core.protocol.Mcc
 import app.toque.core.recipes.StepProgram
 import app.toque.core.recipes.Step
+import app.toque.ui.ChromeStyle
 import app.toque.ui.Icon
 import app.toque.ui.MainActivity
 import app.toque.ui.Screen
 import app.toque.ui.Ui
+import app.toque.ui.design.CookingCard
 import app.toque.ui.design.DesignAssets
 import app.toque.ui.design.T
 
@@ -93,10 +96,14 @@ class ProgrammeRunScreen(
     private val nominalSeconds: Int get() = machine?.machine?.seconds ?: baseSeconds
 
     private lateinit var action: View
-    private lateinit var backButton: View
-    private lateinit var nextPill: View
-    private lateinit var startButton: LinearLayout
-    private lateinit var actionLabel: TextView
+    private lateinit var cardTitle: TextView
+    private lateinit var personnaliser: TextView
+    private lateinit var description: TextView
+    private lateinit var cardChips: LinearLayout
+    private lateinit var prevButton: LinearLayout
+    private lateinit var primaryButton: LinearLayout
+    private lateinit var primaryLabel: TextView
+    private lateinit var actions: LinearLayout
     private lateinit var stepText: TextView
     private lateinit var weighText: TextView
     private lateinit var weighBox: LinearLayout
@@ -104,101 +111,112 @@ class ProgrammeRunScreen(
     private lateinit var timeRow: LinearLayout
     private lateinit var timeText: TextView
     private lateinit var prolongRow: LinearLayout
-    private lateinit var status: TextView
-    private lateinit var heading: TextView
-    /** Le compteur unique de l'écran : en haut, pas en bas. */
-    private lateinit var remainingText: TextView
-    /** « Impulsion dans 6 s » puis « Impulsion en cours » : sobre, jamais de mécanique. */
-    private lateinit var impulseText: TextView
+    private var bgView: View? = null
+
+    override val chrome: ChromeStyle get() = ChromeStyle.Cooking(prog.runTitle, subtitle())
+
+    private fun subtitle(): String = when (phase) {
+        Phase.PREP -> tr("Préparation %d/%d", prepIndex + 1, prep.size.coerceAtLeast(1))
+        Phase.READY -> tr("Prêt")
+        Phase.RUNNING -> tr("Programme en cours")
+        Phase.DONE -> if (stopped) tr("Cuisson arrêtée") else tr("Cuisson terminée")
+    }
+
+    /** Photo plein écran derrière le chrome et la carte. */
+    override fun background(): View? {
+        val v = bgView ?: run {
+            if (prog.backgroundPhoto.isEmpty()) {
+                View(c).apply { setBackgroundColor(T.BAR_SOLID) }
+            } else {
+                ImageView(c).apply {
+                    scaleType = ImageView.ScaleType.CENTER_CROP
+                    setBackgroundColor(T.BAR_DARK)
+                    DesignAssets.bitmap(c, prog.backgroundPhoto)?.let { setImageBitmap(it) }
+                }
+            }
+        }.also { bgView = it }
+        return v
+    }
 
     override fun build(): View {
-        val root = Ui.horizontal(c, Gravity.TOP)
+        val root = FrameLayout(c)
 
-        val left = Ui.vertical(c)
-        left.setPadding(Ui.u(26), Ui.u(16), Ui.u(22), Ui.u(20))
+        // Une seule carte blanche à gauche, sur la photo : le contenu change avec la phase.
+        val card = CookingCard(c)
 
-        heading = Ui.text(c, tr("Préparation"), 22f, Ui.TEXT2, Ui.MEDIUM)
-        left.addView(heading)
-        // Le compteur de l'écran vit en haut : « Reste 03:59 ». Il remplace le doublon qui
-        // traînait en bas de la page.
-        remainingText = Ui.text(c, "", 44f, Ui.TEXT, Ui.LIGHT)
-        remainingText.visibility = View.GONE
-        left.addView(remainingText, Ui.lp(t = 18))
-        // Même place réservée dans tous les états : le libellé apparaît et disparaît sans faire
-        // sauter le reste de l'écran. Rien de technique.
-        impulseText = Ui.text(c, "", 20f, Ui.ACCENT, Ui.MEDIUM)
-        left.addView(impulseText, Ui.lp(Ui.MATCH, Ui.u(26), t = 6))
-
-        stepText = Ui.text(c, "", 26f, Ui.TEXT).apply {
-            setLineSpacing(0f, 1.15f)
-            gravity = Gravity.CENTER
+        // Comme la maquette : « Personnaliser » seul en haut à droite, le titre dessous.
+        val topRow = Ui.horizontal(c, Gravity.END)
+        personnaliser = Ui.text(c, tr("Personnaliser"), 20f, Ui.TEXT2, Ui.MEDIUM).apply {
+            setPadding(Ui.u(14), Ui.u(8), Ui.u(14), Ui.u(8))
+            background = Ui.round(T.CLEAR, 999f, T.STROKE, 1f)
+            isClickable = true
+            setOnClickListener { customize() }
         }
-        left.addView(stepText, Ui.lp(t = 12))
+        topRow.addView(personnaliser, Ui.lp(Ui.WRAP, Ui.WRAP))
+        card.addView(topRow)
+        cardTitle = Ui.text(c, "", 30f, Ui.TEXT, Ui.BOLD)
+        card.addView(cardTitle, Ui.lp(t = 4))
 
-        // Le geste est au centre de l'espace libre, avec le pictogramme de la balance.
+        description = Ui.text(c, "", 20f, Ui.TEXT2).apply { setLineSpacing(0f, 1.2f) }
+        card.addView(description, Ui.lp(t = 10))
+
+        stepText = Ui.text(c, "", 24f, Ui.TEXT).apply { setLineSpacing(0f, 1.15f) }
+        card.addView(stepText, Ui.lp(t = 10))
+
         weighBox = Ui.vertical(c, Gravity.CENTER)
         weighIcon = Icon(c, Icon.Kind.SCALE, Ui.ACCENT)
-        weighBox.addView(weighIcon, LinearLayout.LayoutParams(Ui.u(96), Ui.u(96)))
-        weighText = Ui.text(c, "", 56f, Ui.TEXT, Ui.LIGHT).apply { gravity = Gravity.CENTER }
-        weighBox.addView(weighText, Ui.lp(t = 8))
-        // Deux ressorts : le geste tombe au milieu de l'espace libre.
-        left.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 0, 1f))
-        left.addView(weighBox, Ui.lp(Ui.MATCH, Ui.WRAP))
+        weighBox.addView(weighIcon, LinearLayout.LayoutParams(Ui.u(72), Ui.u(72)))
+        weighText = Ui.text(c, "", 40f, Ui.TEXT, Ui.LIGHT).apply { gravity = Gravity.CENTER }
+        weighBox.addView(weighText, Ui.lp(t = 6))
+        card.addView(weighBox, Ui.lp(Ui.MATCH, Ui.WRAP, t = 10))
 
-        // Le temps n'existe qu'ici, juste avant de démarrer, et il se règle.
         timeRow = Ui.horizontal(c, Gravity.CENTER)
-        timeRow.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.MINUS, height = 76) { bumpTime(-1) }, Ui.lp(Ui.u(76), Ui.WRAP))
-        timeText = Ui.text(c, "", 56f, Ui.TEXT, Ui.LIGHT).apply { gravity = Gravity.CENTER }
+        timeRow.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.MINUS, height = 64) { bumpTime(-1) }, Ui.lp(Ui.u(64), Ui.WRAP))
+        timeText = Ui.text(c, "", 40f, Ui.TEXT, Ui.LIGHT).apply { gravity = Gravity.CENTER }
         timeRow.addView(timeText, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        timeRow.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.PLUS, height = 76) { bumpTime(1) }, Ui.lp(Ui.u(76), Ui.WRAP))
-        left.addView(timeRow, Ui.lp(Ui.MATCH, Ui.WRAP, t = 18))
+        timeRow.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.PLUS, height = 64) { bumpTime(1) }, Ui.lp(Ui.u(64), Ui.WRAP))
+        card.addView(timeRow, Ui.lp(Ui.MATCH, Ui.WRAP, t = 10))
+
+        cardChips = Ui.horizontal(c)
+        card.addView(cardChips, Ui.lp(Ui.MATCH, Ui.WRAP, t = 10))
 
         prolongRow = Ui.horizontal(c, Gravity.CENTER)
-        left.addView(prolongRow, Ui.lp(Ui.MATCH, Ui.WRAP, t = 10))
+        card.addView(prolongRow, Ui.lp(Ui.MATCH, Ui.WRAP, t = 12))
 
-        left.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 0, 1f))
+        actions = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
+        prevButton = Ui.button(c, tr("Précédent"), Ui.Style.GHOST, null, height = 56, textSize = 20f) { goBack() }
+        primaryButton = Ui.button(c, tr("Continuer"), Ui.Style.PRIMARY, null, height = 64, textSize = 20f) { onAction() }
+        primaryLabel = primaryButton.getChildAt(0) as TextView
+        actions.addView(prevButton, Ui.lp(Ui.WRAP, Ui.WRAP, r = 10))
+        actions.addView(primaryButton, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        card.addView(actions, Ui.lp(Ui.MATCH, Ui.WRAP, t = 14))
 
-        status = Ui.text(c, "", 22f, Ui.TEXT2).apply { setLineSpacing(0f, 1.15f) }
-        left.addView(status, Ui.lp(t = 18))
-        left.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 0, 1f))
-
-        // Navigation : deux pastilles chevron, sans mot. Le mot est réservé à l'action qui compte.
-        val bottom = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
-        backButton = Ui.chevronPill(c, 76, flip = true, description = tr("Retour")) { goBack() }
-        bottom.addView(backButton, LinearLayout.LayoutParams(Ui.u(76), Ui.u(76)))
-        left.addView(bottom, Ui.lp(Ui.MATCH, Ui.WRAP))
-
-        // Photo à droite, un peu moins de la moitié : le guide garde la place.
-        val photoFrame = FrameLayout(c)
-        val photo = ImageView(c)
-        photo.scaleType = ImageView.ScaleType.FIT_CENTER
-        DesignAssets.bitmap(c, prog.pipelinePhoto)?.let { photo.setImageBitmap(it) }
-        photoFrame.addView(photo, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
-
-        // Suivant : pastille ronde posée sur la photo, comme dans l'écran de configuration.
-        nextPill = Ui.chevronPill(c, 76, flip = false, description = tr("Suivant")) { onAction() }
-        action = nextPill
-        photoFrame.addView(nextPill, FrameLayout.LayoutParams(Ui.u(76), Ui.u(76), Gravity.BOTTOM or Gravity.END).apply {
-            rightMargin = Ui.u(20); bottomMargin = Ui.u(20)
+        root.addView(card, FrameLayout.LayoutParams(Ui.u(390), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START).apply {
+            leftMargin = Ui.u(24)
+            topMargin = Ui.u(24)
         })
+        action = primaryButton
 
-        // L'action qui compte est une grosse capsule posée sur la photo, à la même place.
-        startButton = Ui.button(c, tr("Démarrer"), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 76, textSize = 26f) { onAction() }
-        startButton.background = Ui.round(T.ACCENT, 999f)
-        actionLabel = startButton.getChildAt(1) as TextView
-        actionLabel.maxLines = 1
-        actionLabel.ellipsize = android.text.TextUtils.TruncateAt.END
-        photoFrame.addView(startButton, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.BOTTOM or Gravity.END).apply {
-            rightMargin = Ui.u(20); bottomMargin = Ui.u(20)
-        })
-
-        root.addView(left, LinearLayout.LayoutParams(0, Ui.MATCH, 0.52f))
-        root.addView(photoFrame, LinearLayout.LayoutParams(0, Ui.MATCH, 0.48f))
-
-        // Une recette sans geste avant la machine s'ouvre directement sur « Prêt ».
         if (segments.isEmpty()) phase = Phase.DONE else if (prep.isEmpty()) phase = Phase.READY
         refresh()
         return root
+    }
+
+    /** « Personnaliser » : on ne modifie pas un programme en cours sans l'arrêter. */
+    private fun customize() {
+        if (a.snapshot.jobActive) {
+            a.confirm(
+                tr("Personnaliser"),
+                tr("Arrêter le programme pour le modifier ?"),
+                tr("Arrêter et modifier"),
+                danger = true,
+            ) {
+                a.machine.stop()
+                a.back()
+            }
+        } else {
+            a.back()
+        }
     }
 
     private fun next() {
@@ -268,8 +286,8 @@ class ProgrammeRunScreen(
         refresh()
     }
 
-    /** Le programme « Sauter » se nomme « Mijotage » sur la barre machine, sans toucher au titre. */
-    private fun jobLabel(): String = if (prog == Programme.SAUTE) tr("Mijotage") else prog.title
+    /** Tous les programmes portent leur nom d'exécution : « Rissolage » pour le sauté. */
+    private fun jobLabel(): String = prog.runTitle
 
     private fun onAction() {
         when (phase) {
@@ -289,134 +307,150 @@ class ProgrammeRunScreen(
     }
 
     private fun refresh() {
-        impulseText.text = ""
-        remainingText.visibility = View.GONE
-        status.visibility = View.VISIBLE
+        // Tout est masqué, chaque phase rallume ce qui lui appartient : la carte reste stable.
+        personnaliser.visibility = View.GONE
+        description.visibility = View.GONE
+        cardChips.visibility = View.GONE
+        prolongRow.visibility = View.GONE
+        actions.visibility = View.GONE
+        prevButton.visibility = View.GONE
+        stepText.visibility = View.GONE
+        weighBox.visibility = View.GONE
+        timeRow.visibility = View.GONE
+
         when (phase) {
             Phase.PREP -> {
                 val step = prep.getOrNull(prepIndex)
-                val total = prep.size
-                heading.text = tr("Préparation %d/%d", prepIndex + 1, total)
+                cardTitle.text = tr("Préparation %d/%d", prepIndex + 1, prep.size)
+                stepText.visibility = View.VISIBLE
                 stepText.text = step?.text ?: ""
                 val w = step?.weigh
                 weighBox.visibility = if (w == null) View.GONE else View.VISIBLE
                 weighText.text = if (w == null) "" else tr("0 / %d g", w.grams)
-                timeRow.visibility = View.GONE
-                prolongRow.visibility = View.GONE
-                backButton.visibility = View.VISIBLE
-                nextPill.visibility = View.VISIBLE
-                startButton.visibility = View.GONE
-                action = nextPill
-                Ui.setButtonEnabled(nextPill, true)
-                status.text = ""
+                actions.visibility = View.VISIBLE
+                prevButton.visibility = if (prepIndex > 0) View.VISIBLE else View.GONE
+                primaryLabel.text = tr("Continuer")
             }
             Phase.READY -> {
-                heading.text = tr("Prêt")
-                stepText.text = ""
-                weighBox.visibility = View.GONE
+                cardTitle.text = tr("Prêt")
                 timeRow.visibility = View.VISIBLE
                 timeText.text = Ui.duration((baseSeconds + adjustSeconds).coerceAtLeast(5))
-                backButton.visibility = View.VISIBLE
-                nextPill.visibility = View.GONE
-                startButton.visibility = View.VISIBLE
-                actionLabel.text = tr("Démarrer")
-                action = startButton
-                Ui.setButtonEnabled(startButton, true)
-                status.text = ""
+                actions.visibility = View.VISIBLE
+                prevButton.visibility = if (prep.isNotEmpty()) View.VISIBLE else View.GONE
+                primaryLabel.text = tr("Démarrer")
             }
             Phase.RUNNING -> {
-                heading.text = tr("Mijotage")
-                stepText.text = ""
-                remainingText.visibility = View.VISIBLE
-                showRemaining(lastSnapshot)
-                showImpulse(lastSnapshot)
-                status.visibility = View.GONE
-                val totalSec = ((lastSnapshot?.totalMs ?: 0L) / 1000L).toInt()
-                if (totalSec > 0) timeText.text = Ui.duration(totalSec)
-                // Pendant le travail, les pastilles allongent le programme en cours, à partir de
-                // la durée que la machine annonce — jamais d'un compteur tenu par l'écran.
-                prolongRow.removeAllViews()
-                val kind = machine?.machine?.program?.kind
-                val extras = if (kind != null && totalSec > 0) Prolong.available(kind, totalSec, 0) else emptyList()
-                prolongRow.visibility = if (extras.isEmpty()) View.GONE else View.VISIBLE
-                for (extra in extras) {
-                    val chip = Ui.button(c, "+" + Ui.duration(extra), Ui.Style.SECONDARY, null, height = 108, textSize = 20f) {
-                        a.machine.adjust(totalMs = (totalSec + extra) * 1000L) { v ->
-                            if (!v.ok) {
-                                // La règle machine dit elle-même pourquoi elle refuse (durée
-                                // maximale du programme, mélange chaud…) : on relaie son message
-                                // au lieu d'un avertissement générique qui parle de 2 minutes.
-                                a.toast(v.message)
-                            } else if (!advisedRest && kind == JobKind.KNEAD) {
-                                // Conseil, pas une règle, et seulement pour le pétrissage : c'est
-                                // le seul travail de cet écran qui chauffe vraiment le moteur. Une
-                                // cuisson lente à vitesse 1 peut tourner longtemps sans risque.
-                                val cap = Prolong.ruleFor(kind!!).maxTotalSeconds
-                                if (totalSec + extra >= cap * 3 / 4) {
-                                    advisedRest = true
-                                    a.toast(tr("Le moteur a beaucoup tourné. Un instant de repos lui fera du bien."))
-                                }
-                            }
-                            refresh()
-                        }
-                    }
-                    chip.setPadding(0, 0, 0, 0)
-                    prolongRow.addView(
-                        chip,
-                        LinearLayout.LayoutParams(Ui.u(108), Ui.u(108)).apply {
-                            if (extra != extras.last()) rightMargin = Ui.u(16)
-                        },
-                    )
-                }
-                // La durée ne se règle plus une fois le programme parti : le −/+ de la ligne
-                // de temps ne pilotait que le départ. Seules les pastilles d'extension restent.
-                timeRow.visibility = View.GONE
-                // Rien d'autre : pas de message fugitif, la barre du bas porte déjà Pause et Stop.
-                backButton.visibility = View.GONE
-                nextPill.visibility = View.GONE
-                startButton.visibility = View.GONE
-                return
+                cardTitle.text = prog.runTitle.uppercase()
+                personnaliser.visibility = View.VISIBLE
+                description.visibility = View.VISIBLE
+                description.text = prog.runDescription
+                cardChips.visibility = View.VISIBLE
+                buildRunChips()
+                buildRunPills()
             }
             Phase.DONE -> {
-                heading.text = if (stopped) tr("Cuisson arrêtée") else tr("Cuisson terminée")
-                // Message utile : ce qui s'est passé, ce qu'il faut faire, et comment.
+                cardTitle.text = if (stopped) tr("Cuisson arrêtée") else tr("Cuisson terminée")
+                stepText.visibility = View.VISIBLE
                 stepText.text = if (stopped) {
                     tr("Vous avez arrêté avant la fin. Si le plat n'est pas cuit, ajoutez des minutes puis relancez.")
                 } else {
                     finalText
                 }
-                status.text = ""
-                timeRow.visibility = View.GONE
-                weighBox.visibility = View.GONE
-                backButton.visibility = View.GONE
-                nextPill.visibility = View.GONE
-                startButton.visibility = View.VISIBLE
-                actionLabel.text = if (extraSeconds > 0) tr("Relancer %s", Ui.duration(extraSeconds)) else tr("Terminer")
-                action = startButton
-                Ui.setButtonEnabled(startButton, true)
-
-                // Un cran de une minute, répétable : quatre appuis ajoutent quatre minutes.
-                prolongRow.removeAllViews()
-                val kind = machine?.machine?.program?.kind
-                val cap = kind?.let { Prolong.ruleFor(it).maxTotalSeconds } ?: (14 * 60)
-                val minus = Ui.button(c, tr("−1 min"), Ui.Style.SECONDARY, null, height = 64, textSize = 20f) {
-                    extraSeconds = (extraSeconds - 60).coerceAtLeast(0)
-                    refresh()
-                }
-                val plus = Ui.button(c, tr("+1 min"), Ui.Style.SECONDARY, null, height = 64, textSize = 20f) {
-                    extraSeconds = (extraSeconds + 60).coerceAtMost(cap)
-                    refresh()
-                }
-                Ui.setButtonEnabled(minus, extraSeconds > 0)
-                Ui.setButtonEnabled(plus, extraSeconds < cap)
-                prolongRow.addView(minus, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { rightMargin = Ui.u(10) })
-                prolongRow.addView(plus, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { rightMargin = Ui.u(10) })
-                prolongRow.addView(
-                    Ui.text(c, tr("Ajout : %d min", extraSeconds / 60), 22f, Ui.TEXT2, Ui.MEDIUM),
-                    LinearLayout.LayoutParams(0, Ui.WRAP, 1.2f),
-                )
-                prolongRow.visibility = View.VISIBLE
+                buildDonePills()
+                actions.visibility = View.VISIBLE
+                primaryLabel.text = if (extraSeconds > 0) tr("Relancer %s", Ui.duration(extraSeconds)) else tr("Terminer")
             }
+        }
+        a.refreshChrome()
+    }
+
+    /** Pastilles du programme en cours : température et façon de brasser. */
+    private fun buildRunChips() {
+        cardChips.removeAllViews()
+        val m = machine?.machine ?: return
+        // La température réellement demandée par le travail (l'étape peut ne pas la porter).
+        val level = lastSnapshot?.jobTempLevel ?: 0
+        val shownLevel = if (level > 0) level else m.temperatureLevel
+        if (level > 0 || m.tempC > 0) {
+            cardChips.addView(
+                Ui.chip(c, "${Mcc.celsiusForLevel(shownLevel)} °C", Icon.Kind.THERMO, T.WARN, T.WARN_WASH, size = 20f),
+                Ui.lp(Ui.WRAP, Ui.WRAP, r = 8),
+            )
+        }
+        if (m.program == StepProgram.TOAST) {
+            val label = when (m.stir) {
+                StirMode.PULSES -> tr("Impulsion")
+                StirMode.SLOW -> tr("Brassage lent")
+                StirMode.OFF -> null
+            }
+            if (label != null) {
+                cardChips.addView(
+                    Ui.chip(c, label, Icon.Kind.BLADE, T.COOL, T.COOL_WASH, size = 20f),
+                    Ui.lp(Ui.WRAP, Ui.WRAP, r = 8),
+                )
+            }
+        }
+    }
+
+    /** Prolongation : pastilles vert pâle de la carte, la première dit « prolonger ». */
+    private fun buildRunPills() {
+        prolongRow.removeAllViews()
+        val kind = machine?.machine?.program?.kind
+        val totalSec = ((lastSnapshot?.totalMs ?: 0L) / 1000L).toInt()
+        val extras = if (kind != null && totalSec > 0) Prolong.available(kind, totalSec, 0) else emptyList()
+        prolongRow.visibility = if (extras.isEmpty()) View.GONE else View.VISIBLE
+        for ((index, extra) in extras.withIndex()) {
+            val pill = Ui.vertical(c, Gravity.CENTER)
+            pill.background = Ui.pressable(Ui.round(T.WASH_BRAND, 14f), 14f)
+            pill.isClickable = true
+            if (index == 0) pill.addView(Ui.text(c, tr("prolonger"), 20f, T.BRAND, Ui.MEDIUM))
+            pill.addView(Ui.text(c, "+" + Ui.duration(extra), 20f, T.BRAND, Ui.MEDIUM))
+            pill.setOnClickListener { adjustProlong(extra) }
+            prolongRow.addView(
+                pill,
+                LinearLayout.LayoutParams(0, Ui.u(56), 1f).apply { if (index != extras.size - 1) rightMargin = Ui.u(8) },
+            )
+        }
+    }
+
+    /** Ajout de minutes après coup, dans la carte de fin. */
+    private fun buildDonePills() {
+        prolongRow.removeAllViews()
+        val kind = machine?.machine?.program?.kind
+        val cap = kind?.let { Prolong.ruleFor(it).maxTotalSeconds } ?: (14 * 60)
+        val minus = Ui.button(c, tr("−1 min"), Ui.Style.SECONDARY, null, height = 56, textSize = 20f) {
+            extraSeconds = (extraSeconds - 60).coerceAtLeast(0)
+            refresh()
+        }
+        val plus = Ui.button(c, tr("+1 min"), Ui.Style.SECONDARY, null, height = 56, textSize = 20f) {
+            extraSeconds = (extraSeconds + 60).coerceAtMost(cap)
+            refresh()
+        }
+        Ui.setButtonEnabled(minus, extraSeconds > 0)
+        Ui.setButtonEnabled(plus, extraSeconds < cap)
+        prolongRow.addView(minus, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { rightMargin = Ui.u(8) })
+        prolongRow.addView(plus, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { rightMargin = Ui.u(8) })
+        prolongRow.addView(
+            Ui.text(c, tr("Ajout : %d min", extraSeconds / 60), 20f, Ui.TEXT2, Ui.MEDIUM),
+            LinearLayout.LayoutParams(0, Ui.WRAP, 1.2f),
+        )
+        prolongRow.visibility = View.VISIBLE
+    }
+
+    private fun adjustProlong(extra: Int) {
+        val totalSec = ((lastSnapshot?.totalMs ?: 0L) / 1000L).toInt()
+        val kind = machine?.machine?.program?.kind
+        a.machine.adjust(totalMs = (totalSec + extra) * 1000L) { v ->
+            if (!v.ok) {
+                a.toast(v.message)
+            } else if (!advisedRest && kind == JobKind.KNEAD) {
+                val cap = Prolong.ruleFor(kind).maxTotalSeconds
+                if (totalSec + extra >= cap * 3 / 4) {
+                    advisedRest = true
+                    a.toast(tr("Le moteur a beaucoup tourné. Un instant de repos lui fera du bien."))
+                }
+            }
+            refresh()
         }
     }
 
@@ -456,47 +490,19 @@ class ProgrammeRunScreen(
             return
         }
         if (phase == Phase.RUNNING) {
-            showImpulse(s)
-            showRemaining(s)
             when (s.state) {
                 JobState.RUNNING, JobState.STARTING -> {
-                    status.visibility = View.GONE
-                    // Le compteur et les pastilles ne se redessinent que si la durée a changé.
+                    // Les pastilles ne se reconstruisent que si la durée totale a changé.
                     val totalSec = (s.totalMs / 1000L).toInt()
                     if (totalSec != shownTotalSec) {
                         shownTotalSec = totalSec
                         refresh()
                     }
                 }
-                JobState.PAUSED -> { status.visibility = View.VISIBLE; status.text = tr("En pause") }
-                JobState.STOPPING -> { status.visibility = View.VISIBLE; status.text = tr("Arrêt du moteur…") }
-                // Le travail s'est arrêté : plus de « en cours » une fois le moteur à l'arrêt.
                 JobState.FINISHED -> { stopped = false; advanceAfterMachine() }
                 JobState.ABORTED -> { phase = Phase.DONE; stopped = true; refresh() }
                 else -> Unit
             }
-        }
-    }
-
-    private fun showRemaining(s: Snapshot?) {
-        remainingText.text = tr("Reste %s", Ui.clock(s?.remainingMs ?: 0))
-    }
-
-    /**
-     * « Impulsion dans 6 s » pendant les six dernières secondes du repos, puis « Impulsion en
-     * cours » pendant le brassage. Rien le reste du temps : pas de mécanique, pas de 5 s / 30 s.
-     */
-    private fun showImpulse(s: Snapshot?) {
-        val m = machine?.machine
-        if (m?.program != StepProgram.TOAST || m.stir != StirMode.PULSES) {
-            impulseText.text = ""
-            return
-        }
-        val rest = s?.phaseRemainingMs ?: 0
-        impulseText.text = when {
-            (s?.jobSpeed ?: 0) > 0 -> tr("Brassage doux")
-            rest in 1L..6_000L -> tr("Impulsion dans %d s", ((rest + 999) / 1000).toInt())
-            else -> ""
         }
     }
 
