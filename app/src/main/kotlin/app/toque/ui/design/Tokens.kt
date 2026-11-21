@@ -55,6 +55,8 @@ object T {
 
     /** Étiquette posée sur une photo : assez sombre pour du texte blanc, assez clair pour laisser voir l'image. */
     val LABEL_SCRIM = 0x99000000.toInt()
+    /** Même noir, mais plus transparent : pastilles posées sur une photo. */
+    val LABEL_GLASS = 0x66000000.toInt()
 
     val SCRIM_START = 0xB3000000.toInt()
     val SCRIM_MID = 0x66000000

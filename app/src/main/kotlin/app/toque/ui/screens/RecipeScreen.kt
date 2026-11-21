@@ -124,7 +124,7 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
 
         // Favori en haut à droite, au-dessus de la photo.
         val star = FrameLayout(c)
-        Ui.focusable(star, 999f, normal = T.LABEL_SCRIM, pressed = Ui.SURFACE3)
+        Ui.focusable(star, 999f, normal = T.LABEL_GLASS, pressed = Ui.SURFACE3)
         favIcon = Icon(c, Icon.Kind.STAR, Ui.SURFACE)
         star.addView(favIcon, Ui.flp(Ui.u(28), Ui.u(28), Gravity.CENTER))
         star.contentDescription = tr("Favori")
@@ -167,19 +167,19 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
         val meta = Ui.horizontal(c)
         if (recipe.totalMinutes > 0) {
             meta.addView(
-                Ui.chip(c, "${recipe.totalMinutes} min", Icon.Kind.CLOCK, Ui.SURFACE, T.LABEL_SCRIM, 20f),
+                Ui.chip(c, "${recipe.totalMinutes} min", Icon.Kind.CLOCK, Ui.SURFACE, T.LABEL_GLASS, 20f),
                 Ui.lp(Ui.WRAP, Ui.WRAP, r = 8),
             )
         }
         if (recipe.servings > 0) {
             meta.addView(
-                Ui.chip(c, tr("%d pers.", recipe.servings), Icon.Kind.POT, Ui.SURFACE, T.LABEL_SCRIM, 20f),
+                Ui.chip(c, tr("%d pers.", recipe.servings), Icon.Kind.POT, Ui.SURFACE, T.LABEL_GLASS, 20f),
                 Ui.lp(Ui.WRAP, Ui.WRAP, r = 8),
             )
         }
         meta.addView(
             Ui.chip(c, when (recipe.difficulty) { 1 -> tr("Facile"); 2 -> tr("Moyen"); else -> tr("Difficile") },
-                Icon.Kind.STAR, Ui.SURFACE, T.LABEL_SCRIM, 20f),
+                Icon.Kind.STAR, Ui.SURFACE, T.LABEL_GLASS, 20f),
         )
         info.addView(meta)
 

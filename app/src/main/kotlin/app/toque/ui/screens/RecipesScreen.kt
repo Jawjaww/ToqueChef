@@ -248,8 +248,7 @@ class RecipesScreen(a: MainActivity, private val focusSearch: Boolean = false, f
             root.addView(text, Ui.flp(Ui.MATCH, Ui.WRAP, Gravity.BOTTOM))
 
             // Note + temps en haut à droite, sur une pastille sombre.
-            meta.background = Ui.round(T.CARD_GLASS, 999f)
-            meta.setTextColor(Ui.TEXT)
+            meta.background = Ui.round(T.LABEL_GLASS, 999f)
             meta.setPadding(Ui.u(10), Ui.u(4), Ui.u(10), Ui.u(4))
             root.addView(meta, Ui.flp(Ui.WRAP, Ui.WRAP, Gravity.TOP or Gravity.END).apply {
                 setMargins(0, Ui.u(10), Ui.u(10), 0)
