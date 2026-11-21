@@ -1,6 +1,10 @@
 package app.toque.ui.screens
 
+import android.graphics.drawable.BitmapDrawable
+import android.text.SpannableString
+import android.text.Spanned
 import android.text.TextUtils
+import android.text.style.ImageSpan
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
@@ -32,6 +36,8 @@ import app.toque.ui.HeaderAction
 import app.toque.ui.Screen
 import app.toque.ui.Ui
 import app.toque.ui.WeighDial
+import app.toque.ui.design.AccessoryArt
+import app.toque.ui.design.DesignAssets
 import app.toque.ui.design.T
 
 /**
@@ -362,10 +368,10 @@ class CookScreen(
             val machine = machineAt(index)
             stepNumber.text = "%02d".format(index + 1)
             stepTitle.text = stepHeadline(step, machine)
-            text.text = if (machine?.program == StepProgram.TURBO) {
-                tr("%d impulsions sur la touche Turbo", maxOf(1, machine.pulses))
+            if (machine?.program == StepProgram.TURBO) {
+                text.text = tr("%d impulsions sur la touche Turbo", maxOf(1, machine.pulses))
             } else {
-                stepSubtitle(step, machine)
+                setStepContext(stepSubtitle(step, machine))
             }
             updatePersonnaliser()
             val w = step.weigh
@@ -401,6 +407,32 @@ class CookScreen(
      * transformé en séparateur. « Placer 2 œufs… dans le panier » devient
      * « 2 œufs… · Panier de cuisson ».
      */
+    /**
+     * Contexte de l'étape, avec le pictogramme de l'outil devant son nom quand la consigne en
+     * nomme un connu (« · Panier de cuisson »). L'image reste transparente sur la carte blanche.
+     */
+    private fun setStepContext(value: String) {
+        val cut = value.lastIndexOf(" · ")
+        val tail = if (cut >= 0) value.substring(cut + 3) else ""
+        val bitmap = AccessoryArt.assetFor(tail)?.let { DesignAssets.bitmap(c, it) }
+        if (cut < 0 || bitmap == null) {
+            text.text = value
+            return
+        }
+        val spannable = SpannableString(value.substring(0, cut + 3) + " " + tail)
+        val drawable = BitmapDrawable(c.resources, bitmap).apply {
+            val side = Ui.u(26)
+            setBounds(0, 0, side, side)
+        }
+        spannable.setSpan(
+            ImageSpan(drawable, ImageSpan.ALIGN_BASELINE),
+            cut + 3,
+            cut + 4,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+        )
+        text.text = spannable
+    }
+
     private fun stepSubtitle(step: Step, machine: StepMachine?): String {
         val source = step.text.ifBlank { machine?.summary ?: "" }.trim()
         val words = source.split(Regex("\\s+")).filter { it.isNotEmpty() }
