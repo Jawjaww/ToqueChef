@@ -29,6 +29,7 @@ import app.toque.ui.ImageLoader
 import app.toque.ui.MainActivity
 import app.toque.ui.Screen
 import app.toque.ui.Ui
+import app.toque.ui.design.T
 import java.util.concurrent.Executors
 
 /**
@@ -240,17 +241,24 @@ class RecipesScreen(a: MainActivity, private val focusSearch: Boolean = false, f
             scrim.background = Ui.bottomScrim()
             root.addView(scrim, Ui.flp(Ui.MATCH, Ui.u(190), Gravity.BOTTOM))
 
+            // Le nom reste seul, collé en bas du poster.
             val text = Ui.vertical(c)
             text.setPadding(Ui.u(14), 0, Ui.u(14), Ui.u(12))
             text.addView(title)
-            text.addView(meta, Ui.lp(t = 4))
             root.addView(text, Ui.flp(Ui.MATCH, Ui.WRAP, Gravity.BOTTOM))
+
+            // Note + temps en haut à droite, sur une pastille sombre.
+            meta.background = Ui.round(T.LABEL_SCRIM, 999f)
+            meta.setPadding(Ui.u(10), Ui.u(4), Ui.u(10), Ui.u(4))
+            root.addView(meta, Ui.flp(Ui.WRAP, Ui.WRAP, Gravity.TOP or Gravity.END).apply {
+                setMargins(0, Ui.u(10), Ui.u(10), 0)
+            })
 
             star.background = Ui.round(Ui.SURFACE, 999f)
             star.addView(Icon(c, Icon.Kind.STAR_FILLED, Ui.ACCENT), Ui.flp(Ui.u(24), Ui.u(24), Gravity.CENTER))
             star.visibility = View.GONE
-            root.addView(star, Ui.flp(Ui.u(40), Ui.u(40), Gravity.TOP or Gravity.END).apply {
-                setMargins(0, Ui.u(10), Ui.u(10), 0)
+            root.addView(star, Ui.flp(Ui.u(40), Ui.u(40), Gravity.TOP or Gravity.START).apply {
+                setMargins(Ui.u(10), Ui.u(10), 0, 0)
             })
         }
 
