@@ -247,7 +247,7 @@ class CookScreen(
         panel.visibility = View.GONE
         turboPanel = panel
         root.addView(panel, FrameLayout.LayoutParams(Ui.u(335), Ui.WRAP, Gravity.END or Gravity.CENTER_VERTICAL).apply {
-            rightMargin = Ui.u(64)
+            rightMargin = Ui.u(32)
         })
         panel.translationY = -Ui.u(35).toFloat()
         // Les deux centres doivent être alignés : la carte est centrée avec son pied, le
@@ -624,7 +624,19 @@ class CookScreen(
                     true
                 }
             }
-            host.addView(button, LinearLayout.LayoutParams(Ui.u(230), Ui.u(230)))
+            // Ombre déportée : une ellipse sombre décalée sous la pastille, puis le bouton.
+            val shadow = android.view.View(c).apply {
+                background = Ui.round(T.SHADOW, 999f)
+                translationY = Ui.u(12).toFloat()
+                translationX = Ui.u(4).toFloat()
+            }
+            val stage = FrameLayout(c).apply {
+                clipChildren = false
+                clipToPadding = false
+                addView(shadow, FrameLayout.LayoutParams(Ui.u(230), Ui.u(230)))
+                addView(button, FrameLayout.LayoutParams(Ui.u(230), Ui.u(230)))
+            }
+            host.addView(stage, LinearLayout.LayoutParams(Ui.u(230), Ui.u(230)))
         }
         turboCounter?.text = tr("%d sur %d", count, max)
     }

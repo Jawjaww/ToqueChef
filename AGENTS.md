@@ -200,7 +200,7 @@ The step card (`CookScreen`) is the most regression-prone screen. Keep these inv
 - The numeral is a 150 px watermark behind the text (`clipChildren = false`), 16 px from the top
   and 2 px inside the body's right edge. It must stay fully visible, above the action.
 - The card, the weighing medallion (335 px, `rightMargin = 104`) and the Turbo pastille (230 px,
-  `rightMargin = 64`) share the same vertical centre (`translationY = -35`); they are aligned
+  `rightMargin = 32`, with an offset drop shadow) share the same vertical centre (`translationY = -35`); they are aligned
   with each other and with the screen centre.
 - The footer sits at the bottom left on one line (`Étape précédente | Arrêter la recette`) over a
   full-width 80 px, 40 % veil. The Turbo step hides the machine bar and its 3 s warning: it is a
