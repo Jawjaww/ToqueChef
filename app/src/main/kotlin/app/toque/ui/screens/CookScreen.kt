@@ -148,7 +148,7 @@ class CookScreen(
 
         stepTitle = Ui.text(c, "", 40f, Ui.TEXT, Ui.BOLD)
         card.addView(stepTitle, Ui.lp(t = 12))
-        text = Ui.text(c, "", 20f, Ui.TEXT2).apply { setLineSpacing(0f, 1.15f) }
+        text = Ui.text(c, "", 24f, Ui.TEXT2).apply { setLineSpacing(0f, 1.15f) }
         card.addView(text, Ui.lp(t = 6))
 
         val content = Ui.vertical(c)
@@ -203,6 +203,8 @@ class CookScreen(
 
         root.addView(card, FrameLayout.LayoutParams(Ui.u(CARD_WIDTH), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.START or Gravity.CENTER_VERTICAL).apply {
             leftMargin = Ui.u(24)
+            // La carte est centrée sur l'écran, pas sur la zone sous la barre haute.
+            bottomMargin = Ui.u(35)
         })
         reconcile(a.snapshot)
         render()

@@ -115,6 +115,8 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
         // La carte prend la hauteur de son contenu, comme les cartes des programmes.
         root.addView(card, FrameLayout.LayoutParams(Ui.u(440), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.START or Gravity.CENTER_VERTICAL).apply {
             leftMargin = Ui.u(24)
+            // Centrée sur l'écran, pas sur la zone sous la barre haute.
+            bottomMargin = Ui.u(35)
         })
 
         // Métadonnées et auteur en bas à droite, sur un voile de lisibilité.

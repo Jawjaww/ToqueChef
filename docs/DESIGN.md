@@ -85,7 +85,7 @@ Le guide applique une règle simple : **une étape, une action principale, un é
 
 La fiche recette suit le pattern de cuisson : photo plein écran, barre haute transparente
 (`ChromeStyle.Context(recipe.title, "Recette")`), carte blanche `CookingCard` à gauche
-(440 de large, hauteur du contenu, centrée) et informations en overlay à droite.
+(440 de large, hauteur du contenu, centrée sur l'écran) et informations en overlay à droite.
 
 - La carte ne contient plus la liste d'ingrédients : **Ingrédients**, **Étapes** et **Avis**
   sont trois labels de même facture ; chacun ouvre sa modale (`modalCard` + `scrollBar`,
@@ -124,10 +124,10 @@ mode manuel porte son titre et « Mode manuel » ; les programmes leur nom et le
 
 L'écran de recette suit le même pattern que les programmes : photo de la recette plein écran,
 `CookingCard` blanche à gauche (470 de large, hauteur du contenu avec respiration, centrée
-verticalement), barre haute transparente sur photo (voile fixe, contrôles blancs) et barre machine sombre. La carte porte un bandeau d'état avec la progression
+sur l'écran — la barre haute ne la pousse pas vers le bas), barre haute transparente sur photo (voile fixe, contrôles blancs) et barre machine sombre. La carte porte un bandeau d'état avec la progression
 (« ARRÊTÉ · ÉTAPE 3 / 24 », « EN COURS · ÉTAPE 3 / 24 », « FAIT · ÉTAPE 3 / 24 »…),
 « Personnaliser » avec l'icône réglage et un texte souligné à droite, le titre de l'étape
-(premier mot, 40 px), une ligne de contexte (le reste de la consigne, avec « dans le… »
+(premier mot, 40 px), une ligne de contexte 24 px (le reste de la consigne, avec « dans le… »
 transformé en « · »), le pèse-ingrédients si besoin, l'intitulé « Réglages » puis le bloc unique
 (durée · température · vitesse), l'action principale (« Démarrer la cuisson », « Relancer »,
 « Étape suivante »…), enfin un filet et le pied « Étape précédente » / « Arrêter la recette »
