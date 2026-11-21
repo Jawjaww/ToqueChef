@@ -156,9 +156,10 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
     /** Voile du bas + pastilles durée/personnes/difficulté et signature, à droite. */
     private fun infoOverlay(): View {
         val overlay = FrameLayout(c)
+        // Voile bas court : il ne doit pas remonter sur la carte ni sur « Cuisiner ».
         val scrim = View(c)
         scrim.background = Ui.bottomScrim()
-        overlay.addView(scrim, Ui.flp())
+        overlay.addView(scrim, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, Ui.u(140), Gravity.BOTTOM))
 
         val info = Ui.vertical(c)
         info.setPadding(Ui.u(24), Ui.u(20), Ui.u(24), Ui.u(24))

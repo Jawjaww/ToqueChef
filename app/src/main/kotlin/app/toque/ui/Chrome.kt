@@ -397,11 +397,12 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         parentLabel.setShadowLayer(shadowRadius, 0f, shadowDy, shadowInk)
         returnLabel.setShadowLayer(shadowRadius, 0f, shadowDy, shadowInk)
         clock.setShadowLayer(shadowRadius, 0f, shadowDy, shadowInk)
-        actionLabel.setShadowLayer(shadowRadius, 0f, shadowDy, shadowInk)
+        // Le bouton d'action a son propre fond : pas d'ombre sur son libellé.
+        actionLabel.setShadowLayer(0f, 0f, 0f, 0)
         centerSubtitle.setShadowLayer(shadowRadius, 0f, shadowDy, shadowInk)
         centerTitle.setShadowLayer(shadowRadius, 0f, shadowDy, shadowInk)
         back.setShadow(shadowRadius, 0f, shadowDy, shadowInk)
-        actionIcon.setShadow(shadowRadius, 0f, shadowDy, shadowInk)
+        actionIcon.setShadow(0f, 0f, 0f, 0)
 
         if (style is ChromeStyle.Context) {
             brandRow.visibility = View.GONE
