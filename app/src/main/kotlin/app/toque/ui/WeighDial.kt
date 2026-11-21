@@ -22,8 +22,11 @@ class WeighDial(c: Context) : FrameLayout(c) {
         gravity = Gravity.CENTER
     }
     private val value = Ui.text(c, "—", 64f, T.TEXT, Ui.LIGHT).apply { gravity = Gravity.CENTER }
-    private val tare = Ui.button(c, tr("Tare"), Ui.Style.PRIMARY, Icon.Kind.SCALE, height = 56, textSize = 20f) {
+    private val tare = Ui.button(c, tr("Tare"), Ui.Style.PRIMARY, Icon.Kind.SCALE, height = 52, textSize = 20f) {
         onTare?.invoke()
+    }.apply {
+        background = Ui.round(T.ACCENT, 999f)
+        elevation = Ui.uf(8f)
     }
 
     init {
@@ -36,7 +39,7 @@ class WeighDial(c: Context) : FrameLayout(c) {
         val content = Ui.vertical(c, Gravity.CENTER)
         content.addView(label, Ui.lp(Ui.MATCH, Ui.WRAP))
         content.addView(value, Ui.lp(Ui.MATCH, Ui.WRAP, t = 10))
-        content.addView(tare, Ui.lp(Ui.MATCH, Ui.u(56), t = 24))
+        content.addView(tare, Ui.lp(Ui.MATCH, Ui.u(52), t = 24))
         addView(content, LayoutParams(Ui.MATCH, Ui.WRAP, Gravity.CENTER).apply {
             leftMargin = Ui.u(40)
             rightMargin = Ui.u(40)

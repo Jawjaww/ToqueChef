@@ -133,10 +133,11 @@ le Sommaire), l'intitulé « Réglages » et son bloc unique si l'étape a une m
 bouton vert. Plus de badge de progression, plus de pesée ni de pied dans la carte.
 
 La **pesée** vit dans un médaillon circulaire blanc à anneau vert, posé à droite de la carte :
-« PESER 300 G », la valeur live et « Tare ». Il n'apparaît que sur les étapes qui pèsent.
+« PESER 300 G », la valeur live et « Tare » en **pastille verte avec ombre**. Il n'apparaît
+que sur les étapes qui pèsent.
 
-Le **pied** « Étape précédente » / « Arrêter la recette » est posé sous la carte, sur la photo,
-en encre sombre avec une ombre légère. « Arrêter la recette » arrête le programme et quitte la
+Le **pied** « Étape précédente » / « Arrêter la recette » est posé sous la carte, sur une seule
+ligne, **en blanc sur un voile dégradé** qui assombrit la photo sous la carte. « Arrêter la recette » arrête le programme et quitte la
 cuisson en conservant la progression (la fiche proposera « Reprendre »).
 Le Sommaire vit dans la barre haute ; la barre du bas
 nomme la recette.

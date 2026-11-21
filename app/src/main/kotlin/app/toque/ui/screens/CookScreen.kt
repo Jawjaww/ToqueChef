@@ -180,25 +180,31 @@ class CookScreen(
         card.addView(body, Ui.lp(Ui.MATCH, Ui.WRAP))
 
         // Pied hors carte, sur la photo.
-        val footer = Ui.vertical(c)
+        val footer = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
         prevButton = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
-        val prevMark = Ui.chevron(c, Ui.TEXT, flip = true)
+        val prevMark = Ui.chevron(c, T.BAR_TEXT, flip = true)
         prevMark.setShadow(Ui.u(3).toFloat(), 0f, Ui.u(1).toFloat(), T.SHADOW)
         prevButton.addView(prevMark, LinearLayout.LayoutParams(Ui.u(20), Ui.u(20)).apply { rightMargin = Ui.u(6) })
-        prevButton.addView(Ui.text(c, tr("Étape précédente"), 20f, Ui.TEXT, Ui.MEDIUM).apply {
+        prevButton.addView(Ui.text(c, tr("Étape précédente"), 20f, T.BAR_TEXT, Ui.MEDIUM).apply {
             setShadowLayer(Ui.u(3).toFloat(), 0f, Ui.u(1).toFloat(), T.SHADOW)
         })
         prevButton.isClickable = true
         prevButton.setOnClickListener { previous() }
         footer.addView(prevButton, Ui.lp(Ui.WRAP, Ui.WRAP))
-        stopButton = Ui.text(c, tr("Arrêter la recette"), 20f, Ui.TEXT, Ui.MEDIUM).apply {
+        footer.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 1, 1f))
+        stopButton = Ui.text(c, tr("Arrêter la recette"), 20f, T.BAR_TEXT, Ui.MEDIUM).apply {
             isClickable = true
             setOnClickListener { stopRecipe() }
             setShadowLayer(Ui.u(3).toFloat(), 0f, Ui.u(1).toFloat(), T.SHADOW)
         }
-        footer.addView(stopButton, Ui.lp(Ui.WRAP, Ui.WRAP, t = 6))
+        footer.addView(stopButton, Ui.lp(Ui.WRAP, Ui.WRAP))
 
         val left = Ui.vertical(c)
+        // Voile sous la carte : il assombrit la photo sous le pied blanc.
+        left.background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(T.CLEAR, T.SCRIM),
+        )
         left.addView(card, Ui.lp(Ui.MATCH, Ui.WRAP))
         left.addView(footer, Ui.lp(Ui.MATCH, Ui.WRAP, t = 14))
         root.addView(left, FrameLayout.LayoutParams(Ui.u(CARD_WIDTH), Ui.WRAP, Gravity.START or Gravity.CENTER_VERTICAL).apply {
