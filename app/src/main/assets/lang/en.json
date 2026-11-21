@@ -609,6 +609,10 @@
   "PESER %d G": "WEIGH %d G",
   "Fait": "Done",
   "Passée": "Skipped",
+  "%d impulsions sur la touche Turbo · 3 s max par impulsion": "%d pulses on the Turbo key · 3 s max per pulse",
+  "Impulsions %d / %d": "Pulses %d / %d",
+  "3 s max par impulsion": "3 s max per pulse",
+  "Refaire le Turbo": "Redo the Turbo",
   "Planche d'icônes": "Icon sheet",
   "Icônes": "Icons",
   "Planche": "Sheet"

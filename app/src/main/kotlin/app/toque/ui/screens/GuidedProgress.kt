@@ -58,6 +58,7 @@ object GuidedProgress {
             p.guidedDone = ""
             p.guidedSkipped = ""
             p.guidedAdjustments = ""
+            p.guidedTurboPulses = ""
             p.guidedRunningStep = -1
         }
         p.guidedRecipe = recipeId
@@ -71,6 +72,28 @@ object GuidedProgress {
         p.guidedSkipped = ""
         p.guidedRunningStep = -1
         p.guidedAdjustments = ""
+        p.guidedTurboPulses = ""
+    }
+
+    /** Impulsions déjà données sur un pas Turbo, conservées avec la progression. */
+    fun turboPulses(p: Prefs, step: Int): Int {
+        for (entry in p.guidedTurboPulses.split(';')) {
+            val f = entry.split('|')
+            if (f.size == 2 && f[0].toIntOrNull() == step) return f[1].toIntOrNull() ?: 0
+        }
+        return 0
+    }
+
+    fun setTurboPulses(p: Prefs, step: Int, count: Int) {
+        val map = LinkedHashMap<Int, Int>()
+        for (entry in p.guidedTurboPulses.split(';')) {
+            val f = entry.split('|')
+            val s = f.getOrNull(0)?.toIntOrNull() ?: continue
+            val n = f.getOrNull(1)?.toIntOrNull() ?: continue
+            map[s] = n
+        }
+        map[step] = count
+        p.guidedTurboPulses = map.toSortedMap().entries.joinToString(";") { "${it.key}|${it.value}" }
     }
 
     fun adjustments(p: Prefs): MutableMap<Int, StepMachine> {

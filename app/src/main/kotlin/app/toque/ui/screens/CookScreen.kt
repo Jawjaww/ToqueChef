@@ -349,7 +349,11 @@ class CookScreen(
             val machine = machineAt(index)
             stepNumber.text = "%02d".format(index + 1)
             stepTitle.text = stepHeadline(step, machine)
-            text.text = stepSubtitle(step, machine)
+            text.text = if (machine?.program == StepProgram.TURBO) {
+                tr("%d impulsions sur la touche Turbo · 3 s max par impulsion", maxOf(1, machine.pulses))
+            } else {
+                stepSubtitle(step, machine)
+            }
             updatePersonnaliser()
             val w = step.weigh
             weighDial?.visibility = if (w != null) View.VISIBLE else View.GONE
@@ -513,10 +517,19 @@ class CookScreen(
         }
         if (isDone || isSkipped) {
             nextAction()
+            if (m?.program == StepProgram.TURBO) {
+                secondary(tr("Refaire le Turbo"), Icon.Kind.REVERSE) { redoTurbo() }
+            }
             return
         }
         if (m == null) {
             primary(tr("Étape faite"), Icon.Kind.CHECK, true) { completeCurrent() }
+            return
+        }
+        // Le Turbo passe avant la vérification : il n'a pas de réglage à contrôler, et c'est
+        // le seul chemin vers les impulsions sans passer par le mode manuel.
+        if (m.program == StepProgram.TURBO) {
+            turboControl(m)
             return
         }
         if (needsReview && violations.isEmpty()) {
@@ -526,21 +539,56 @@ class CookScreen(
             }
             return
         }
-        if (m.program == StepProgram.TURBO) {
-            val t = HoldButton(c, tr("Maintenir pour Turbo"), onDown = {
-                a.machine.turboDown(m.accessory) { v -> if (!v.ok) a.refusal(v) }
-            }, onUp = { a.machine.turboUp() })
-            turboBtn = t
-            actionBox.addView(t, Ui.lp(Ui.MATCH, Ui.u(PRIMARY_HEIGHT), b = 8))
-            // Turbo est un geste ponctuel : la coche reste nécessaire, c'est la seule exception.
-            secondary(tr("Étape faite"), Icon.Kind.CHECK) { completeCurrent() }
-            return
-        }
         primary(
             if (isStopped) tr("Relancer") else tr("Démarrer la cuisson"),
             Icon.Kind.PLAY,
             !blocked,
         ) { launch() }
+    }
+
+    /** Contrôle Turbo avec compteur d'impulsions ; chaque appui est coupé à 3 s par la sécurité. */
+    private fun turboControl(m: StepMachine) {
+        val max = maxOf(1, m.pulses)
+        val count = GuidedProgress.turboPulses(a.prefs, index).coerceIn(0, max)
+        actionBox.addView(
+            Ui.text(c, tr("Impulsions %d / %d", count, max), 20f, Ui.TEXT, Ui.MEDIUM),
+            Ui.lp(Ui.MATCH, Ui.WRAP, b = 4),
+        )
+        actionBox.addView(
+            Ui.text(c, tr("3 s max par impulsion"), 20f, Ui.TEXT3, Ui.MEDIUM),
+            Ui.lp(Ui.MATCH, Ui.WRAP, b = 10),
+        )
+        var armed = false
+        val t = HoldButton(c, tr("Maintenir pour Turbo"), onDown = {
+            a.machine.turboDown(m.accessory) { v ->
+                if (!v.ok) a.refusal(v) else armed = true
+            }
+        }, onUp = {
+            a.machine.turboUp()
+            if (armed) {
+                armed = false
+                GuidedProgress.setTurboPulses(
+                    a.prefs,
+                    index,
+                    (GuidedProgress.turboPulses(a.prefs, index) + 1).coerceAtMost(max),
+                )
+                render()
+            }
+        })
+        turboBtn = t
+        actionBox.addView(t, Ui.lp(Ui.MATCH, Ui.u(PRIMARY_HEIGHT), b = 8))
+        // Turbo est un geste ponctuel : la coche reste nécessaire, c'est la seule exception.
+        secondary(tr("Étape faite"), Icon.Kind.CHECK) { completeCurrent() }
+    }
+
+    /** Rouvre un pas Turbo déjà fait sans quitter l'étape. */
+    private fun redoTurbo() {
+        done.remove(index)
+        skipped.remove(index)
+        GuidedProgress.redo(a.prefs, index)
+        GuidedProgress.setTurboPulses(a.prefs, index, 0)
+        reviewed += index
+        render()
     }
 
     private fun addDetail(text: String, color: Int) {

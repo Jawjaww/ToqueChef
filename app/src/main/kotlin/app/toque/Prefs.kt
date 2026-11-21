@@ -229,6 +229,12 @@ class Prefs(context: Context) {
      * Réglages ajustés de la recette active, encodés par `GuidedProgress`.
      * Le réglage d'exécution ne modifie jamais la recette Lidl elle-même.
      */
+    var guidedTurboPulses: String
+        get() = p.getString("guidedTurboPulses", "") ?: ""
+        set(v) {
+            p.edit().putString("guidedTurboPulses", v).commit()
+        }
+
     var guidedAdjustments: String
         get() = p.getString("guidedAdjustments", "") ?: ""
         set(v) {
