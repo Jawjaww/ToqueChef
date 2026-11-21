@@ -201,7 +201,7 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
     private val brand = Ui.horizontal(a, Gravity.CENTER)
     private lateinit var brandRow: LinearLayout
     private lateinit var center: LinearLayout
-    private lateinit var centerTitle: ScrollingLabel
+    private lateinit var centerTitle: TextView
     private lateinit var centerSubtitle: TextView
     private val sep = View(a)
     private val homeSep = View(a)
@@ -243,9 +243,9 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         backRow = left
         left.setPadding(Ui.u(4), 0, Ui.u(14), 0)
         left.addView(back, LayoutParams(Ui.u(ICON - 6), Ui.u(ICON - 6)))
-        val labels = Ui.vertical(a, Gravity.CENTER_VERTICAL)
+        val labels = Ui.horizontal(a, Gravity.CENTER_VERTICAL)
         labels.addView(parentLabel, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
-        labels.addView(returnLabel, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = Ui.u(1) })
+        labels.addView(returnLabel, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { leftMargin = Ui.u(8) })
         left.addView(labels, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { leftMargin = Ui.u(8) })
         left.isClickable = true
         left.setOnClickListener { a.back() }
@@ -259,7 +259,12 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         addView(brandRow, LayoutParams(Ui.WRAP, Ui.MATCH))
 
         // Mode contexte : au centre, le nom de la recette ou du programme.
-        centerTitle = ScrollingLabel(a, 28f, T.TEXT, Ui.BOLD)
+        centerTitle = Ui.text(a, "", 24f, T.TEXT, Ui.BOLD).apply {
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+            gravity = Gravity.CENTER
+            setLineSpacing(0f, 1.1f)
+        }
         centerSubtitle = Ui.text(a, "", 20f, T.TEXT2, Ui.MEDIUM)
         center = Ui.vertical(a, Gravity.CENTER)
         center.addView(centerTitle, LayoutParams(Ui.MATCH, LayoutParams.WRAP_CONTENT))
@@ -380,7 +385,7 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         }
         actionLabel.setTextColor(ink)
         actionIcon.color = ink
-        centerTitle.setInk(ink)
+        centerTitle.setTextColor(ink)
         centerSubtitle.setTextColor(muted)
         // Sur photo, le voile est très léger : une ombre portée garde les textes blancs nets.
         val shadowRadius = if (onPhoto) Ui.u(4).toFloat() else 0f
@@ -391,14 +396,14 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         clock.setShadowLayer(shadowRadius, 0f, shadowDy, shadowInk)
         actionLabel.setShadowLayer(shadowRadius, 0f, shadowDy, shadowInk)
         centerSubtitle.setShadowLayer(shadowRadius, 0f, shadowDy, shadowInk)
-        centerTitle.setShadow(shadowRadius, 0f, shadowDy, shadowInk)
+        centerTitle.setShadowLayer(shadowRadius, 0f, shadowDy, shadowInk)
         back.setShadow(shadowRadius, 0f, shadowDy, shadowInk)
         actionIcon.setShadow(shadowRadius, 0f, shadowDy, shadowInk)
 
         if (style is ChromeStyle.Context) {
             brandRow.visibility = View.GONE
             center.visibility = View.VISIBLE
-            centerTitle.show(style.title)
+            centerTitle.text = style.title
             centerSubtitle.text = style.subtitle
             centerSubtitle.visibility = if (style.subtitle.isEmpty()) View.INVISIBLE else View.VISIBLE
             val a = style.action

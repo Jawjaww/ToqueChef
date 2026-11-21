@@ -105,7 +105,7 @@ sombre, l'action en pastille claire ; la maison reste un bouton vert.
 
 - à gauche, le chevron, la destination et un « Retour » discret sur une deuxième ligne ;
 - au centre, la marque « Toque » sur les écrans ordinaires, ou le contexte en cours
-  (titre + sous-titre) sur une cuisson ;
+  (titre + (titre + sous-titre) sur une cuisson ;
 - à droite, une action facultative (le Sommaire d'une recette), l'état de la base, l'heure,
   un filet et un peu d'air, puis la maison. L'heure ne touche plus le bouton d'accueil ;
 - sur une **photo plein écran**, un **voile fixe de 70 px (35 %)**, complété par une
@@ -123,19 +123,21 @@ mode manuel porte son titre et « Mode manuel » ; les programmes leur nom et le
 ## Écran recette
 
 L'écran de recette suit le même pattern que les programmes : photo de la recette plein écran,
-`CookingCard` blanche à gauche (470 de large, hauteur du contenu avec respiration, centrée
-sur l'écran — la barre haute ne la pousse pas vers le bas), barre haute transparente sur photo (voile fixe, contrôles blancs) et barre machine sombre. La carte porte un bandeau d'état avec la progression
-(« ARRÊTÉ · ÉTAPE 3 / 24 », « EN COURS · ÉTAPE 3 / 24 », « FAIT · ÉTAPE 3 / 24 »…),
-« Personnaliser » avec l'icône réglage et un texte souligné à droite, le titre de l'étape
-(premier mot, 40 px), une ligne de contexte 24 px (le reste de la consigne, avec « dans le… »
-transformé en « · »), le pèse-ingrédients si besoin, l'intitulé « Réglages » puis le bloc unique
-(durée · température · vitesse), l'action principale (« Démarrer la cuisson », « Relancer »,
-« Étape suivante »…), enfin un filet et le pied « Étape précédente » / « Arrêter la recette »
-(plus discret, c'est une sortie). Si le contexte, le pèse ou les réglages dépassent la hauteur
-de l'écran, **le corps défile** ; le bandeau, le titre, l'action et le pied restent fixes, et la
-carte est plafonnée pour ne jamais déborder en haut ni en bas. « Arrêter la recette » arrête le programme et quitte la
-cuisson en conservant la progression (la fiche proposera « Reprendre »), contrairement à
-l'annulation qui efface la progression. Le Sommaire vit dans la barre haute ; la barre du bas
+`CookingCard` blanche à gauche (470 de large, hauteur du contenu, centrée sur l'écran),
+voile léger sur la photo. La carte porte le **numéro d'étape en filigrane** (« 03 », « 06 »)
+en très grand vert clair derrière l'en-tête, puis la **ligne de titre** : le titre de l'étape
+(premier mot, 40 px) et « Personnaliser » (icône réglage, texte souligné, 20 px) aligné à
+droite. En dessous, le contexte 24 px sur **4 lignes maximum** (le texte intégral reste dans
+le Sommaire), l'intitulé « Réglages » et son bloc unique si l'étape a une machine, puis le
+bouton vert. Plus de badge de progression, plus de pesée ni de pied dans la carte.
+
+La **pesée** vit dans un médaillon circulaire blanc à anneau vert, posé à droite de la carte :
+« PESER 300 G », la valeur live et « Tare ». Il n'apparaît que sur les étapes qui pèsent.
+
+Le **pied** « Étape précédente » / « Arrêter la recette » est posé sous la carte, sur la photo,
+en encre sombre avec une ombre légère. « Arrêter la recette » arrête le programme et quitte la
+cuisson en conservant la progression (la fiche proposera « Reprendre »).
+Le Sommaire vit dans la barre haute ; la barre du bas
 nomme la recette.
 
 ## Pattern d'exécution (cuisson)

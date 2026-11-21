@@ -32,7 +32,7 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
     private var bgView: View? = null
 
     /** La fiche recette est un contexte de recette, comme l'écran de cuisson. */
-    override val chrome: ChromeStyle get() = ChromeStyle.Context(recipe.title, tr("Recette"))
+    override val chrome: ChromeStyle get() = ChromeStyle.Context(recipe.title, "")
 
     // Modale des avis : reconstruite à chaque ouverture. La génération ignore les réponses
     // d'une modale déjà fermée.

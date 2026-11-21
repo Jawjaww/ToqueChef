@@ -61,6 +61,8 @@ object T {
     val SCRIM_TOP = 0x59000000
     /** Ombre des textes blancs posés sur une photo. */
     val SHADOW = 0x99000000.toInt()
+    /** Numéro d'étape en filigrane sur la carte : vert très clair, jamais porteur d'information seule. */
+    val STEP_GHOST = 0xFFE7F4EB.toInt()
 
     val ACCENT = 0xFF2FA95E.toInt()
     /** Orange clair du haut de la pastille Démarrer (dégradé de relief). */
