@@ -121,14 +121,20 @@ class CookScreen(
         val card = app.toque.ui.design.CookingCard(c)
         card.setPadding(Ui.u(28), Ui.u(24), Ui.u(28), Ui.u(24))
 
-        // En-tête : le numéro d'étape, très clair, incrusté derrière la ligne de titre.
-        val header = FrameLayout(c)
+        // Corps de la carte : le numéro d'étape est un simple calque derrière les écritures,
+        // il ne prend aucune hauteur. Le titre est donc la première ligne de la carte.
+        val body = FrameLayout(c)
         stepNumber = Ui.text(c, "", 150f, T.STEP_GHOST, Ui.BOLD).apply {
             gravity = Gravity.END or Gravity.TOP
             isSingleLine = true
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
-        header.addView(stepNumber, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.END or Gravity.TOP))
+        body.addView(stepNumber, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.END or Gravity.TOP).apply {
+            topMargin = -Ui.u(18)
+            rightMargin = -Ui.u(8)
+        })
+
+        val content = Ui.vertical(c)
         val titleRow = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
         stepTitle = Ui.text(c, "", 40f, Ui.TEXT, Ui.BOLD)
         titleRow.addView(stepTitle, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
@@ -147,29 +153,31 @@ class CookScreen(
         personnaliserRow.setOnClickListener { editStep() }
         personnaliser = personnaliserRow
         titleRow.addView(personnaliser, Ui.lp(Ui.WRAP, Ui.WRAP))
-        header.addView(titleRow, FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP, Gravity.BOTTOM))
-        card.addView(header)
+        content.addView(titleRow)
 
         text = Ui.text(c, "", 24f, Ui.TEXT2).apply {
             maxLines = 4
             ellipsize = TextUtils.TruncateAt.END
             setLineSpacing(0f, 1.15f)
         }
-        card.addView(text, Ui.lp(t = 18))
+        content.addView(text, Ui.lp(t = 10))
 
         // Un seul bloc de réglages : durée · température · vitesse.
         settingsCaption = Ui.text(c, tr("Réglages"), 20f, Ui.TEXT3, Ui.MEDIUM)
-        card.addView(settingsCaption, Ui.lp(t = 20))
+        content.addView(settingsCaption, Ui.lp(t = 20))
         panel = Ui.vertical(c)
         panel.background = Ui.round(Ui.SURFACE2, 18f)
         panel.setPadding(Ui.u(16), Ui.u(16), Ui.u(16), Ui.u(16))
-        card.addView(panel, Ui.lp(t = 6))
+        content.addView(panel, Ui.lp(t = 6))
 
         details = Ui.vertical(c)
-        card.addView(details, Ui.lp(t = 8))
+        content.addView(details, Ui.lp(t = 8))
 
         actionBox = Ui.vertical(c, Gravity.CENTER_VERTICAL)
-        card.addView(actionBox, Ui.lp(Ui.MATCH, Ui.WRAP, t = 20))
+        content.addView(actionBox, Ui.lp(Ui.MATCH, Ui.WRAP, t = 20))
+
+        body.addView(content, FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
+        card.addView(body, Ui.lp(Ui.MATCH, Ui.WRAP))
 
         // Pied hors carte, sur la photo.
         val footer = Ui.vertical(c)

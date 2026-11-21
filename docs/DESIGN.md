@@ -124,8 +124,9 @@ mode manuel porte son titre et « Mode manuel » ; les programmes leur nom et le
 
 L'écran de recette suit le même pattern que les programmes : photo de la recette plein écran,
 `CookingCard` blanche à gauche (470 de large, hauteur du contenu, centrée sur l'écran),
-voile léger sur la photo. La carte porte le **numéro d'étape en filigrane** (« 03 », « 06 »)
-en très grand vert clair derrière l'en-tête, puis la **ligne de titre** : le titre de l'étape
+voile léger sur la photo. La carte porte le **numéro d'étape en filigrane** (« 03 », « 06 ») en très grand vert clair
+**derrière les écritures, sans prendre de hauteur** (le titre est la première ligne), puis la
+**ligne de titre** : le titre de l'étape
 (premier mot, 40 px) et « Personnaliser » (icône réglage, texte souligné, 20 px) aligné à
 droite. En dessous, le contexte 24 px sur **4 lignes maximum** (le texte intégral reste dans
 le Sommaire), l'intitulé « Réglages » et son bloc unique si l'étape a une machine, puis le
