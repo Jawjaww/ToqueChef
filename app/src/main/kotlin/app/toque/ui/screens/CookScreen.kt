@@ -119,7 +119,7 @@ class CookScreen(
 
         // Carte de l'étape : numéro en filigrane, titre + Personnaliser, contexte, réglages, action.
         val card = app.toque.ui.design.CookingCard(c)
-        card.setPadding(Ui.u(28), Ui.u(24), Ui.u(28), Ui.u(24))
+        card.setPadding(Ui.u(28), Ui.u(24), Ui.u(28), Ui.u(28))
 
         // Corps de la carte : le numéro d'étape est un simple calque derrière les écritures,
         // il ne prend aucune hauteur. Le titre est donc la première ligne de la carte.
@@ -130,8 +130,8 @@ class CookScreen(
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
         body.addView(stepNumber, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.END or Gravity.TOP).apply {
-            topMargin = -Ui.u(18)
-            rightMargin = -Ui.u(8)
+            topMargin = -Ui.u(38)
+            rightMargin = -Ui.u(22)
         })
 
         val content = Ui.vertical(c)
@@ -174,7 +174,7 @@ class CookScreen(
         content.addView(details, Ui.lp(t = 8))
 
         actionBox = Ui.vertical(c, Gravity.CENTER_VERTICAL)
-        content.addView(actionBox, Ui.lp(Ui.MATCH, Ui.WRAP, t = 20))
+        content.addView(actionBox, Ui.lp(Ui.MATCH, Ui.WRAP, t = 24))
 
         body.addView(content, FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
         card.addView(body, Ui.lp(Ui.MATCH, Ui.WRAP))
@@ -199,14 +199,18 @@ class CookScreen(
         }
         footer.addView(stopButton, Ui.lp(Ui.WRAP, Ui.WRAP))
 
-        // Voile arrondi calé sur la carte : même largeur, mêmes angles, fondu continu jusqu'à 40 %.
-        val left = Ui.vertical(c)
-        left.background = android.graphics.drawable.GradientDrawable(
+        // Ombre progressive sur la seule bande du pied : transparent sous la carte, 40 % en bas.
+        val footerShade = FrameLayout(c)
+        footerShade.background = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
             intArrayOf(T.CLEAR, T.SCRIM_TOP),
         ).apply { cornerRadius = Ui.uf(16f) }
+        footerShade.setPadding(0, Ui.u(18), 0, Ui.u(10))
+        footerShade.addView(footer, Ui.lp(Ui.MATCH, Ui.WRAP))
+
+        val left = Ui.vertical(c)
         left.addView(card, Ui.lp(Ui.MATCH, Ui.WRAP))
-        left.addView(footer, Ui.lp(Ui.MATCH, Ui.WRAP, t = 14))
+        left.addView(footerShade, Ui.lp(Ui.MATCH, Ui.WRAP))
         root.addView(left, FrameLayout.LayoutParams(Ui.u(CARD_WIDTH), Ui.WRAP, Gravity.START or Gravity.CENTER_VERTICAL).apply {
             leftMargin = Ui.u(44)
         })
