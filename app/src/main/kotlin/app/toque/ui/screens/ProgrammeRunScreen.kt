@@ -109,6 +109,7 @@ class ProgrammeRunScreen(
     private lateinit var weighText: TextView
     private lateinit var weighBox: LinearLayout
     private lateinit var weighIcon: Icon
+    private var weighDial: app.toque.ui.WeighDial? = null
     private lateinit var timeRow: LinearLayout
     private lateinit var timeText: TextView
     private lateinit var prolongRow: LinearLayout
@@ -197,6 +198,17 @@ class ProgrammeRunScreen(
 
         root.addView(card, FrameLayout.LayoutParams(Ui.u(390), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.START or Gravity.CENTER_VERTICAL).apply {
             leftMargin = Ui.u(24)
+        })
+
+        // Même médaillon de pesée que la recette : bol + flèche + Tare, hors carte.
+        val dial = app.toque.ui.WeighDial(c).apply {
+            setTool("accessories/mixing_bowl_256.webp")
+            onTare = { a.machine.tare() }
+            visibility = View.GONE
+        }
+        weighDial = dial
+        root.addView(dial, FrameLayout.LayoutParams(Ui.u(335), Ui.u(335), Gravity.END or Gravity.CENTER_VERTICAL).apply {
+            rightMargin = Ui.u(104)
         })
         action = primaryButton
 
@@ -320,6 +332,7 @@ class ProgrammeRunScreen(
         prevButton.visibility = View.GONE
         stepText.visibility = View.GONE
         weighBox.visibility = View.GONE
+        weighDial?.visibility = View.GONE
         timeRow.visibility = View.GONE
 
         when (phase) {
@@ -330,6 +343,7 @@ class ProgrammeRunScreen(
                 stepText.text = step?.text ?: ""
                 val w = step?.weigh
                 weighBox.visibility = if (w == null) View.GONE else View.VISIBLE
+                weighDial?.visibility = if (w == null) View.GONE else View.VISIBLE
                 weighText.text = if (w == null) "" else tr("0 / %d g", w.grams)
                 actions.visibility = View.VISIBLE
                 prevButton.visibility = if (prepIndex > 0) View.VISIBLE else View.GONE

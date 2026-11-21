@@ -51,7 +51,18 @@ class ScaleScreen(a: MainActivity) : Screen(a) {
             })
         }
         root.addView(buttons)
-        return root
+
+        // Le médaillon bol + flèche + Tare, comme le guide de recette.
+        val dial = app.toque.ui.WeighDial(c).apply {
+            setTool("accessories/mixing_bowl_256.webp")
+            onTare = { a.machine.tare() }
+        }
+        val frame = android.widget.FrameLayout(c)
+        frame.addView(root, android.widget.FrameLayout.LayoutParams(android.widget.FrameLayout.LayoutParams.MATCH_PARENT, android.widget.FrameLayout.LayoutParams.MATCH_PARENT))
+        frame.addView(dial, android.widget.FrameLayout.LayoutParams(Ui.u(335), Ui.u(335), Gravity.END or Gravity.CENTER_VERTICAL).apply {
+            rightMargin = Ui.u(104)
+        })
+        return frame
     }
 
     override fun onSnapshot(s: Snapshot) {
