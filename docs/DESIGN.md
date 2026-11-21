@@ -137,7 +137,8 @@ La **pesée** vit dans un médaillon circulaire blanc à anneau vert, posé à d
 que sur les étapes qui pèsent.
 
 Le **pied** « Étape précédente » / « Arrêter la recette » est posé sous la carte, sur une seule
-ligne, **en blanc sur un voile dégradé** qui assombrit la photo sous la carte. « Arrêter la recette » arrête le programme et quitte la
+ligne, **en blanc sur un voile arrondi calé sur la carte** (même largeur, mêmes angles,
+fondu continu jusqu'à 40 %). « Arrêter la recette » arrête le programme et quitte la
 cuisson en conservant la progression (la fiche proposera « Reprendre »).
 Le Sommaire vit dans la barre haute ; la barre du bas
 nomme la recette.

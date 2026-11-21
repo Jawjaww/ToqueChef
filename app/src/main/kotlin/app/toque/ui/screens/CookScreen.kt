@@ -199,10 +199,12 @@ class CookScreen(
         }
         footer.addView(stopButton, Ui.lp(Ui.WRAP, Ui.WRAP))
 
-        // Voile progressif sous la carte, identique au voile du haut (40 %), pour le pied blanc.
-        root.addView(Ui.bottomScrim(c), FrameLayout.LayoutParams(Ui.MATCH, Ui.u(70), Gravity.START or Gravity.BOTTOM))
-
+        // Voile arrondi calé sur la carte : même largeur, mêmes angles, fondu continu jusqu'à 40 %.
         val left = Ui.vertical(c)
+        left.background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(T.CLEAR, T.SCRIM_TOP),
+        ).apply { cornerRadius = Ui.uf(16f) }
         left.addView(card, Ui.lp(Ui.MATCH, Ui.WRAP))
         left.addView(footer, Ui.lp(Ui.MATCH, Ui.WRAP, t = 14))
         root.addView(left, FrameLayout.LayoutParams(Ui.u(CARD_WIDTH), Ui.WRAP, Gravity.START or Gravity.CENTER_VERTICAL).apply {
