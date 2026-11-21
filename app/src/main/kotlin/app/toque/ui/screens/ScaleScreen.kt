@@ -14,10 +14,6 @@ import app.toque.ui.Ui
 
 /** Balance intégrée : grand affichage, tare au doigt ou par appui sur le bouton rotatif. */
 class ScaleScreen(a: MainActivity) : Screen(a) {
-    private companion object {
-        /** Remontée commune des deux colonnes : elles ne se désalignent jamais. */
-        const val ROW_RAISE = 32
-    }
 
     override val title = tr("Balance")
     private lateinit var value: TextView
@@ -49,8 +45,7 @@ class ScaleScreen(a: MainActivity) : Screen(a) {
             })
         }
         left.addView(buttons, Ui.lp(Ui.WRAP, Ui.WRAP, t = 28))
-        // Un seul décalage pour les DEUX colonnes : elles restent alignées et remontent ensemble.
-        left.translationY = -Ui.u(ROW_RAISE).toFloat()
+
         frame.addView(left, android.widget.FrameLayout.LayoutParams(
             android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
             android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
@@ -66,7 +61,12 @@ class ScaleScreen(a: MainActivity) : Screen(a) {
         frame.addView(dialView, android.widget.FrameLayout.LayoutParams(Ui.u(335), Ui.u(335), Gravity.END or Gravity.CENTER_VERTICAL).apply {
             rightMargin = Ui.u(104)
         })
-        dialView.translationY = -Ui.u(ROW_RAISE).toFloat()
+        // Le centre du bol (cercle + flèche + Tare) vient sur le centre réel du chiffre.
+        dialView.post {
+            val numberCentre = (left.top + row.top).toFloat() + row.height / 2f
+            val dialCentre = (dialView.top + dialView.height / 2f)
+            dialView.translationY = numberCentre - dialCentre
+        }
         return frame
     }
 
