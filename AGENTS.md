@@ -203,12 +203,15 @@ The step card (`CookScreen`) is the most regression-prone screen. Keep these inv
   `rightMargin = 32`, with the manual dials' soft cast shadow) share the same vertical centre (`translationY = -35`); they are aligned
   with each other and with the screen centre.
 - A recognised tool at the end of the context (` · Panier de cuisson`, ` · Bol mixeur`,
-  ` · Pétrin`, ` · Lame`) shows its transparent `assets/accessories` webp as an **80 px photo**
+  ` · Pétrin`, ` · Lame`) shows its transparent `assets/accessories` webp as a **56 px photo**
   on the card's white, with the name to its right; the ` · tool` tail is removed from the context
-  so it is not repeated. A Turbo step shows the blade. Unknown tools and the whisk (no photo)
-  stay plain text.
-- The footer sits at the bottom left on one line (`Étape précédente | Arrêter la recette`) over a
-  full-width 80 px, 40 % veil. The Turbo step hides the machine bar and its 3 s warning: it is a
+  so it is not repeated. A Turbo step shows the blade. **On a done/passed step the tool line is
+  hidden** (and the tail is still removed: never a name without its photo). Unknown tools and the
+  whisk (no photo) stay plain text. The card has **no elevation/shadow**.
+- The footer sits at the bottom left on one line (`Étape précédente | Arrêter la recette`), with
+  `Étape suivante` (skip) at the bottom right, over a full-width 80 px, 40 % veil. The card never
+  starts above `Ui.u(82)`; its column is shifted down just enough when it is too tall, and the
+  weighing medallion follows that shift. The Turbo step hides the machine bar and its 3 s warning: it is a
   pulse, not a programme.
 - Before shipping, capture steps 6 (4-line context + weighing), 9 (Turbo), 5 (short) and one
   active/stopped state; check that no text or button is clipped and the three centres line up.

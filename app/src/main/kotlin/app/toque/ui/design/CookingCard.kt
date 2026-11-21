@@ -21,7 +21,7 @@ class CookingCard(c: Context) : LinearLayout(c) {
         orientation = VERTICAL
         gravity = Gravity.TOP
         background = Ui.round(T.CARD_WHITE, 16f)
-        elevation = Ui.uf(6f)
+        // Aucune ombre autour de la carte : le fond blanc et son rayon suffisent.
         setPadding(Ui.u(20), Ui.u(18), Ui.u(20), Ui.u(18))
     }
 

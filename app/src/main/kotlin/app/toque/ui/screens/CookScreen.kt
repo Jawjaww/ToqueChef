@@ -107,6 +107,7 @@ class CookScreen(
     private lateinit var details: LinearLayout
     private lateinit var prevButton: LinearLayout
     private lateinit var stopButton: TextView
+    private lateinit var skipButton: LinearLayout
     private lateinit var actionBox: LinearLayout
     private var turboBtn: HoldButton? = null
     private var turboPanel: FrameLayout? = null
@@ -162,7 +163,7 @@ class CookScreen(
         // Photo de l'outil nommé par l'étape, sur le blanc de la carte.
         accessoryRow = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
         accessoryPhoto = ImageView(c).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
-        accessoryRow.addView(accessoryPhoto, LinearLayout.LayoutParams(Ui.u(80), Ui.u(80)))
+        accessoryRow.addView(accessoryPhoto, LinearLayout.LayoutParams(Ui.u(56), Ui.u(56)))
         accessoryLabel = Ui.text(c, "", 20f, Ui.TEXT2, Ui.MEDIUM)
         accessoryRow.addView(accessoryLabel, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { leftMargin = Ui.u(16) })
         accessoryRow.visibility = View.GONE
@@ -237,6 +238,21 @@ class CookScreen(
         })
         root.addView(footer, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.START or Gravity.BOTTOM).apply {
             leftMargin = Ui.u(44)
+            bottomMargin = Ui.u(20)
+        })
+
+        // Même pied, à droite : sauter l'étape sans passer par la molette.
+        skipButton = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
+        skipButton.addView(Ui.text(c, tr("Étape suivante"), 20f, T.BAR_TEXT, Ui.MEDIUM).apply {
+            setShadowLayer(Ui.u(3).toFloat(), 0f, Ui.u(1).toFloat(), T.SHADOW)
+        })
+        val nextMark = Ui.chevron(c, T.BAR_TEXT)
+        nextMark.setShadow(Ui.u(3).toFloat(), 0f, Ui.u(1).toFloat(), T.SHADOW)
+        skipButton.addView(nextMark, LinearLayout.LayoutParams(Ui.u(20), Ui.u(20)).apply { leftMargin = Ui.u(6) })
+        skipButton.isClickable = true
+        skipButton.setOnClickListener { confirmSkip() }
+        root.addView(skipButton, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.END or Gravity.BOTTOM).apply {
+            rightMargin = Ui.u(44)
             bottomMargin = Ui.u(20)
         })
 
@@ -377,15 +393,14 @@ class CookScreen(
             val machine = machineAt(index)
             stepNumber.text = "%02d".format(index + 1)
             stepTitle.text = stepHeadline(step, machine)
-            // Quand l'étape affiche déjà ses trois actions (terminer, refaire, impulsion),
-            // la photo de l'outil n'a plus sa place : la carte dépasserait l'écran.
-            val tool = if (index in done) null else accessoryOf(step, machine)
+            val detected = accessoryOf(step, machine)
             if (machine?.program == StepProgram.TURBO) {
                 text.text = tr("%d impulsions sur la touche Turbo", maxOf(1, machine.pulses))
             } else {
-                text.text = contextWithoutTool(step, machine, tool)
+                text.text = contextWithoutTool(step, machine, detected)
             }
-            updateAccessory(tool)
+            // Une étape faite n'affiche plus l'outil : le contexte a déjà perdu son « · outil ».
+            updateAccessory(if (index in done) null else detected)
             updatePersonnaliser()
             val w = step.weigh
             weighDial?.visibility = if (w != null) View.VISIBLE else View.GONE
@@ -742,12 +757,16 @@ class CookScreen(
         val n = recipe.steps.size
         if (n == 0) {
             prevButton.visibility = View.INVISIBLE
+            if (::skipButton.isInitialized) skipButton.visibility = View.GONE
             return
         }
         val enabled = index > 0 && !activeJob()
         prevButton.visibility = View.VISIBLE
         prevButton.alpha = if (enabled) 1f else T.DISABLED_ALPHA
         prevButton.isClickable = enabled
+        val canSkip = index < n - 1 && !activeJob()
+        skipButton.visibility = if (canSkip) View.VISIBLE else View.GONE
+        skipButton.isClickable = canSkip
     }
 
     // ------------------------------------------------------------------ actions de progression
