@@ -599,7 +599,6 @@
   "Mode manuel": "Manual mode",
   "Réglage de l'étape": "Step settings",
   "Démarrer la cuisson": "Start cooking",
-  "Recette": "Recipe",
   "ÉTAPE %d": "STEP %d",
   "Arrêter la recette": "Stop the recipe",
   "Arrêter la recette ?": "Stop the recipe?",
@@ -610,8 +609,5 @@
   "Passée": "Skipped",
   "Refaire le Turbo": "Redo the Turbo",
   "%d impulsions sur la touche Turbo": "%d pulses on the Turbo key",
-  "%d sur %d": "%d of %d",
-  "Planche d'icônes": "Icon sheet",
-  "Icônes": "Icons",
-  "Planche": "Sheet"
+  "%d sur %d": "%d of %d"
 }

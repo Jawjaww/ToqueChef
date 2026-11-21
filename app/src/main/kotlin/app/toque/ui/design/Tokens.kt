@@ -42,6 +42,8 @@ object T {
     const val CORNER_SHARP = 6f
 
     val CARD_WHITE = 0xFFFFFFFF.toInt()
+    /** Même blanc de carte, en voile translucide posé sur la photo (outil, info). */
+    val CARD_GLASS = 0xD9FFFFFF.toInt()
 
     /** Barres de cuisson : noir translucide, la photo passe dessous. */
     val BAR_DARK = 0xD90A0A0A.toInt()

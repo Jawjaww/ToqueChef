@@ -269,7 +269,7 @@ class CookScreen(
 
         // L'outil quitte la carte : panneau blanc en bas à droite, gros bol et flèche animée.
         accessoryRow = Ui.vertical(c, Gravity.CENTER_HORIZONTAL)
-        accessoryRow.background = Ui.round(T.CARD_WHITE, 32f)
+        accessoryRow.background = Ui.round(T.CARD_GLASS, 32f)
         accessoryRow.setPadding(Ui.u(18), Ui.u(10), Ui.u(18), Ui.u(16))
         val arrow = Ui.arrowInto(c)
         ObjectAnimator.ofFloat(arrow, "translationY", 0f, Ui.u(8).toFloat()).apply {
