@@ -1,10 +1,6 @@
 package app.toque.ui.screens
 
-import android.graphics.drawable.BitmapDrawable
-import android.text.SpannableString
-import android.text.Spanned
 import android.text.TextUtils
-import android.text.style.ImageSpan
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
@@ -102,6 +98,9 @@ class CookScreen(
     private lateinit var settingsRow: LinearLayout
     private lateinit var stepTitle: TextView
     private lateinit var text: TextView
+    private lateinit var accessoryRow: LinearLayout
+    private lateinit var accessoryPhoto: ImageView
+    private lateinit var accessoryLabel: TextView
     private var bgView: View? = null
     private var weighDial: WeighDial? = null
     private lateinit var panel: LinearLayout
@@ -159,6 +158,15 @@ class CookScreen(
             setLineSpacing(0f, 1.15f)
         }
         content.addView(text, Ui.lp(t = 10))
+
+        // Photo de l'outil nommé par l'étape, sur le blanc de la carte.
+        accessoryRow = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
+        accessoryPhoto = ImageView(c).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
+        accessoryRow.addView(accessoryPhoto, LinearLayout.LayoutParams(Ui.u(80), Ui.u(80)))
+        accessoryLabel = Ui.text(c, "", 20f, Ui.TEXT2, Ui.MEDIUM)
+        accessoryRow.addView(accessoryLabel, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { leftMargin = Ui.u(16) })
+        accessoryRow.visibility = View.GONE
+        content.addView(accessoryRow, Ui.lp(t = 10))
 
         // Un seul bloc de réglages : durée · température · vitesse.
         settingsCaption = Ui.text(c, tr("Réglages"), 20f, Ui.TEXT3, Ui.MEDIUM)
@@ -368,11 +376,13 @@ class CookScreen(
             val machine = machineAt(index)
             stepNumber.text = "%02d".format(index + 1)
             stepTitle.text = stepHeadline(step, machine)
+            val tool = accessoryOf(step, machine)
             if (machine?.program == StepProgram.TURBO) {
                 text.text = tr("%d impulsions sur la touche Turbo", maxOf(1, machine.pulses))
             } else {
-                setStepContext(stepSubtitle(step, machine))
+                text.text = contextWithoutTool(step, machine, tool)
             }
+            updateAccessory(tool)
             updatePersonnaliser()
             val w = step.weigh
             weighDial?.visibility = if (w != null) View.VISIBLE else View.GONE
@@ -407,30 +417,36 @@ class CookScreen(
      * transformé en séparateur. « Placer 2 œufs… dans le panier » devient
      * « 2 œufs… · Panier de cuisson ».
      */
-    /**
-     * Contexte de l'étape, avec le pictogramme de l'outil devant son nom quand la consigne en
-     * nomme un connu (« · Panier de cuisson »). L'image reste transparente sur la carte blanche.
-     */
-    private fun setStepContext(value: String) {
-        val cut = value.lastIndexOf(" · ")
-        val tail = if (cut >= 0) value.substring(cut + 3) else ""
-        val bitmap = AccessoryArt.assetFor(tail)?.let { DesignAssets.bitmap(c, it) }
-        if (cut < 0 || bitmap == null) {
-            text.text = value
+    /** Outil de l'étape : celui nommé en fin de consigne, ou la lame pour un Turbo. */
+    private fun accessoryOf(step: Step, machine: StepMachine?): Pair<String, String>? {
+        if (machine?.program == StepProgram.TURBO) {
+            return "accessories/blade_256.webp" to tr("Lame")
+        }
+        val sub = stepSubtitle(step, machine)
+        val cut = sub.lastIndexOf(" · ")
+        if (cut < 0) return null
+        val tail = sub.substring(cut + 3)
+        return AccessoryArt.assetFor(tail)?.let { it to tail }
+    }
+
+    /** Retire de la consigne le « · outil » que la photo remplace, pour ne pas le répéter. */
+    private fun contextWithoutTool(step: Step, machine: StepMachine?, tool: Pair<String, String>?): String {
+        val sub = stepSubtitle(step, machine)
+        if (tool == null) return sub
+        val cut = sub.lastIndexOf(" · ")
+        return if (cut >= 0) sub.substring(0, cut).trimEnd() else sub
+    }
+
+    private fun updateAccessory(tool: Pair<String, String>?) {
+        if (!::accessoryRow.isInitialized) return
+        val bitmap = tool?.let { DesignAssets.bitmap(c, it.first) }
+        if (tool == null || bitmap == null) {
+            accessoryRow.visibility = View.GONE
             return
         }
-        val spannable = SpannableString(value.substring(0, cut + 3) + " " + tail)
-        val drawable = BitmapDrawable(c.resources, bitmap).apply {
-            val side = Ui.u(26)
-            setBounds(0, 0, side, side)
-        }
-        spannable.setSpan(
-            ImageSpan(drawable, ImageSpan.ALIGN_BASELINE),
-            cut + 3,
-            cut + 4,
-            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
-        )
-        text.text = spannable
+        accessoryRow.visibility = View.VISIBLE
+        accessoryPhoto.setImageBitmap(bitmap)
+        accessoryLabel.text = tool.second
     }
 
     private fun stepSubtitle(step: Step, machine: StepMachine?): String {

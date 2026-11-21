@@ -203,8 +203,10 @@ The step card (`CookScreen`) is the most regression-prone screen. Keep these inv
   `rightMargin = 32`, with the manual dials' soft cast shadow) share the same vertical centre (`translationY = -35`); they are aligned
   with each other and with the screen centre.
 - A recognised tool at the end of the context (` · Panier de cuisson`, ` · Bol mixeur`,
-  ` · Pétrin`) shows its transparent `assets/accessories` webp **inline before the word** at 26 px,
-  on the card's white, no chip. Unknown tools and the whisk (no photo) stay plain text.
+  ` · Pétrin`, ` · Lame`) shows its transparent `assets/accessories` webp as an **80 px photo**
+  on the card's white, with the name to its right; the ` · tool` tail is removed from the context
+  so it is not repeated. A Turbo step shows the blade. Unknown tools and the whisk (no photo)
+  stay plain text.
 - The footer sits at the bottom left on one line (`Étape précédente | Arrêter la recette`) over a
   full-width 80 px, 40 % veil. The Turbo step hides the machine bar and its 3 s warning: it is a
   pulse, not a programme.

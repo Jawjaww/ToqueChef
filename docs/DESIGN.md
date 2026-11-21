@@ -127,10 +127,13 @@ L'écran de recette suit le même pattern que les programmes : photo de la recet
 voile léger sur la photo. La carte porte le **numéro d'étape en filigrane** (« 03 », « 06 ») en très grand vert clair
 **derrière les écritures, sans prendre de hauteur** (le titre est la première ligne), puis la
 **ligne de titre** : le titre de l'étape
-(premier mot, 40 px) et « Personnaliser » (icône réglage, texte souligné, 20 px) aligné à
-droite. En dessous, le contexte 24 px sur **4 lignes maximum** (le texte intégral reste dans
-le Sommaire), l'intitulé « Réglages » et son bloc unique si l'étape a une machine, puis le
-bouton vert. Plus de badge de progression, plus de pesée ni de pied dans la carte.
+(premier mot, 40 px) seul. En dessous, le contexte 24 px sur **4 lignes maximum** (le texte
+intégral reste dans le Sommaire) ; quand la fin de la consigne nomme un outil
+(« Bol mixeur », « Pétrin », « Panier de cuisson »), sa **photo 80 px** (webp
+`assets/accessories`, transparent) s'affiche sur le blanc de la carte avec son nom à droite, et
+le « · outil » est retiré du contexte pour ne pas le répéter. Un pas Turbo montre la **lame**.
+Puis le bloc « Réglages » (avec l'engrenage à sa droite) si l'étape a une machine, et le bouton
+vert. Plus de badge de progression, plus de pesée ni de pied dans la carte.
 La hauteur du corps est calculée explicitement : contenu + respiration + action, avec un
 minimum de 226 px (numéro 150 + 12 + bouton 64) pour que le filigrane et le bouton cohabitent
 sans jamais se chevaucher ni se rogner.
