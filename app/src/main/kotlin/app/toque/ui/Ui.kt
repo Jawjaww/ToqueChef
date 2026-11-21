@@ -7,6 +7,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
@@ -95,6 +96,29 @@ object Ui {
 
     fun u(v: Float): Int = Math.round(v * scale)
     fun u(v: Int): Int = Math.round(v * scale)
+
+    /** Petite flèche qui plonge vers le bol : « déposez les ingrédients ici ». */
+    fun arrowInto(c: Context): View = object : View(c) {
+        private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = T.ACCENT
+            style = Paint.Style.STROKE
+            strokeWidth = u(3f).toFloat()
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            val w = width.toFloat()
+            val h = height.toFloat()
+            val cx = w / 2f
+            canvas.drawLine(cx, h * 0.08f, cx, h * 0.70f, stroke)
+            val head = Path()
+            head.moveTo(cx - w * 0.22f, h * 0.44f)
+            head.lineTo(cx, h * 0.78f)
+            head.lineTo(cx + w * 0.22f, h * 0.44f)
+            canvas.drawPath(head, stroke)
+        }
+    }
     fun uf(v: Float): Float = v * scale
 
     /**

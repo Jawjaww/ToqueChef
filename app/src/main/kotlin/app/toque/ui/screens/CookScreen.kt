@@ -1,7 +1,13 @@
 package app.toque.ui.screens
 
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
 import android.text.TextUtils
 import android.view.Gravity
+import android.view.animation.DecelerateInterpolator
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -262,18 +268,27 @@ class CookScreen(
             bottomMargin = Ui.u(35)
         })
 
-        // L'outil quitte la carte : petite pastille blanche en bas à droite, au-dessus du saut.
-        accessoryRow = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
-        accessoryRow.background = Ui.round(T.CARD_WHITE, 999f)
-        accessoryRow.setPadding(Ui.u(8), Ui.u(8), Ui.u(18), Ui.u(8))
+        // L'outil quitte la carte : panneau blanc en bas à droite, gros bol et flèche animée.
+        accessoryRow = Ui.vertical(c, Gravity.CENTER_HORIZONTAL)
+        accessoryRow.background = Ui.round(T.CARD_WHITE, 28f)
+        accessoryRow.setPadding(Ui.u(16), Ui.u(10), Ui.u(16), Ui.u(14))
+        val arrow = Ui.arrowInto(c)
+        ObjectAnimator.ofFloat(arrow, "translationY", 0f, Ui.u(8).toFloat()).apply {
+            duration = 620
+            repeatMode = ValueAnimator.REVERSE
+            repeatCount = ValueAnimator.INFINITE
+            interpolator = DecelerateInterpolator()
+            start()
+        }
+        accessoryRow.addView(arrow, LinearLayout.LayoutParams(Ui.u(30), Ui.u(30)))
         accessoryPhoto = ImageView(c).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
-        accessoryRow.addView(accessoryPhoto, LinearLayout.LayoutParams(Ui.u(56), Ui.u(56)))
+        accessoryRow.addView(accessoryPhoto, LinearLayout.LayoutParams(Ui.u(132), Ui.u(132)))
         accessoryLabel = Ui.text(c, "", 20f, Ui.TEXT2, Ui.MEDIUM)
-        accessoryRow.addView(accessoryLabel, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { leftMargin = Ui.u(12) })
+        accessoryRow.addView(accessoryLabel, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP))
         accessoryRow.visibility = View.GONE
         root.addView(accessoryRow, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.END or Gravity.BOTTOM).apply {
-            rightMargin = Ui.u(44)
-            bottomMargin = Ui.u(72)
+            rightMargin = Ui.u(40)
+            bottomMargin = Ui.u(64)
         })
 
         // Contrôle Turbo hors carte, à droite, comme le médaillon de pesée.
