@@ -46,7 +46,7 @@ class ScaleScreen(a: MainActivity) : Screen(a) {
         left.addView(buttons, Ui.lp(Ui.WRAP, Ui.WRAP, t = 28))
         // Le chiffre doit partager son centre avec celui du bol : on remonte le bloc de sa
         // demi-différence (chiffre en haut de colonne, chip + boutons en dessous).
-        left.translationY = Ui.u(48).toFloat()
+        left.translationY = -Ui.u(28).toFloat()
         frame.addView(left, android.widget.FrameLayout.LayoutParams(
             android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
             android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
@@ -58,9 +58,11 @@ class ScaleScreen(a: MainActivity) : Screen(a) {
             setTool("accessories/mixing_bowl_256.webp")
             onTare = { a.machine.tare() }
         }
-        frame.addView(dial, android.widget.FrameLayout.LayoutParams(Ui.u(335), Ui.u(335), Gravity.END or Gravity.CENTER_VERTICAL).apply {
+        val dialView = dial
+        frame.addView(dialView, android.widget.FrameLayout.LayoutParams(Ui.u(335), Ui.u(335), Gravity.END or Gravity.CENTER_VERTICAL).apply {
             rightMargin = Ui.u(104)
         })
+        dialView.translationY = -Ui.u(28).toFloat()
         return frame
     }
 
