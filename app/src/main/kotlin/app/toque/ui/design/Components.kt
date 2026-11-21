@@ -903,6 +903,12 @@ class HoldRoundButton(
         isFocusable = false
     }
 
+    /** Remise au repos décidée par le pipeline (fin des 3 s), sans relâchement du doigt. */
+    fun setPressedVisual(pressed: Boolean) {
+        held = pressed
+        circle.isPressed = pressed
+    }
+
     fun setButtonEnabled(enabled: Boolean) {
         circle.isEnabled = enabled
         alpha = if (enabled) 1f else T.DISABLED_ALPHA

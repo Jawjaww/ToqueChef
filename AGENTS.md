@@ -208,7 +208,10 @@ The step card (`CookScreen`) is the most regression-prone screen. Keep these inv
   context so it is not repeated. It never adds height to the card. A Turbo step shows the blade. **On a done/passed step the tool line is
   hidden** (and the tail is still removed: never a name without its photo). Unknown tools and the
   whisk (no photo) stay plain text. The card has **no elevation/shadow**.
-- On a Turbo step the blade lives **inside** the impulse pastille (no separate tool panel); the tool
+- One shared `TurboPress` pipeline drives both the manual Turbo button and the guided pastille: the
+  3 s limit stays in `Safety`, the button animates back on `TURBO_END` (even with the finger down),
+  and the `TURBO_END` toast is the same everywhere. On a Turbo step the blade lives **inside** the
+  impulse pastille (no separate tool panel); the tool
   panel everywhere else composes the knead tool above the bowl with the arrow between them. The settings
   block in the card has **no background** (the numeral shows through). `Arrêter la recette`
   **clears** the guided progress (`GuidedProgress.reset`): no resume banner or "Reprendre".

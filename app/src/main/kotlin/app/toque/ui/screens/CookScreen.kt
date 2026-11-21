@@ -36,6 +36,7 @@ import app.toque.ui.ProgressLine
 import app.toque.ui.ChromeStyle
 import app.toque.ui.HeaderAction
 import app.toque.ui.Screen
+import app.toque.ui.TurboPress
 import app.toque.ui.Ui
 import app.toque.ui.WeighDial
 import app.toque.ui.design.AccessoryArt
@@ -119,6 +120,7 @@ class CookScreen(
     private lateinit var skipButton: LinearLayout
     private lateinit var actionBox: LinearLayout
     private var turboBtn: HoldButton? = null
+    private var turboPress: TurboPress? = null
     private var turboPanel: FrameLayout? = null
     private var turboCounter: TextView? = null
     private var turboStep = -1
@@ -700,7 +702,6 @@ class CookScreen(
             host.setPadding(0, 0, 0, 0)
             val counter = Ui.text(c, "", 21f, T.SURFACE, Ui.MEDIUM).apply { gravity = Gravity.CENTER }
             turboCounter = counter
-            var armed = false
             val button = LinearLayout(c).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
@@ -722,21 +723,18 @@ class CookScreen(
                     LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { topMargin = Ui.u(4) },
                 )
                 addView(counter, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { topMargin = Ui.u(8) })
+                turboPress = TurboPress(a) { on ->
+                    animate().scaleX(if (on) 0.93f else 1f).scaleY(if (on) 0.93f else 1f).setDuration(120).start()
+                }
                 setOnTouchListener { v, e ->
                     when (e.action) {
                         android.view.MotionEvent.ACTION_DOWN -> {
-                            v.animate().scaleX(0.93f).scaleY(0.93f).setDuration(80).start()
                             v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
                             a.chime(1)
-                            a.machine.turboDown(m.accessory) { verdict ->
-                                if (!verdict.ok) a.refusal(verdict) else armed = true
-                            }
+                            turboPress?.press(m.accessory)
                         }
                         android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
-                            v.animate().scaleX(1f).scaleY(1f).setDuration(140).start()
-                            a.machine.turboUp()
-                            if (armed) {
-                                armed = false
+                            if (turboPress?.release() == true) {
                                 GuidedProgress.setTurboPulses(
                                     a.prefs,
                                     index,
@@ -1049,6 +1047,7 @@ class CookScreen(
     }
 
     override fun onSnapshot(s: Snapshot) {
+        if (!s.turboActive) turboPress?.onEnded()
         reconcile(s)
         if (!rendering && index != renderedIndex) {
             render()

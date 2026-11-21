@@ -340,7 +340,7 @@ class MainActivity : Activity() {
             EventType.FAULT -> { chime(3); toast(e.message, Ui.DANGER) }
             EventType.LID_OPENED -> if (snapshot.busy || snapshot.state != null) toast(tr("Couvercle ouvert : pause"), Ui.WARN)
             EventType.JOB_PAUSED -> if (e.message != PauseReason.USER.label) toast(e.message, Ui.WARN)
-            EventType.TURBO_END -> if (stack.lastOrNull()?.hideMachineBar != true) toast(e.message, Ui.TEXT2)
+            EventType.TURBO_END -> toast(e.message, Ui.TEXT2)
             else -> Unit
         }
     }

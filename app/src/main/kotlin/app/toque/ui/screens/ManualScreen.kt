@@ -21,6 +21,7 @@ import app.toque.ui.Icon
 import app.toque.ui.MainActivity
 import app.toque.ui.ChromeStyle
 import app.toque.ui.Screen
+import app.toque.ui.TurboPress
 import app.toque.ui.Ui
 import app.toque.ui.design.Click
 import app.toque.ui.design.Dial
@@ -73,6 +74,7 @@ class ManualScreen(
     private lateinit var startButton: PlayButton
     private lateinit var hint: TextView
     private lateinit var turbo: HoldRoundButton
+    private lateinit var turboPress: TurboPress
     private lateinit var weightMini: MiniCircle
     private lateinit var tempMini: MiniCircle
     private lateinit var dialGroup: LinearLayout
@@ -123,8 +125,11 @@ class ManualScreen(
         }
         accessoryToggle.configure(tr("Fouet"), Icon.Kind.WHISK, tr("Lame"), Icon.Kind.BLADE)
         turbo = HoldRoundButton(c, tr("Turbo"), onDown = {
-            a.machine.turboDown(accessory) { verdict -> if (!verdict.ok) a.refusal(verdict) }
-        }, onUp = { a.machine.turboUp() }, size = CONTROL.toInt())
+            turboPress.press(accessory)
+        }, onUp = {
+            turboPress.release()
+        }, size = CONTROL.toInt())
+        turboPress = TurboPress(a) { pressed -> turbo.setPressedVisual(pressed) }
         val weigh = RoundButton(c, Icon.Kind.SCALE, tr("Peser"), size = CONTROL.toInt()) { a.push(ScaleScreen(a)) }
 
         // --- Trois cadrans resserrés, centrés : ils n'ont plus besoin d'échancrures larges,
@@ -489,6 +494,7 @@ class ManualScreen(
     }
 
     override fun onSnapshot(s: Snapshot) {
+        if (!s.turboActive) turboPress.onEnded()
         hasSample = s.hasSample
         actualTemp = if (s.hasSample) s.actualTempC else 0
         tempDial.set(tempValue(), "°C", tempLegend(), tempProgress(), measuredMarker())

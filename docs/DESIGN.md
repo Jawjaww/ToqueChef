@@ -132,7 +132,9 @@ intégral reste dans le Sommaire) ; quand la fin de la consigne nomme un outil
 (« Bol mixeur », « Pétrin », « Panier de cuisson »), il sort de la carte : un **panneau translucide à droite** (photo + nom) le montre, centré avec la
 carte, et le « · outil » est retiré du contexte pour ne pas le répéter. Pour le **pétrin**, le
 panneau compose le bol, le pétrin au-dessus et une flèche du pétrin vers le bol. Un pas **Turbo**
-n'affiche pas ce panneau : la **lame** est intégrée dans la pastille d'impulsion. Le bloc de réglages
+n'affiche pas ce panneau : la **lame** est intégrée dans la pastille d'impulsion. Manuel et guidé
+partagent le même pipeline `TurboPress` : limite 3 s unique, remise au repos du bouton à la coupure,
+même toast. Le bloc de réglages
 dans la carte n'a **aucun fond** : le grand numéro reste visible derrière. « Arrêter la recette »
 **efface la progression** (plus de « Recette en cours » ni de « Reprendre »). Un pas Turbo montre la **lame**.
 Une étape déjà faite masque la ligne d'outil (le nom est aussi retiré du contexte). La carte n'a
