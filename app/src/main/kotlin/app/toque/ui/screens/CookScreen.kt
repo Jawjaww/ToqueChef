@@ -366,6 +366,7 @@ class CookScreen(
                 weighDial?.visibility = View.GONE
                 prevButton.visibility = View.INVISIBLE
                 settingsRow.visibility = View.GONE
+                if (::accessoryRow.isInitialized) accessoryRow.visibility = View.GONE
                 panel.removeAllViews()
                 panel.visibility = View.GONE
                 details.removeAllViews()
@@ -376,7 +377,9 @@ class CookScreen(
             val machine = machineAt(index)
             stepNumber.text = "%02d".format(index + 1)
             stepTitle.text = stepHeadline(step, machine)
-            val tool = accessoryOf(step, machine)
+            // Quand l'étape affiche déjà ses trois actions (terminer, refaire, impulsion),
+            // la photo de l'outil n'a plus sa place : la carte dépasserait l'écran.
+            val tool = if (index in done) null else accessoryOf(step, machine)
             if (machine?.program == StepProgram.TURBO) {
                 text.text = tr("%d impulsions sur la touche Turbo", maxOf(1, machine.pulses))
             } else {
