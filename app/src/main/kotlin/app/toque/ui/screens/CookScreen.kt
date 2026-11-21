@@ -104,6 +104,7 @@ class CookScreen(
     private lateinit var settingsRow: LinearLayout
 
     private lateinit var text: TextView
+    private lateinit var leftColumn: LinearLayout
     private lateinit var accessoryRow: LinearLayout
     private lateinit var accessoryPhoto: ImageView
     private lateinit var accessoryLabel: TextView
@@ -253,6 +254,7 @@ class CookScreen(
         })
 
         val left = Ui.vertical(c)
+        leftColumn = left
         left.addView(card, Ui.lp(Ui.MATCH, Ui.WRAP))
         root.addView(left, FrameLayout.LayoutParams(Ui.u(CARD_WIDTH), Ui.WRAP, Gravity.START or Gravity.CENTER_VERTICAL).apply {
             leftMargin = Ui.u(44)
@@ -270,8 +272,8 @@ class CookScreen(
 
         // L'outil quitte la carte : panneau blanc en bas à droite, gros bol et flèche animée.
         accessoryRow = Ui.vertical(c, Gravity.CENTER_HORIZONTAL)
-        accessoryRow.background = Ui.round(T.CARD_WHITE, 28f)
-        accessoryRow.setPadding(Ui.u(16), Ui.u(10), Ui.u(16), Ui.u(14))
+        accessoryRow.background = Ui.round(T.CARD_WHITE, 32f)
+        accessoryRow.setPadding(Ui.u(18), Ui.u(10), Ui.u(18), Ui.u(16))
         val arrow = Ui.arrowInto(c)
         ObjectAnimator.ofFloat(arrow, "translationY", 0f, Ui.u(8).toFloat()).apply {
             duration = 620
@@ -280,15 +282,14 @@ class CookScreen(
             interpolator = DecelerateInterpolator()
             start()
         }
-        accessoryRow.addView(arrow, LinearLayout.LayoutParams(Ui.u(30), Ui.u(30)))
+        accessoryRow.addView(arrow, LinearLayout.LayoutParams(Ui.u(40), Ui.u(40)))
         accessoryPhoto = ImageView(c).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
-        accessoryRow.addView(accessoryPhoto, LinearLayout.LayoutParams(Ui.u(132), Ui.u(132)))
+        accessoryRow.addView(accessoryPhoto, LinearLayout.LayoutParams(Ui.u(180), Ui.u(180)))
         accessoryLabel = Ui.text(c, "", 20f, Ui.TEXT2, Ui.MEDIUM)
         accessoryRow.addView(accessoryLabel, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP))
         accessoryRow.visibility = View.GONE
-        root.addView(accessoryRow, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.END or Gravity.BOTTOM).apply {
+        root.addView(accessoryRow, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.END or Gravity.CENTER_VERTICAL).apply {
             rightMargin = Ui.u(40)
-            bottomMargin = Ui.u(64)
         })
 
         // Contrôle Turbo hors carte, à droite, comme le médaillon de pesée.
@@ -499,6 +500,7 @@ class CookScreen(
         accessoryRow.visibility = View.VISIBLE
         accessoryPhoto.setImageBitmap(bitmap)
         accessoryLabel.text = tool.second
+        accessoryRow.post { alignAccessory() }
     }
 
     private fun stepSubtitle(step: Step, machine: StepMachine?): String {
@@ -735,6 +737,13 @@ class CookScreen(
             host.addView(stage, LinearLayout.LayoutParams(Ui.u(266), Ui.u(230)))
         }
         turboCounter?.text = tr("%d sur %d", count, max)
+    }
+
+    /** Aligne le centre du panneau d'outil sur le centre réel de la carte. */
+    private fun alignAccessory() {
+        if (!::accessoryRow.isInitialized || accessoryRow.visibility != View.VISIBLE) return
+        val cardCenter = leftColumn.top + leftColumn.translationY + leftColumn.height / 2f
+        accessoryRow.translationY = cardCenter - (accessoryRow.top + accessoryRow.height / 2f)
     }
 
     /** Rouvre un pas Turbo déjà fait sans quitter l'étape. */
