@@ -58,7 +58,7 @@ object T {
     val SCRIM_MID = 0x66000000
     val SCRIM_END = 0x00000000
     /** Voile du haut sur photo : léger, limité à la barre. */
-    val SCRIM_TOP = 0x59000000
+    val SCRIM_TOP = 0x66000000
     /** Ombre des textes blancs posés sur une photo. */
     val SHADOW = 0x99000000.toInt()
     /** Numéro d'étape en filigrane sur la carte : vert très clair, jamais porteur d'information seule. */

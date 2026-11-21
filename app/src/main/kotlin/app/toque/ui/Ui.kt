@@ -234,16 +234,18 @@ object Ui {
      * Une légère zone pleine (60 % de la hauteur) garantit le contraste des contrôles, puis
      * le fondu rejoint la photo. Aucun flou, aucune couche plein écran.
      */
-    fun topScrim(c: Context): View = TopScrim(c)
+    fun topScrim(c: Context): View = TopScrim(c, fromBottom = false)
 
-    private class TopScrim(c: Context) : View(c) {
+    fun bottomScrim(c: Context): View = TopScrim(c, fromBottom = true)
+
+    private class TopScrim(c: Context, private val fromBottom: Boolean) : View(c) {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
         override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
             super.onSizeChanged(w, h, oldw, oldh)
             paint.shader = LinearGradient(
                 0f, 0f, 0f, h.toFloat(),
-                intArrayOf(T.SCRIM_TOP, T.CLEAR),
+                if (fromBottom) intArrayOf(T.CLEAR, T.SCRIM_TOP) else intArrayOf(T.SCRIM_TOP, T.CLEAR),
                 null,
                 Shader.TileMode.CLAMP,
             )
