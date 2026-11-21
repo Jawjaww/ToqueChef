@@ -101,6 +101,8 @@ class CookScreen(
     private lateinit var actionBox: LinearLayout
     private var turboBtn: HoldButton? = null
     private var turboPanel: FrameLayout? = null
+    private var turboCounter: TextView? = null
+    private var turboStep = -1
     private var stopRequested = false
 
     init {
@@ -508,7 +510,10 @@ class CookScreen(
         val step = recipe.steps[index]
         val m = machineAt(index)
         val s = a.snapshot
-        val active = s.turboActive || (s.jobActive && s.state != JobState.FINISHED && s.state != JobState.ABORTED)
+        // Le Turbo piloté à l'appui n'est pas un programme qui verrouille l'écran : sans cela,
+        // le bouton était détruit pendant l'appui continu.
+        val active = (s.turboActive && m?.program != StepProgram.TURBO) ||
+            (s.jobActive && s.state != JobState.FINISHED && s.state != JobState.ABORTED)
         val mine = launchedStep >= 0 && index >= launchedStep && index < launchedStep + launchedCount
         val isDone = index in done
         val isSkipped = index in skipped
@@ -557,50 +562,67 @@ class CookScreen(
         ) { launch() }
     }
 
-    /** Contrôle Turbo avec compteur d'impulsions, posé hors carte à droite. */
+    /** Médaillon Turbo : grand cercle blanc, compteur, bouton vert circulaire à l'intérieur. */
     private fun turboControl(m: StepMachine) {
         val host = turboPanel ?: return
         host.visibility = View.VISIBLE
-        host.removeAllViews()
-        host.background = Ui.round(Ui.SURFACE, 999f, Ui.STROKE, 1f)
-        host.elevation = Ui.uf(10f)
-        host.setPadding(Ui.u(28), Ui.u(28), Ui.u(28), Ui.u(28))
         val max = maxOf(1, m.pulses)
         val count = GuidedProgress.turboPulses(a.prefs, index).coerceIn(0, max)
-        val col = Ui.vertical(c, Gravity.CENTER)
-        col.addView(
-            Ui.text(c, tr("Impulsions %d / %d", count, max), 28f, Ui.TEXT, Ui.MEDIUM),
-            Ui.lp(Ui.MATCH, Ui.WRAP),
-        )
-        var armed = false
-        val t = HoldButton(
-            c,
-            tr("Impulsion Turbo"),
-            onDown = {
-                a.machine.turboDown(m.accessory) { v ->
-                    if (!v.ok) a.refusal(v) else armed = true
+        if (turboStep != index) {
+            turboStep = index
+            host.removeAllViews()
+            host.background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(Ui.SURFACE)
+                setStroke(Ui.u(4), Ui.ACCENT)
+            }
+            host.elevation = Ui.uf(10f)
+            host.setPadding(Ui.u(22), Ui.u(26), Ui.u(22), Ui.u(26))
+            val counter = Ui.text(c, "", 22f, Ui.TEXT, Ui.MEDIUM).apply { gravity = Gravity.CENTER }
+            turboCounter = counter
+            var armed = false
+            val button = LinearLayout(c).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                background = Ui.round(Ui.ACCENT, 999f)
+                elevation = Ui.uf(8f)
+                isClickable = true
+                addView(Icon(c, Icon.Kind.BOLT, T.SURFACE), LinearLayout.LayoutParams(Ui.u(44), Ui.u(44)))
+                addView(
+                    Ui.text(c, tr("Impulsion"), 22f, T.SURFACE, Ui.MEDIUM),
+                    LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { topMargin = Ui.u(6) },
+                )
+                setOnTouchListener { v, e ->
+                    when (e.action) {
+                        android.view.MotionEvent.ACTION_DOWN -> {
+                            v.background = Ui.round(Ui.OK, 999f)
+                            a.machine.turboDown(m.accessory) { verdict ->
+                                if (!verdict.ok) a.refusal(verdict) else armed = true
+                            }
+                        }
+                        android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                            v.background = Ui.round(Ui.ACCENT, 999f)
+                            a.machine.turboUp()
+                            if (armed) {
+                                armed = false
+                                GuidedProgress.setTurboPulses(
+                                    a.prefs,
+                                    index,
+                                    (GuidedProgress.turboPulses(a.prefs, index) + 1).coerceAtMost(max),
+                                )
+                                render()
+                            }
+                        }
+                    }
+                    true
                 }
-            },
-            onUp = {
-                a.machine.turboUp()
-                if (armed) {
-                    armed = false
-                    GuidedProgress.setTurboPulses(
-                        a.prefs,
-                        index,
-                        (GuidedProgress.turboPulses(a.prefs, index) + 1).coerceAtMost(max),
-                    )
-                    render()
-                }
-            },
-            face = Ui.ACCENT,
-            ink = T.SURFACE,
-            pressedFace = Ui.OK,
-            height = 84,
-        ).apply { elevation = Ui.uf(8f) }
-        turboBtn = t
-        col.addView(t, Ui.lp(Ui.MATCH, Ui.u(84), t = 24))
-        host.addView(col, Ui.lp(Ui.MATCH, Ui.WRAP))
+            }
+            val col = Ui.vertical(c, Gravity.CENTER)
+            col.addView(counter, Ui.lp(Ui.MATCH, Ui.WRAP))
+            col.addView(button, LinearLayout.LayoutParams(Ui.u(180), Ui.u(180)).apply { topMargin = Ui.u(18) })
+            host.addView(col, Ui.lp(Ui.MATCH, Ui.WRAP))
+        }
+        turboCounter?.text = tr("Impulsions %d / %d", count, max)
     }
 
     /** Rouvre un pas Turbo déjà fait sans quitter l'étape. */
