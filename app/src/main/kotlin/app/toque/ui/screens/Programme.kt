@@ -41,6 +41,7 @@ enum class Programme(
             tr("Ne pas dépasser 2 minutes : au-delà, la pâte se réchauffe et perd son réseau."),
         ),
         pipelinePhoto = "programs/knead-pipeline.webp",
+        backgroundPhoto = "backgrounds/kneading_1024x600.webp",
         icon = Icon.Kind.KNEAD,
     ),
     STEAM(
@@ -69,7 +70,7 @@ enum class Programme(
         pipelinePhoto = "programs/saute-pipeline.webp",
         runTitle = tr("Rissolage"),
         runDescription = tr("Fonds de sauce, oignons grillés, ail, herbes, épices, viande hachée, huile. Dorés et parfumés."),
-        backgroundPhoto = "backgrounds/rissolage.webp",
+        backgroundPhoto = "backgrounds/browning_1024x600.webp",
         icon = Icon.Kind.FLAME,
     ),
     RICE(
@@ -83,6 +84,7 @@ enum class Programme(
             tr("À la fin, laissez reposer couvercle fermé, puis égrenez à la spatule. Ne mixez pas."),
         ),
         pipelinePhoto = "programs/rice-pipeline.webp",
+        backgroundPhoto = "backgrounds/rice_1024x600.webp",
         icon = Icon.Kind.POT,
     ),
     EGGS(
@@ -97,6 +99,7 @@ enum class Programme(
         ),
         icon = Icon.Kind.POT,
         pipelinePhoto = "programs/eggs-pipeline.webp",
+        backgroundPhoto = "backgrounds/eggs_1024x600.webp",
     );
 
     companion object {
