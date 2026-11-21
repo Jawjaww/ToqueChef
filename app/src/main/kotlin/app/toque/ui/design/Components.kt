@@ -1058,3 +1058,19 @@ object Chip {
     fun create(context: Context, label: String, icon: Icon.Kind? = null): LinearLayout =
         Ui.chip(context, label, icon, T.TEXT2, T.SURFACE2, T.Type.SMALL)
 }
+
+/**
+ * Ombre portée de la pastille Turbo : la même projection que les molettes du mode manuel
+ * ([Knob.drawShadow]), disque flouté décalé sous le bouton, sans halo circulaire.
+ */
+class TurboShadow(context: Context) : View(context) {
+    private val margin = Ui.u(18)
+
+    override fun onDraw(canvas: Canvas) {
+        val side = minOf(width, height).toFloat()
+        if (side <= 0f) return
+        val clipRadius = side / 2f
+        val r = (clipRadius - margin).coerceAtLeast(1f)
+        Knob.drawShadow(canvas, width / 2f, height / 2f, r, clipRadius)
+    }
+}

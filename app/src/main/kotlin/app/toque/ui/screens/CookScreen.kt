@@ -624,19 +624,15 @@ class CookScreen(
                     true
                 }
             }
-            // Ombre déportée : une ellipse sombre décalée sous la pastille, puis le bouton.
-            val shadow = android.view.View(c).apply {
-                background = Ui.round(T.SHADOW, 999f)
-                translationY = Ui.u(12).toFloat()
-                translationX = Ui.u(4).toFloat()
-            }
+            // Même ombre portée que les molettes du mode manuel (disque flouté décalé).
+            val shadow = app.toque.ui.design.TurboShadow(c)
             val stage = FrameLayout(c).apply {
                 clipChildren = false
                 clipToPadding = false
-                addView(shadow, FrameLayout.LayoutParams(Ui.u(230), Ui.u(230)))
-                addView(button, FrameLayout.LayoutParams(Ui.u(230), Ui.u(230)))
+                addView(shadow, FrameLayout.LayoutParams(Ui.u(266), Ui.u(266), Gravity.CENTER))
+                addView(button, FrameLayout.LayoutParams(Ui.u(230), Ui.u(230), Gravity.CENTER))
             }
-            host.addView(stage, LinearLayout.LayoutParams(Ui.u(230), Ui.u(230)))
+            host.addView(stage, LinearLayout.LayoutParams(Ui.u(266), Ui.u(230)))
         }
         turboCounter?.text = tr("%d sur %d", count, max)
     }
