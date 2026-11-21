@@ -715,7 +715,7 @@ class CookScreen(
                         scaleType = ImageView.ScaleType.FIT_CENTER
                         DesignAssets.bitmap(c, "accessories/blade_256.webp")?.let { setImageBitmap(it) }
                     },
-                    LinearLayout.LayoutParams(Ui.u(64), Ui.u(64)),
+                    LinearLayout.LayoutParams(Ui.u(108), Ui.u(108)),
                 )
                 addView(
                     Ui.text(c, tr("Impulsion"), 24f, T.SURFACE, Ui.MEDIUM),
