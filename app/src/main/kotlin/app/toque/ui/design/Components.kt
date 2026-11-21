@@ -1064,19 +1064,26 @@ object Chip {
  * ([Knob.drawShadow]), disque flouté décalé sous le bouton, sans halo circulaire.
  */
 class TurboShadow(context: Context) : View(context) {
-    private val margin = Ui.u(18)
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
     override fun onDraw(canvas: Canvas) {
         val side = minOf(width, height).toFloat()
         if (side <= 0f) return
-        val clipRadius = side / 2f
-        val r = (clipRadius - margin).coerceAtLeast(1f)
-        Knob.drawShadow(
-            canvas, width / 2f, height / 2f, r, clipRadius,
-            alpha = 0.30f,
-            blurRatio = 0.30f,
-            offXRatio = -0.02f,
-            offYRatio = 0.10f,
+        val r = side / 2f - Ui.u(18)
+        // Lumière venant du haut-droit : l'ombre tombe en bas-gauche, en ellipse aplatie.
+        paint.shader = RadialGradient(
+            -r * 0.10f,
+            r * 0.14f,
+            r * 1.02f,
+            intArrayOf(T.SHADOW, T.SHADOW, T.CLEAR),
+            floatArrayOf(0f, 0.28f, 1f),
+            Shader.TileMode.CLAMP,
         )
+        canvas.save()
+        canvas.translate(width / 2f, height / 2f)
+        canvas.scale(1.12f, 0.62f)
+        canvas.drawCircle(0f, 0f, r * 1.02f, paint)
+        canvas.restore()
+        paint.shader = null
     }
 }
