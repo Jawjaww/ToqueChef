@@ -436,7 +436,9 @@ class CookScreen(
             setStepText(stepHeadline(step, machine), body)
             // Une étape faite n'affiche plus l'outil : le contexte a déjà perdu son « · outil ».
             if (w != null) {
-                weighDial?.setTool(detected?.asset)
+                // La pesée se fait toujours dans le bol : si la consigne ne le nomme pas
+                // en fin de phrase, le médaillon montre quand même le bol.
+                weighDial?.setTool(detected?.asset ?: "accessories/mixing_bowl_256.webp")
                 updateAccessory(null)
             } else {
                 updateAccessory(if (index in done) null else detected)

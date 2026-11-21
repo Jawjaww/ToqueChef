@@ -38,7 +38,7 @@ class WeighDial(c: Context) : FrameLayout(c) {
     init {
         background = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
-            setColor(T.SURFACE)
+            setColor(T.CARD_GLASS)
             setStroke(Ui.u(4), T.ACCENT)
         }
         elevation = Ui.uf(6f)
