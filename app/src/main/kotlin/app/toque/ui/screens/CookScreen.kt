@@ -82,7 +82,6 @@ class CookScreen(
         /** Action principale de la carte. */
         const val PRIMARY_HEIGHT = 64
         const val CARD_WIDTH = 470
-        const val CARD_HEIGHT = 420
     }
 
     private lateinit var statusBadge: TextView
@@ -168,13 +167,13 @@ class CookScreen(
         // Un seul bloc de réglages : durée · température · vitesse.
         panel = Ui.vertical(c)
         panel.background = Ui.round(Ui.SURFACE2, 18f)
-        panel.setPadding(Ui.u(16), Ui.u(20), Ui.u(16), Ui.u(20))
-        content.addView(panel, Ui.lp(t = 60))
+        panel.setPadding(Ui.u(16), Ui.u(16), Ui.u(16), Ui.u(16))
+        content.addView(panel, Ui.lp(t = 16))
 
         details = Ui.vertical(c)
         content.addView(details, Ui.lp(t = 8))
 
-        card.addView(Ui.scrollBar(c, content), LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
+        card.addView(content, Ui.lp(Ui.MATCH, Ui.WRAP))
 
         actionBox = Ui.vertical(c, Gravity.CENTER_VERTICAL)
         card.addView(actionBox, Ui.lp(Ui.MATCH, Ui.WRAP, t = 12))
@@ -194,7 +193,7 @@ class CookScreen(
         bottom.addView(stopButton, Ui.lp(Ui.WRAP, Ui.WRAP))
         card.addView(bottom, Ui.lp(t = 10))
 
-        root.addView(card, FrameLayout.LayoutParams(Ui.u(CARD_WIDTH), Ui.u(CARD_HEIGHT), Gravity.START or Gravity.CENTER_VERTICAL).apply {
+        root.addView(card, FrameLayout.LayoutParams(Ui.u(CARD_WIDTH), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.START or Gravity.CENTER_VERTICAL).apply {
             leftMargin = Ui.u(24)
         })
         reconcile(a.snapshot)

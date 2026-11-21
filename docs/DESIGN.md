@@ -114,7 +114,7 @@ le mode manuel porte son titre et « Mode manuel » ; les programmes leur nom et
 ## Écran recette
 
 L'écran de recette suit le même pattern que les programmes : photo de la recette plein écran,
-`CookingCard` blanche à gauche (470 × 420, centrée verticalement), chrome sombre. La carte
+`CookingCard` blanche à gauche (470 de large, hauteur du contenu, centrée verticalement), chrome sombre. La carte
 porte un bandeau d'état (« ARRÊTÉ · ÉTAPE 3 », « EN COURS · ÉTAPE 3 », « FAIT · ÉTAPE 3 »…),
 « Personnaliser » souligné à droite, le titre de l'étape (premier mot, 40 px), une ligne de
 contexte (le reste de la consigne, avec « dans le… » transformé en « · »), le pèse-ingrédients
@@ -133,14 +133,17 @@ L'écran d'exécution est un pattern, pas une variante du sauté :
   via `Screen.background()`. Le sauté utilise `backgrounds/rissolage.webp` ; les autres
   programmes restent sur un fond sombre opaque tant qu'un visuel dédié n'existe pas (pas de
   détourage approximatif).
-- **Barre du haut sombre** (`ChromeStyle.Cooking`) : destination blanche à gauche, nom du
-  programme et sous-titre au centre, état/heure/home à droite. La transparence laisse la photo
-  passer dessous. Comme la barre du bas, elle n'est arrondie que **côté centre** : le bord de
-  l'écran reste droit.
+- **Barre du haut sombre** (`ChromeStyle.Context`) : destination blanche à gauche, nom du
+  programme/recette et sous-titre au centre, action (Sommaire), heure et maison à droite. La
+  transparence laisse la photo passer dessous. L'état « Démo »/« Prête » n'encombre plus la
+  barre : il est masqué tant que la liaison est prête, seules les alertes restent ; « Sommaire »
+  dispose ainsi de sa place entière. Comme la barre du bas, elle n'est arrondie que **côté
+  centre** : le bord de l'écran reste droit.
 - **Carte blanche** (`CookingCard`) à gauche, **centrée verticalement** : titre en capitales en
   haut, réglage par une icône discrète à sa droite, description, pastilles température (rouge
   délavé, encre rouge) et brassage (bleu), puis « Prolonger de » et trois **pastilles rondes**
-  à deux lignes (« +30 / s », « +1 / min », « +2 / min »). La même coque porte la préparation, le réglage, le programme et la fin.
+  à deux lignes (« +30 / s », « +1 / min », « +2 / min »). La hauteur suit le contenu, sans
+  étirement inutile. La même coque porte la préparation, le réglage, le programme et la fin.
 - **Barre machine sombre** : nom + pastilles à gauche, « NN:NN écoulées » + « Fin à HH:MM » au
   centre, Pause (contour blanc) et Stop (rouge) à droite. En pause, l'heure de fin laisse la
   place à « En pause » ; à l'arrêt, au motif.

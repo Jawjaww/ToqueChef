@@ -397,6 +397,9 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         }
         Ui.chipText(link).text = label
         linkInk(T.BAR_TEXT)
+        // En mode démo ou sur un robot prêt, « Démo »/« Prête » n'apporte rien : on libère la
+        // place du Sommaire. Les alertes (liaison perdue, base absente, alerte) restent visibles.
+        link.visibility = if (s.link == LinkState.READY && !s.hasFault) View.GONE else View.VISIBLE
     }
 }
 
