@@ -588,7 +588,9 @@ class CookScreen(
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
                 background = Ui.round(Ui.ACCENT, 999f)
-                elevation = Ui.uf(10f)
+                // Ombre unique : celle du TurboShadow, directionnelle. L'élévation système
+                // ajoutait un halo sur la gauche.
+                elevation = 0f
                 isClickable = true
                 setPadding(Ui.u(24), Ui.u(24), Ui.u(24), Ui.u(24))
                 addView(Icon(c, Icon.Kind.BOLT, T.SURFACE), LinearLayout.LayoutParams(Ui.u(46), Ui.u(46)))
