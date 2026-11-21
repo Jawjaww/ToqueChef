@@ -96,7 +96,7 @@ class CookScreen(
     private lateinit var personnaliser: View
     private lateinit var settingsCaption: TextView
     private lateinit var settingsRow: LinearLayout
-    private lateinit var stepTitle: TextView
+
     private lateinit var text: TextView
     private lateinit var accessoryRow: LinearLayout
     private lateinit var accessoryPhoto: ImageView
@@ -148,17 +148,14 @@ class CookScreen(
         body.numeral = stepNumber
 
         val content = Ui.vertical(c)
-        val titleRow = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
-        stepTitle = Ui.text(c, "", 40f, Ui.TEXT, Ui.BOLD)
-        titleRow.addView(stepTitle, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        content.addView(titleRow)
-
+        // Le mot d'attaque et la suite vivent dans le MÊME texte : la suite coule après le mot
+        // et passe à la ligne naturellement, même quand le mot fait une seule lettre.
         text = Ui.text(c, "", 24f, Ui.TEXT2).apply {
-            maxLines = 4
+            maxLines = 5
             ellipsize = TextUtils.TruncateAt.END
             setLineSpacing(0f, 1.15f)
         }
-        content.addView(text, Ui.lp(t = 10))
+        content.addView(text)
 
         // Photo de l'outil nommé par l'étape, sur le blanc de la carte.
         accessoryRow = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
@@ -354,7 +351,8 @@ class CookScreen(
         GuidedProgress.skip(a.prefs, index)
         skipped += index
         done.remove(index)
-        render()
+        // Sauter une étape doit avancer : sinon le bouton semblait ne rien faire.
+        if (index >= recipe.steps.size - 1) finishRecipe() else go(index + 1)
     }
 
     private fun redoCurrent() {
@@ -377,7 +375,6 @@ class CookScreen(
                 stepNumber.text = "—"
                 adjustedCheck.visibility = View.GONE
                 personnaliser.visibility = View.GONE
-                stepTitle.text = tr("Recette")
                 text.text = tr("Cette recette ne contient pas d'étapes.")
                 weighDial?.visibility = View.GONE
                 prevButton.visibility = View.INVISIBLE
@@ -392,13 +389,13 @@ class CookScreen(
             val step = recipe.steps[index]
             val machine = machineAt(index)
             stepNumber.text = "%02d".format(index + 1)
-            stepTitle.text = stepHeadline(step, machine)
             val detected = accessoryOf(step, machine)
-            if (machine?.program == StepProgram.TURBO) {
-                text.text = tr("%d impulsions sur la touche Turbo", maxOf(1, machine.pulses))
+            val body = if (machine?.program == StepProgram.TURBO) {
+                tr("%d impulsions sur la touche Turbo", maxOf(1, machine.pulses))
             } else {
-                text.text = contextWithoutTool(step, machine, detected)
+                contextWithoutTool(step, machine, detected)
             }
+            setStepText(stepHeadline(step, machine), body)
             // Une étape faite n'affiche plus l'outil : le contexte a déjà perdu son « · outil ».
             updateAccessory(if (index in done) null else detected)
             updatePersonnaliser()
@@ -420,6 +417,21 @@ class CookScreen(
         val editable = machineAt(index) != null && !activeJob()
         personnaliser.visibility = if (editable) View.VISIBLE else View.GONE
         adjustedCheck.visibility = if (adjustments.containsKey(index)) View.VISIBLE else View.GONE
+    }
+
+    /** Mot d'attaque 40 px puis la suite 24 px, dans le même paragraphe. */
+    private fun setStepText(headline: String, body: String) {
+        val joined = if (body.isBlank()) headline else "$headline $body"
+        val sp = android.text.SpannableString(joined)
+        val headEnd = headline.length
+        sp.setSpan(android.text.style.AbsoluteSizeSpan(Ui.u(40)), 0, headEnd, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        sp.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, headEnd, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        sp.setSpan(android.text.style.ForegroundColorSpan(Ui.TEXT), 0, headEnd, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        if (body.isNotBlank()) {
+            sp.setSpan(android.text.style.AbsoluteSizeSpan(Ui.u(24)), headEnd + 1, joined.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            sp.setSpan(android.text.style.ForegroundColorSpan(Ui.TEXT2), headEnd + 1, joined.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        text.text = sp
     }
 
     /** Titre court de la carte : le premier mot de la consigne, en capitales. */
