@@ -169,9 +169,8 @@ class CookScreen(
         personnaliser = gear
         settingsRow = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
         settingsRow.addView(settingsCaption, Ui.lp(Ui.WRAP, Ui.WRAP))
+        settingsRow.addView(gear, LinearLayout.LayoutParams(Ui.u(22), Ui.u(22)).apply { leftMargin = Ui.u(10) })
         settingsRow.addView(adjustedCheck, LinearLayout.LayoutParams(Ui.u(20), Ui.u(20)).apply { leftMargin = Ui.u(8) })
-        settingsRow.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 1, 1f))
-        settingsRow.addView(gear, Ui.lp(Ui.WRAP, Ui.WRAP))
         content.addView(settingsRow, Ui.lp(t = 20))
         panel = Ui.vertical(c)
         panel.background = Ui.round(Ui.SURFACE2, 18f)
