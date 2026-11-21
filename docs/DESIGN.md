@@ -131,7 +131,9 @@ sur l'écran — la barre haute ne la pousse pas vers le bas), barre haute trans
 transformé en « · »), le pèse-ingrédients si besoin, l'intitulé « Réglages » puis le bloc unique
 (durée · température · vitesse), l'action principale (« Démarrer la cuisson », « Relancer »,
 « Étape suivante »…), enfin un filet et le pied « Étape précédente » / « Arrêter la recette »
-(plus discret, c'est une sortie). « Arrêter la recette » arrête le programme et quitte la
+(plus discret, c'est une sortie). Si le contexte, le pèse ou les réglages dépassent la hauteur
+de l'écran, **le corps défile** ; le bandeau, le titre, l'action et le pied restent fixes, et la
+carte est plafonnée pour ne jamais déborder en haut ni en bas. « Arrêter la recette » arrête le programme et quitte la
 cuisson en conservant la progression (la fiche proposera « Reprendre »), contrairement à
 l'annulation qui efface la progression. Le Sommaire vit dans la barre haute ; la barre du bas
 nomme la recette.
@@ -153,7 +155,9 @@ L'écran d'exécution est un pattern, pas une variante du sauté :
   haut, réglage par une icône discrète à sa droite, description, pastilles température (rouge
   délavé, encre rouge) et brassage (bleu), puis « Prolonger de » et trois **pastilles rondes**
   à deux lignes (« +30 / s », « +1 / min », « +2 / min »). La hauteur suit le contenu, sans
-  étirement inutile. La même coque porte la préparation, le réglage, le programme et la fin.
+  étirement inutile ; au-delà de la hauteur disponible, le corps de la carte défile et
+  l'en-tête/l'action restent fixes. La même coque porte la préparation, le réglage, le
+  programme et la fin.
 - **Barre machine sombre** : nom + pastilles à gauche, « NN:NN écoulées » + « Fin à HH:MM » au
   centre, Pause (contour blanc) et Stop (rouge) à droite. En pause, l'heure de fin laisse la
   place à « En pause » ; à l'arrêt, au motif.

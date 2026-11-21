@@ -174,9 +174,27 @@ object Ui {
      * Sans elle, un contenu plus haut que l'écran ne se signale pas : on croit la page finie. Elle
      * disparaît quand tout tient, pour ne pas ajouter un décor inutile.
      */
-    fun scrollBar(c: Context, child: View): View {
+    /** Cadre défilant dont la hauteur peut être plafonnée par le conteneur. */
+    class MaxHeightFrameLayout(c: Context) : FrameLayout(c) {
+        var maxHeight: Int = 0
+            set(v) {
+                if (field == v) return
+                field = v
+                requestLayout()
+            }
+
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            if (maxHeight > 0) {
+                super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST))
+            } else {
+                super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+            }
+        }
+    }
+
+    fun scrollBar(c: Context, child: View): MaxHeightFrameLayout {
         val scroll = scroll(c, child)
-        val wrapper = FrameLayout(c)
+        val wrapper = MaxHeightFrameLayout(c)
         wrapper.addView(scroll, FrameLayout.LayoutParams(MATCH, MATCH))
         val thumb = View(c)
         thumb.background = round(T.SCROLL_THUMB, 3f)

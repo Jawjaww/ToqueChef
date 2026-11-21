@@ -149,9 +149,9 @@ class CookScreen(
         stepTitle = Ui.text(c, "", 40f, Ui.TEXT, Ui.BOLD)
         card.addView(stepTitle, Ui.lp(t = 12))
         text = Ui.text(c, "", 24f, Ui.TEXT2).apply { setLineSpacing(0f, 1.15f) }
-        card.addView(text, Ui.lp(t = 6))
 
         val content = Ui.vertical(c)
+        content.addView(text, Ui.lp(t = 6))
 
         // Pesée : le libellé du pas du robot est déjà la consigne ; on n'ajoute que le poids cible.
         weighBox = Ui.vertical(c)
@@ -180,7 +180,9 @@ class CookScreen(
         details = Ui.vertical(c)
         content.addView(details, Ui.lp(t = 8))
 
-        card.addView(content, Ui.lp(Ui.MATCH, Ui.WRAP))
+        val scroll = Ui.scrollBar(c, content)
+        card.contentScroll = scroll
+        card.addView(scroll, Ui.lp(Ui.MATCH, Ui.WRAP))
 
         actionBox = Ui.vertical(c, Gravity.CENTER_VERTICAL)
         card.addView(actionBox, Ui.lp(Ui.MATCH, Ui.WRAP, t = 18))
