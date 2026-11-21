@@ -107,7 +107,7 @@ sombre, l'action en pastille claire ; la maison reste un bouton vert.
   (titre + sous-titre) sur une cuisson ;
 - à droite, une action facultative (le Sommaire d'une recette), l'état de la base, l'heure,
   un filet et un peu d'air, puis la maison. L'heure ne touche plus le bouton d'accueil ;
-- sur une **photo plein écran**, un **voile fixe de 70 px, très léger (20 %)**, complété par une
+- sur une **photo plein écran**, un **voile fixe de 70 px (35 %)**, complété par une
   **ombre portée sur les textes blancs**, assure le contraste ; les contrôles passent alors en blanc. C'est un simple quad dégradé statique :
   ni flou, ni couche plein écran, ni bitmap — coût négligeable, même sur le MT6580 ;
 - hors photo, aucun voile : les contrôles restent en encre sombre ;
@@ -144,7 +144,7 @@ L'écran d'exécution est un pattern, pas une variante du sauté :
   programmes restent sur un fond sombre opaque tant qu'un visuel dédié n'existe pas (pas de
   détourage approximatif).
 - **Barre du haut sans fond** (`ChromeStyle.Context`) : plus de bande sombre, les contrôles
-  se posent sur la photo, renforcés par un voile fixe de 70 px (20 %) et une ombre portée sur les textes. Destination et retour, nom du
+  se posent sur la photo, renforcés par un voile fixe de 70 px (35 %) et une ombre portée sur les textes. Destination et retour, nom du
   programme/recette et sous-titre, action « Sommaire », heure : tout passe en blanc ; la maison
   reste le bouton vert. Aucun flou, aucun plein écran alpha : le voile est un dégradé statique
   dessiné une fois. L'état « Démo »/« Prête » est masqué, seules les alertes apparaissent.
