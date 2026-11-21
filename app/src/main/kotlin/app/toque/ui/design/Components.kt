@@ -1070,19 +1070,19 @@ class TurboShadow(context: Context) : View(context) {
         val side = minOf(width, height).toFloat()
         if (side <= 0f) return
         val r = side / 2f - Ui.u(18)
-        // Lumière venant du haut-droit : l'ombre tombe en bas-gauche, en ellipse aplatie.
+        // Lumière venant du haut-droit : ombre uniquement SOUS la pastille, en ellipse aplatie.
         paint.shader = RadialGradient(
-            -r * 0.10f,
-            r * 0.14f,
-            r * 1.02f,
+            0f,
+            0f,
+            r,
             intArrayOf(T.SHADOW, T.SHADOW, T.CLEAR),
-            floatArrayOf(0f, 0.28f, 1f),
+            floatArrayOf(0f, 0.15f, 1f),
             Shader.TileMode.CLAMP,
         )
         canvas.save()
-        canvas.translate(width / 2f, height / 2f)
-        canvas.scale(1.12f, 0.62f)
-        canvas.drawCircle(0f, 0f, r * 1.02f, paint)
+        canvas.translate(width / 2f - r * 0.05f, height / 2f + r * 0.72f)
+        canvas.scale(1.05f, 0.36f)
+        canvas.drawCircle(0f, 0f, r, paint)
         canvas.restore()
         paint.shader = null
     }
