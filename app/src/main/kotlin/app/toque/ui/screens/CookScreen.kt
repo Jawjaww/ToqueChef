@@ -124,14 +124,16 @@ class CookScreen(
         // Corps de la carte : le numéro d'étape est un simple calque derrière les écritures,
         // il ne prend aucune hauteur. Le titre est donc la première ligne de la carte.
         val body = FrameLayout(c)
+        body.clipChildren = false
+        body.clipToPadding = false
         stepNumber = Ui.text(c, "", 150f, T.STEP_GHOST, Ui.BOLD).apply {
             gravity = Gravity.END or Gravity.TOP
             isSingleLine = true
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
         body.addView(stepNumber, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.END or Gravity.TOP).apply {
-            topMargin = -Ui.u(38)
-            rightMargin = -Ui.u(22)
+            topMargin = -Ui.u(16)
+            rightMargin = -Ui.u(10)
         })
 
         val content = Ui.vertical(c)
