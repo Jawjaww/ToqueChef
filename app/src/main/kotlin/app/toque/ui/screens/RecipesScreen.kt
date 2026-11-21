@@ -238,8 +238,14 @@ class RecipesScreen(a: MainActivity, private val focusSearch: Boolean = false, f
             root.addView(image, Ui.flp())
 
             // Le voile ne monte jamais plus haut que le nom : il suit sa hauteur exacte.
+            // Cadre, pas un fond : un GradientDrawable rectangle déborde des coins arrondis
+            // (d'où les arcs blancs dans les angles).
             val scrim = View(c)
-            scrim.background = Ui.bottomScrim()
+            scrim.background = android.graphics.drawable.GradientDrawable().apply {
+                orientation = android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP
+                colors = intArrayOf(T.SCRIM_START, T.SCRIM_MID, T.SCRIM_END)
+                cornerRadius = Ui.uf(22f)
+            }
             root.addView(scrim, Ui.flp(Ui.MATCH, Ui.u(120), Gravity.BOTTOM))
 
             // Le nom reste seul, collé en bas du poster.
