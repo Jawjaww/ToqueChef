@@ -46,6 +46,7 @@ class ManualScreen(
     private val onApply: ((app.toque.core.recipes.StepMachine) -> Unit)? = null,
     private val original: app.toque.core.recipes.StepMachine? = null,
 ) : Screen(a) {
+    override val hideMachineBar: Boolean get() = false
     override val title = if (onApply != null) tr("Ajuster l'étape") else JobKind.MANUAL.label
     override val chrome: ChromeStyle
         get() = ChromeStyle.Context(title, if (onApply != null) tr("Réglage de l'étape") else tr("Mode manuel"))

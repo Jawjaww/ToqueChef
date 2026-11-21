@@ -44,7 +44,15 @@ data class HeaderAction(val label: String, val icon: Icon.Kind, val onClick: () 
 /** Écran de l'appli (vue construite une fois, réutilisée). */
 abstract class Screen(val a: MainActivity) {
     /** Certains gestes (impulsion Turbo) n'ont pas besoin de la barre machine. */
-    open val hideMachineBar: Boolean get() = false
+    /**
+     * La barre machine n'apparaît que sur les écrans qui pilotent la machine ([true]) ; partout
+     * ailleurs elle est masquée, pour ne pas traîner sous une fiche après un programme terminé.
+     */
+    /**
+     * Barre machine : masquée par défaut. Seuls les écrans qui pilotent réellement la machine la
+     * demandent (`false`) — sinon une barre « Terminé » restait collée sous les fiches de recette.
+     */
+    open val hideMachineBar: Boolean get() = true
 
     abstract val title: String
     val view: View by lazy { build() }

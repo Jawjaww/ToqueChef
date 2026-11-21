@@ -145,7 +145,7 @@ class MainActivity : Activity() {
         unsubscribe = app.machine.onSnapshot { s ->
             topBar.update(s)
             machineBar.update(s)
-            if (stack.lastOrNull()?.hideMachineBar == true) machineBar.visibility = View.GONE
+            applyMachineBarVisibility()
             stack.lastOrNull()?.onSnapshot(s)
         }
         unsubscribeEvents = app.machine.onEvent { e -> onMachineEvent(e) }
@@ -221,6 +221,11 @@ class MainActivity : Activity() {
         show(stack.first())
     }
 
+    /** L'écran du dessus décide : une fiche de recette n'hérite jamais de la barre « Terminé ». */
+    private fun applyMachineBarVisibility() {
+        if (stack.lastOrNull()?.hideMachineBar != false) machineBar.visibility = View.GONE
+    }
+
     private fun show(s: Screen) {
         content.removeAllViews()
         val v = s.view
@@ -232,6 +237,7 @@ class MainActivity : Activity() {
         topBar.setTitle(s.title, s.destination ?: parentTitle())
         topBar.setChrome(s.chrome, chromeOnPhoto)
         s.onShow()
+        applyMachineBarVisibility()
         s.onSnapshot(snapshot)
     }
 

@@ -60,6 +60,7 @@ class ProgrammeRunScreen(
     private val recipe: Recipe,
 ) : Screen(a) {
 
+    override val hideMachineBar: Boolean get() = false
     override val title = prog.title
 
     private enum class Phase { PREP, READY, RUNNING, DONE }
