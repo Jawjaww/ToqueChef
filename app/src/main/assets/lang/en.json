@@ -602,12 +602,12 @@
   "ÉTAPE %d": "STEP %d",
   "Arrêter la recette": "Stop the recipe",
   "Arrêter la recette ?": "Stop the recipe?",
-  "Le programme en cours sera arrêté. La progression sera conservée.": "The current programme will be stopped. Your progress will be kept.",
-  "La progression sera conservée. Vous pourrez reprendre la recette depuis sa fiche.": "Your progress will be kept. You can resume the recipe from its sheet.",
   "PESER %d G": "WEIGH %d G",
   "Fait": "Done",
   "Passée": "Skipped",
   "Refaire le Turbo": "Redo the Turbo",
   "%d impulsions sur la touche Turbo": "%d pulses on the Turbo key",
-  "%d sur %d": "%d of %d"
+  "%d sur %d": "%d of %d",
+  "Le programme en cours sera arrêté. La progression sera effacée.": "The running programme will be stopped. Progress will be cleared.",
+  "La progression sera effacée.": "Progress will be cleared."
 }

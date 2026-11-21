@@ -107,6 +107,9 @@ class CookScreen(
     private lateinit var accessoryRow: LinearLayout
     private lateinit var accessoryPhoto: ImageView
     private lateinit var accessoryLabel: TextView
+    private lateinit var kneadPhoto: ImageView
+
+    private data class ToolHint(val asset: String, val label: String, val intoBowl: Boolean)
     private var bgView: View? = null
     private var weighDial: WeighDial? = null
     private lateinit var panel: LinearLayout
@@ -181,7 +184,7 @@ class CookScreen(
         settingsRow.addView(adjustedCheck, LinearLayout.LayoutParams(Ui.u(20), Ui.u(20)))
         content.addView(settingsRow, Ui.lp(t = 20))
         panel = Ui.vertical(c)
-        panel.background = Ui.round(Ui.SURFACE2, 18f)
+        // Aucun fond : le grand numéro reste visible derrière les réglages.
         panel.setPadding(Ui.u(16), Ui.u(16), Ui.u(16), Ui.u(16))
         content.addView(panel, Ui.lp(t = 6))
 
@@ -279,6 +282,11 @@ class CookScreen(
             interpolator = DecelerateInterpolator()
             start()
         }
+        kneadPhoto = ImageView(c).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            visibility = View.GONE
+        }
+        accessoryRow.addView(kneadPhoto, LinearLayout.LayoutParams(Ui.u(64), Ui.u(64)))
         accessoryRow.addView(arrow, LinearLayout.LayoutParams(Ui.u(40), Ui.u(40)))
         accessoryPhoto = ImageView(c).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
         accessoryRow.addView(accessoryPhoto, LinearLayout.LayoutParams(Ui.u(180), Ui.u(180)))
@@ -468,35 +476,48 @@ class CookScreen(
      * « 2 œufs… · Panier de cuisson ».
      */
     /** Outil de l'étape : celui nommé en fin de consigne, ou la lame pour un Turbo. */
-    private fun accessoryOf(step: Step, machine: StepMachine?): Pair<String, String>? {
+    private fun accessoryOf(step: Step, machine: StepMachine?): ToolHint? {
         if (machine?.program == StepProgram.TURBO) {
-            return "accessories/blade_256.webp" to tr("Lame")
+            return ToolHint("accessories/blade_256.webp", tr("Lame"), intoBowl = false)
         }
         val sub = stepSubtitle(step, machine)
         val cut = sub.lastIndexOf(" · ")
         if (cut < 0) return null
         val tail = sub.substring(cut + 3)
-        return AccessoryArt.assetFor(tail)?.let { it to tail }
+        val asset = AccessoryArt.assetFor(tail) ?: return null
+        return ToolHint(asset, tail, AccessoryArt.isKnead(tail))
     }
 
     /** Retire de la consigne le « · outil » que la photo remplace, pour ne pas le répéter. */
-    private fun contextWithoutTool(step: Step, machine: StepMachine?, tool: Pair<String, String>?): String {
+    private fun contextWithoutTool(step: Step, machine: StepMachine?, tool: ToolHint?): String {
         val sub = stepSubtitle(step, machine)
         if (tool == null) return sub
         val cut = sub.lastIndexOf(" · ")
         return if (cut >= 0) sub.substring(0, cut).trimEnd() else sub
     }
 
-    private fun updateAccessory(tool: Pair<String, String>?) {
+    private fun updateAccessory(tool: ToolHint?) {
         if (!::accessoryRow.isInitialized) return
-        val bitmap = tool?.let { DesignAssets.bitmap(c, it.first) }
-        if (tool == null || bitmap == null) {
+        val main = when {
+            tool == null -> null
+            tool.intoBowl -> DesignAssets.bitmap(c, "accessories/mixing_bowl_256.webp")
+            else -> DesignAssets.bitmap(c, tool.asset)
+        }
+        if (tool == null || main == null) {
             accessoryRow.visibility = View.GONE
             return
         }
         accessoryRow.visibility = View.VISIBLE
-        accessoryPhoto.setImageBitmap(bitmap)
-        accessoryLabel.text = tool.second
+        if (tool.intoBowl) {
+            kneadPhoto.visibility = View.VISIBLE
+            DesignAssets.bitmap(c, tool.asset)?.let { kneadPhoto.setImageBitmap(it) }
+            accessoryPhoto.layoutParams = LinearLayout.LayoutParams(Ui.u(120), Ui.u(120))
+        } else {
+            kneadPhoto.visibility = View.GONE
+            accessoryPhoto.layoutParams = LinearLayout.LayoutParams(Ui.u(180), Ui.u(180))
+        }
+        accessoryPhoto.setImageBitmap(main)
+        accessoryLabel.text = tool.label
         accessoryRow.post { alignAccessory() }
     }
 
@@ -892,9 +913,9 @@ class CookScreen(
     private fun stopRecipe() {
         val active = activeJob() || a.snapshot.jobActive || a.snapshot.turboActive
         val message = if (active) {
-            tr("Le programme en cours sera arrêté. La progression sera conservée.")
+            tr("Le programme en cours sera arrêté. La progression sera effacée.")
         } else {
-            tr("La progression sera conservée. Vous pourrez reprendre la recette depuis sa fiche.")
+            tr("La progression sera effacée.")
         }
         a.confirm(
             tr("Arrêter la recette ?"),
@@ -904,6 +925,7 @@ class CookScreen(
             danger = true,
         ) {
             if (a.snapshot.jobActive || a.snapshot.turboActive) a.machine.stop()
+            GuidedProgress.reset(a.prefs)
             stopRequested = true
             a.back()
         }

@@ -208,6 +208,9 @@ The step card (`CookScreen`) is the most regression-prone screen. Keep these inv
   context so it is not repeated. It never adds height to the card. A Turbo step shows the blade. **On a done/passed step the tool line is
   hidden** (and the tail is still removed: never a name without its photo). Unknown tools and the
   whisk (no photo) stay plain text. The card has **no elevation/shadow**.
+- The tool panel composes the knead tool above the bowl with the arrow between them; the settings
+  block in the card has **no background** (the numeral shows through). `Arrêter la recette`
+  **clears** the guided progress (`GuidedProgress.reset`): no resume banner or "Reprendre".
 - The footer sits at the bottom left on one line (`Étape précédente | Arrêter la recette`), with
   `Étape suivante` (skip) at the bottom right, over a full-width 80 px, 40 % veil. The card never
   starts above `Ui.u(82)`; its column is shifted down just enough when it is too tall, and the

@@ -22,6 +22,12 @@ object AccessoryArt {
         }
     }
 
+    /** Le pétrin est le seul outil qui se présente « dans le bol ». */
+    fun isKnead(label: String): Boolean {
+        val n = normalize(label)
+        return n.contains("petrin") || n.contains("knead")
+    }
+
     private fun normalize(value: String): String =
         Normalizer.normalize(value.lowercase(), Normalizer.Form.NFD)
             .replace(Regex("\\p{M}+"), "")
