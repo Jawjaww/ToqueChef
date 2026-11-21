@@ -169,7 +169,6 @@ class CookScreen(
         personnaliser = gear
         settingsRow = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
         settingsRow.addView(settingsCaption, Ui.lp(Ui.WRAP, Ui.WRAP))
-        settingsRow.addView(gear, LinearLayout.LayoutParams(Ui.u(22), Ui.u(22)).apply { leftMargin = Ui.u(10) })
         settingsRow.addView(adjustedCheck, LinearLayout.LayoutParams(Ui.u(20), Ui.u(20)).apply { leftMargin = Ui.u(8) })
         content.addView(settingsRow, Ui.lp(t = 20))
         panel = Ui.vertical(c)
@@ -452,6 +451,9 @@ class CookScreen(
                 row.addView(setting(Icon.Kind.SPEED, tr("Vitesse %d", m.speed), Ui.COOL, Ui.COOL))
             }
         }
+        row.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 1, 1f))
+        (personnaliser.parent as? android.view.ViewGroup)?.removeView(personnaliser)
+        row.addView(personnaliser, LinearLayout.LayoutParams(Ui.u(22), Ui.u(22)).apply { leftMargin = Ui.u(12) })
         panel.addView(row)
 
         if (m.reverse) details.addView(detailLine(Icon.Kind.REVERSE, tr("Sens") + " " + tr("Inverse"), Ui.COOL))
