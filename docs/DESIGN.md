@@ -114,11 +114,16 @@ le mode manuel porte son titre et « Mode manuel » ; les programmes leur nom et
 ## Écran recette
 
 L'écran de recette suit le même pattern que les programmes : photo de la recette plein écran,
-`CookingCard` blanche à gauche (440 × 420, centrée verticalement), chrome sombre. La carte
-porte le titre court de l'étape (premier mot, en capitales), la consigne, le pèse-ingrédients,
-les réglages, « Personnaliser » si l'étape est ajustable, et l'action principale. Le lancement
-affiche « Démarrer la cuisson » avec les réglages en sous-titre (durée · température · vitesse).
-Le Sommaire vit dans la barre haute ; la barre du bas nomme la recette.
+`CookingCard` blanche à gauche (470 × 420, centrée verticalement), chrome sombre. La carte
+porte un bandeau d'état (« ARRÊTÉ · ÉTAPE 3 », « EN COURS · ÉTAPE 3 », « FAIT · ÉTAPE 3 »…),
+« Personnaliser » souligné à droite, le titre de l'étape (premier mot, 40 px), une ligne de
+contexte (le reste de la consigne, avec « dans le… » transformé en « · »), le pèse-ingrédients
+si besoin, un bloc de réglages unique (durée · température · vitesse), puis l'action principale
+(« Démarrer la cuisson », « Relancer », « Étape suivante »…). Le pied propose « Étape
+précédente » et « Arrêter la recette » : cette dernière arrête le programme et quitte la
+cuisson en conservant la progression (la fiche proposera « Reprendre »), contrairement à
+l'annulation qui efface la progression. Le Sommaire vit dans la barre haute ; la barre du bas
+nomme la recette.
 
 ## Pattern d'exécution (cuisson)
 

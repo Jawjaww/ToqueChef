@@ -69,7 +69,6 @@ class CookScreen(
     /** « Mixer quand même » à chaud déjà accepté pendant cette recette : pas de nouvelle question. */
     private var hotBlendOk = false
     /** Message fixe de l'étape (vérification, refus). */
-    private var panelInfo = ""
     /** Étape machine qui vient de finir : elle affiche « Programme terminé ». */
     private var finishedStep = -1
     /** Étape machine arrêtée : elle propose « Relancer » et n'est pas cochée. */
@@ -80,28 +79,29 @@ class CookScreen(
     private var lastStateKey = ""
 
     private companion object {
-        /** Hauteur de l'action principale et des pastilles du pied. */
-        const val PRIMARY_HEIGHT = 48
-        /** Action de lancement : deux lignes, le réglage sous le libellé. */
-        const val LAUNCH_HEIGHT = 72
-        const val CARD_WIDTH = 440
+        /** Action principale de la carte. */
+        const val PRIMARY_HEIGHT = 64
+        const val CARD_WIDTH = 470
         const val CARD_HEIGHT = 420
     }
 
+    private lateinit var statusBadge: TextView
+    private lateinit var adjustedCheck: Icon
+    private lateinit var personnaliser: TextView
     private lateinit var stepTitle: TextView
-    private lateinit var personnaliser: View
-    private var bgView: View? = null
     private lateinit var text: TextView
+    private var bgView: View? = null
     private lateinit var weighBox: LinearLayout
     private lateinit var weighLabel: TextView
     private lateinit var weighValue: TextView
     private lateinit var weighBar: ProgressLine
     private lateinit var panel: LinearLayout
-    private lateinit var panelState: TextView
-    private lateinit var prevPill: FrameLayout
+    private lateinit var details: LinearLayout
+    private lateinit var prevButton: LinearLayout
+    private lateinit var stopButton: TextView
     private lateinit var actionBox: LinearLayout
-    private var actionStatusText: TextView? = null
     private var turboBtn: HoldButton? = null
+    private var stopRequested = false
 
     init {
         GuidedProgress.start(a.prefs, recipe.id, index)
@@ -118,23 +118,41 @@ class CookScreen(
     override fun build(): View {
         val root = FrameLayout(c)
 
-        // Photo plein écran de la recette, derrière la carte et le chrome.
+        // Carte de l'étape : état, titre, contexte, réglages, action et pied.
         val card = app.toque.ui.design.CookingCard(c)
-        val header = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
-        stepTitle = Ui.text(c, "", 30f, Ui.TEXT, Ui.BOLD)
-        personnaliser = personnaliserRow()
-        header.addView(stepTitle, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        header.addView(personnaliser, Ui.lp(Ui.WRAP, Ui.WRAP))
-        card.addView(header)
+        card.setPadding(Ui.u(24), Ui.u(20), Ui.u(24), Ui.u(20))
+
+        val top = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
+        statusBadge = Ui.text(c, "", 20f, Ui.TEXT2, Ui.MEDIUM).apply {
+            setPadding(Ui.u(12), Ui.u(6), Ui.u(12), Ui.u(6))
+            background = Ui.round(Ui.SURFACE2, 999f)
+        }
+        adjustedCheck = Icon(c, Icon.Kind.CHECK, Ui.ACCENT).apply {
+            contentDescription = tr("Ajusté")
+            visibility = View.GONE
+        }
+        personnaliser = Ui.text(c, tr("Personnaliser"), 20f, Ui.TEXT2, Ui.MEDIUM).apply {
+            paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
+            isClickable = true
+            setOnClickListener { editStep() }
+        }
+        top.addView(statusBadge, Ui.lp(Ui.WRAP, Ui.WRAP))
+        top.addView(adjustedCheck, LinearLayout.LayoutParams(Ui.u(22), Ui.u(22)).apply { leftMargin = Ui.u(8) })
+        top.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 1, 1f))
+        top.addView(personnaliser, Ui.lp(Ui.WRAP, Ui.WRAP))
+        card.addView(top)
+
+        stepTitle = Ui.text(c, "", 40f, Ui.TEXT, Ui.BOLD)
+        card.addView(stepTitle, Ui.lp(t = 10))
+        text = Ui.text(c, "", 20f, Ui.TEXT2).apply { setLineSpacing(0f, 1.15f) }
+        card.addView(text, Ui.lp(t = 4))
 
         val content = Ui.vertical(c)
-        text = Ui.text(c, "", 22f, Ui.TEXT).apply { setLineSpacing(0f, 1.16f) }
-        content.addView(text, Ui.lp(t = 8))
 
         // Pesée : le libellé du pas du robot est déjà la consigne ; on n'ajoute que le poids cible.
         weighBox = Ui.vertical(c)
-        weighBox.background = Ui.round(Ui.SURFACE2, 22f)
-        weighBox.setPadding(Ui.u(18), Ui.u(12), Ui.u(14), Ui.u(12))
+        weighBox.background = Ui.round(Ui.SURFACE2, 18f)
+        weighBox.setPadding(Ui.u(16), Ui.u(12), Ui.u(14), Ui.u(12))
         val wRow = Ui.horizontal(c)
         wRow.addView(Icon(c, Icon.Kind.SCALE, Ui.COOL), LinearLayout.LayoutParams(Ui.u(28), Ui.u(28)).apply { rightMargin = Ui.u(12) })
         weighLabel = Ui.text(c, "", 20f, Ui.TEXT, Ui.MEDIUM)
@@ -147,18 +165,33 @@ class CookScreen(
         weighBox.addView(weighBar, Ui.lp(Ui.MATCH, Ui.u(8), t = 10))
         content.addView(weighBox, Ui.lp(t = 12))
 
+        // Un seul bloc de réglages : durée · température · vitesse.
         panel = Ui.vertical(c)
-        panel.background = Ui.round(Ui.SURFACE2, 22f, Ui.STROKE, 1f)
-        panel.setPadding(Ui.u(14), Ui.u(12), Ui.u(14), Ui.u(12))
-        content.addView(panel, Ui.lp(t = 12))
+        panel.background = Ui.round(Ui.SURFACE2, 18f)
+        panel.setPadding(Ui.u(16), Ui.u(20), Ui.u(16), Ui.u(20))
+        content.addView(panel, Ui.lp(t = 60))
+
+        details = Ui.vertical(c)
+        content.addView(details, Ui.lp(t = 8))
 
         card.addView(Ui.scrollBar(c, content), LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
 
-        val bottom = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
-        prevPill = Ui.chevronPill(c, 56, flip = true, description = tr("Étape précédente"), enabled = false) { previous() }
-        bottom.addView(prevPill, LinearLayout.LayoutParams(Ui.u(56), Ui.u(56)))
         actionBox = Ui.vertical(c, Gravity.CENTER_VERTICAL)
-        bottom.addView(actionBox, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { leftMargin = Ui.u(10) })
+        card.addView(actionBox, Ui.lp(Ui.MATCH, Ui.WRAP, t = 12))
+
+        val bottom = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
+        prevButton = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
+        prevButton.addView(Ui.chevron(c, Ui.TEXT2, flip = true), LinearLayout.LayoutParams(Ui.u(20), Ui.u(20)).apply { rightMargin = Ui.u(6) })
+        prevButton.addView(Ui.text(c, tr("Étape précédente"), 20f, Ui.TEXT2, Ui.MEDIUM))
+        prevButton.isClickable = true
+        prevButton.setOnClickListener { previous() }
+        bottom.addView(prevButton, Ui.lp(Ui.WRAP, Ui.WRAP))
+        bottom.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 1, 1f))
+        stopButton = Ui.text(c, tr("Arrêter la recette"), 20f, Ui.TEXT2, Ui.MEDIUM).apply {
+            isClickable = true
+            setOnClickListener { stopRecipe() }
+        }
+        bottom.addView(stopButton, Ui.lp(Ui.WRAP, Ui.WRAP))
         card.addView(bottom, Ui.lp(t = 10))
 
         root.addView(card, FrameLayout.LayoutParams(Ui.u(CARD_WIDTH), Ui.u(CARD_HEIGHT), Gravity.START or Gravity.CENTER_VERTICAL).apply {
@@ -167,18 +200,6 @@ class CookScreen(
         reconcile(a.snapshot)
         render()
         return root
-    }
-
-    /** « Personnaliser » discret de l'étape, à droite du titre. */
-    private fun personnaliserRow(): View {
-        val row = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
-        row.background = Ui.pressable(Ui.round(T.CLEAR, 999f, T.STROKE, 1f), 999f)
-        row.setPadding(Ui.u(12), Ui.u(6), Ui.u(12), Ui.u(6))
-        row.addView(Icon(c, Icon.Kind.SETTINGS, Ui.TEXT2), LinearLayout.LayoutParams(Ui.u(24), Ui.u(24)).apply { rightMargin = Ui.u(6) })
-        row.addView(Ui.text(c, tr("Personnaliser"), 20f, Ui.TEXT2, Ui.MEDIUM))
-        row.setOnClickListener { editStep() }
-        row.visibility = View.GONE
-        return row
     }
 
     /** Photo de la recette plein écran, derrière le chrome et la carte. */
@@ -269,26 +290,32 @@ class CookScreen(
         try {
             val n = recipe.steps.size
             if (n == 0) {
-                stepTitle.text = tr("Recette")
+                statusBadge.text = tr("Recette")
+                statusBadge.background = Ui.round(Ui.SURFACE2, 999f)
+                statusBadge.setTextColor(Ui.TEXT2)
+                adjustedCheck.visibility = View.GONE
                 personnaliser.visibility = View.GONE
+                stepTitle.text = tr("Recette")
                 text.text = tr("Cette recette ne contient pas d'étapes.")
                 weighBox.visibility = View.GONE
-                prevPill.visibility = View.INVISIBLE
+                prevButton.visibility = View.INVISIBLE
                 panel.removeAllViews()
                 panel.visibility = View.GONE
+                details.removeAllViews()
                 actionBox.removeAllViews()
                 return
             }
             val step = recipe.steps[index]
             val machine = machineAt(index)
             stepTitle.text = stepHeadline(step, machine)
+            text.text = stepSubtitle(step, machine)
             updatePersonnaliser()
-            text.text = step.text.ifBlank { machine?.summary ?: "" }
             val w = step.weigh
             weighBox.visibility = if (w != null) View.VISIBLE else View.GONE
             if (w != null) weighLabel.text = tr("Pesez %d g", w.grams)
             buildPanel()
             buildAction()
+            updateStatus()
             updateNavigation()
             renderedIndex = index
             lastStateKey = stateKey(a.snapshot)
@@ -304,6 +331,27 @@ class CookScreen(
         personnaliser.visibility = if (editable) View.VISIBLE else View.GONE
     }
 
+    /** Bandeau d'état de l'étape : « ARRÊTÉ · ÉTAPE 3 », « EN COURS · ÉTAPE 3 », etc. */
+    private fun updateStatus() {
+        val s = a.snapshot
+        val stepNo = tr("ÉTAPE %d", index + 1)
+        val active = s.turboActive || (s.jobActive && s.state != JobState.FINISHED && s.state != JobState.ABORTED)
+        val mine = launchedStep >= 0 && index >= launchedStep && index < launchedStep + launchedCount
+        val paused = s.state == JobState.PAUSED
+        val (label, bg, fg) = when {
+            index in done -> Triple(tr("Fait"), T.WASH_BRAND, T.BRAND)
+            index in skipped -> Triple(tr("Passée"), T.SURFACE2, Ui.TEXT2)
+            active && mine -> if (paused) Triple(tr("En pause"), T.WARN_WASH, T.WARN)
+            else Triple(tr("En cours"), T.WASH_BRAND, T.BRAND)
+            stoppedStep == index -> Triple(tr("Arrêté"), T.WARN_WASH, T.WARN)
+            else -> Triple("", T.SURFACE2, Ui.TEXT2)
+        }
+        statusBadge.text = if (label.isEmpty()) stepNo else label.uppercase() + " · " + stepNo
+        statusBadge.background = Ui.round(bg, 999f)
+        statusBadge.setTextColor(fg)
+        adjustedCheck.visibility = if (adjustments.containsKey(index)) View.VISIBLE else View.GONE
+    }
+
     /** Titre court de la carte : le premier mot de la consigne, en capitales. */
     private fun stepHeadline(step: Step, machine: StepMachine?): String {
         val source = step.text.ifBlank { machine?.summary ?: "" }.trim()
@@ -312,77 +360,64 @@ class CookScreen(
         return if (clean.isEmpty()) tr("ÉTAPE %d", index + 1) else clean.uppercase()
     }
 
+    /**
+     * Contexte de l'étape : la suite de la consigne, avec le premier « dans le/la/les/l' »
+     * transformé en séparateur. « Placer 2 œufs… dans le panier » devient
+     * « 2 œufs… · Panier de cuisson ».
+     */
+    private fun stepSubtitle(step: Step, machine: StepMachine?): String {
+        val source = step.text.ifBlank { machine?.summary ?: "" }.trim()
+        val words = source.split(Regex("\\s+")).filter { it.isNotEmpty() }
+        if (words.size <= 1) return source
+        var rest = words.drop(1).joinToString(" ").trim()
+        rest = rest.replaceFirst(Regex(" dans (?:le|la|les|l['’])\\s*"), " · ")
+        rest = rest.trimEnd('.', ' ')
+        if (rest.isEmpty()) return machine?.summary ?: source
+        val parts = rest.split(" · ", limit = 2)
+        if (parts.size == 2) {
+            val tail = parts[1].replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
+            rest = parts[0] + " · " + tail
+        }
+        return rest
+    }
+
     private fun machineAt(i: Int): StepMachine? = adjustments[i] ?: recipe.steps.getOrNull(i)?.machine
 
     // ------------------------------------------------------------------ réglages machine (à gauche)
 
     private fun buildPanel() {
         panel.removeAllViews()
-        val step = recipe.steps[index]
+        details.removeAllViews()
         val m = machineAt(index)
         if (m == null) {
-            panelInfo = ""
             panel.visibility = View.GONE
+            details.visibility = View.GONE
             return
         }
         panel.visibility = View.VISIBLE
-        val head = Ui.horizontal(c)
-        val badge = FrameLayout(c)
-        badge.background = Ui.round(Ui.ACCENT_DIM, 24f)
-        val kindIcon = when (m.program) {
-            StepProgram.KNEAD -> Icon.Kind.KNEAD
-            StepProgram.STEAM -> Icon.Kind.STEAM
-            StepProgram.TOAST -> Icon.Kind.FLAME
-            StepProgram.TURBO -> Icon.Kind.BOLT
-            StepProgram.REST -> Icon.Kind.CLOCK
-            StepProgram.MANUAL -> Icon.Kind.POT
-        }
-        badge.addView(Icon(c, kindIcon, Ui.ACCENT), Ui.flp(Ui.u(22), Ui.u(22), Gravity.CENTER))
-        head.addView(badge, LinearLayout.LayoutParams(Ui.u(36), Ui.u(36)).apply { rightMargin = Ui.u(10) })
-        head.addView(Ui.text(c, when (m.program) {
-            StepProgram.MANUAL -> tr("Réglage machine")
-            StepProgram.KNEAD -> JobKind.KNEAD.label
-            StepProgram.STEAM -> JobKind.STEAM.label
-            StepProgram.TOAST -> JobKind.TOAST.label
-            StepProgram.TURBO -> JobKind.TURBO.label
-            StepProgram.REST -> tr("Repos")
-        }, 20f, Ui.TEXT, Ui.MEDIUM))
-        if (adjustments.containsKey(index)) {
-            head.addView(
-                Icon(c, Icon.Kind.CHECK, Ui.ACCENT).apply { contentDescription = tr("Ajusté") },
-                Ui.lp(Ui.u(24), Ui.u(24), l = 8),
-            )
-        }
-        panel.addView(head)
-
-        val settings = Ui.horizontal(c)
+        val row = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
         if (m.program == StepProgram.TURBO) {
             val label = tr("Impulsions") + if (m.pulses > 0) " × ${m.pulses}" else " " + tr("au besoin")
-            settings.addView(Ui.chip(c, label, Icon.Kind.BOLT, size = 20f))
+            row.addView(setting(Icon.Kind.BOLT, label, Ui.TEXT2, Ui.ACCENT), Ui.lp(Ui.WRAP, Ui.WRAP, r = 20))
         } else {
-            settings.addView(Ui.chip(c, tr("Durée") + " " + Ui.duration(m.seconds), Icon.Kind.CLOCK, size = 20f), Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
-            if (m.program == StepProgram.MANUAL && m.tempC > 0) {
-                settings.addView(
-                    Ui.chip(c, "${Mcc.celsiusForLevel(m.temperatureLevel)} °C", Icon.Kind.THERMO, Ui.tempColor(m.tempC), size = 20f),
-                    Ui.lp(Ui.WRAP, Ui.WRAP, r = 8),
+            if (m.seconds > 0) {
+                row.addView(setting(Icon.Kind.CLOCK, Ui.duration(m.seconds), Ui.TEXT2, Ui.TEXT2), Ui.lp(Ui.WRAP, Ui.WRAP, r = 20))
+            }
+            if (m.tempC > 0) {
+                row.addView(
+                    setting(Icon.Kind.THERMO, "${Mcc.celsiusForLevel(m.temperatureLevel)} °C", T.TEMP_INK, T.TEMP_INK),
+                    Ui.lp(Ui.WRAP, Ui.WRAP, r = 20),
                 )
             }
+            if (m.speed > 0) {
+                row.addView(setting(Icon.Kind.SPEED, tr("Vitesse %d", m.speed), Ui.COOL, Ui.COOL))
+            }
         }
-        panel.addView(settings, Ui.lp(t = 6))
-        // Une vitesse + un sens tiennent sur une ligne ; le fouet a la sienne pour que les
-        // libellés ne soient jamais coupés par la largeur de la carte.
-        if (m.program == StepProgram.MANUAL) {
-            val extras = Ui.horizontal(c)
-            extras.addView(Ui.chip(c, tr("Vitesse") + " " + m.speed, Icon.Kind.SPEED, size = 20f), Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
-            if (m.reverse) {
-                extras.addView(Ui.chip(c, tr("Sens") + " " + tr("Inverse"), Icon.Kind.REVERSE, Ui.COOL, size = 20f))
-            }
-            panel.addView(extras, Ui.lp(t = 6))
-            if (m.accessory == Accessory.WHISK) {
-                val accessory = Ui.horizontal(c)
-                accessory.addView(Ui.chip(c, tr("Accessoire") + " " + Accessory.WHISK.label, Icon.Kind.WHISK, Ui.WARN, size = 20f))
-                panel.addView(accessory, Ui.lp(t = 6))
-            }
+        panel.addView(row)
+
+        if (m.reverse) details.addView(detailLine(Icon.Kind.REVERSE, tr("Sens") + " " + tr("Inverse"), Ui.COOL))
+        if (m.accessory == Accessory.WHISK) {
+            details.addView(detailLine(Icon.Kind.WHISK, tr("Accessoire") + " " + Accessory.WHISK.label, Ui.WARN))
         }
 
         val chained = if (a.prefs.chainSteps) chainLength(index) else 0
@@ -390,26 +425,48 @@ class CookScreen(
             val next = (index + 1..index + chained).mapNotNull { machineAt(it)?.summary }
             val list = next.take(4).joinToString("\n") { "• $it" } +
                 if (next.size > 4) "\n" + tr("… et %d autres", next.size - 4) else ""
-            panel.addView(
-                Ui.text(c, tr("Puis, enchaînés automatiquement :") + "\n" + list, 20f, Ui.TEXT2)
+            details.addView(
+                Ui.text(c, tr("Puis, enchaînés automatiquement :") + "\n" + list, 20f, Ui.TEXT3)
                     .apply { setLineSpacing(0f, 1.1f) },
-                Ui.lp(t = 10),
+                Ui.lp(t = 8),
             )
         }
 
         val violations = m.violations()
-        panelInfo = if (violations.isNotEmpty()) {
-            tr("Réglage refusé par la sécurité : %s. Utilisez la cuisson manuelle.", violations.first().message)
-        } else ""
-        panelState = Ui.text(c, panelInfo, 20f, Ui.WARN).apply { setLineSpacing(0f, 1.1f) }
-        panel.addView(panelState, Ui.lp(t = 8))
+        if (violations.isNotEmpty()) {
+            details.addView(
+                Ui.text(
+                    c,
+                    tr("Réglage refusé par la sécurité : %s. Utilisez la cuisson manuelle.", violations.first().message),
+                    20f,
+                    Ui.WARN,
+                ).apply { setLineSpacing(0f, 1.1f) },
+                Ui.lp(t = 8),
+            )
+        }
+        details.visibility = if (details.childCount > 0) View.VISIBLE else View.GONE
     }
 
-    // ------------------------------------------------------------------ zone d'action (sur la photo)
+    /** Élément du bloc de réglages : icône + valeur, en une ligne. */
+    private fun setting(icon: Icon.Kind, value: String, color: Int, iconColor: Int): View {
+        val row = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
+        row.addView(Icon(c, icon, iconColor), LinearLayout.LayoutParams(Ui.u(24), Ui.u(24)).apply { rightMargin = Ui.u(8) })
+        row.addView(Ui.text(c, value, 20f, color, Ui.MEDIUM))
+        return row
+    }
+
+    /** Ligne secondaire sous le bloc : sens, accessoire. */
+    private fun detailLine(icon: Icon.Kind, value: String, color: Int): View {
+        val row = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
+        row.addView(Icon(c, icon, color), LinearLayout.LayoutParams(Ui.u(20), Ui.u(20)).apply { rightMargin = Ui.u(8) })
+        row.addView(Ui.text(c, value, 20f, Ui.TEXT2, Ui.MEDIUM))
+        return row
+    }
+
+    // ------------------------------------------------------------------ zone d'action
 
     private fun buildAction() {
         actionBox.removeAllViews()
-        actionStatusText = null
         turboBtn = null
         val n = recipe.steps.size
         if (index !in 0 until n) return
@@ -426,26 +483,17 @@ class CookScreen(
         val blocked = violations.isNotEmpty() || (needsReview && violations.isEmpty())
 
         if (s.hasFault) {
-            statusRow(tr("Alerte machine"), Ui.DANGER, Icon.Kind.WARNING)
+            addDetail(tr("Alerte machine"), Ui.DANGER)
             return
         }
         if (active) {
-            if (mine) {
-                val paused = s.state == JobState.PAUSED
-                statusRow(runningLabel(s), if (paused) Ui.WARN else Ui.SURFACE, if (paused) Icon.Kind.PAUSE else Icon.Kind.PLAY)
-            } else {
-                statusRow(tr("Un programme est en cours"), Ui.WARN, Icon.Kind.WARNING)
-            }
+            if (!mine) addDetail(tr("Un programme est en cours"), Ui.WARN)
             return
         }
-        // Plus de bouton suivant séparé : quand l'étape est faite ou passée, c'est le bouton
-        // suivant lui-même qui prend la place de l'action, avec son chevron à droite.
         if (isDone || isSkipped) {
             nextAction()
             return
         }
-        if (isStopped) statusRow(tr("Arrêté"), Ui.WARN, Icon.Kind.WARNING)
-
         if (m == null) {
             primary(tr("Étape faite"), Icon.Kind.CHECK, true) { completeCurrent() }
             return
@@ -467,13 +515,16 @@ class CookScreen(
             secondary(tr("Étape faite"), Icon.Kind.CHECK) { completeCurrent() }
             return
         }
-        if (violations.isNotEmpty()) statusRow(tr("Réglage refusé par la sécurité"), Ui.WARN, Icon.Kind.WARNING)
         primary(
             if (isStopped) tr("Relancer") else tr("Démarrer la cuisson"),
             Icon.Kind.PLAY,
             !blocked,
-            subtitle = launchSubtitle(m),
         ) { launch() }
+    }
+
+    private fun addDetail(text: String, color: Int) {
+        details.addView(Ui.text(c, text, 20f, color, Ui.MEDIUM), Ui.lp(t = 8))
+        details.visibility = View.VISIBLE
     }
 
     /** Bouton de progression quand aucune action de cuisson n'est disponible. */
@@ -492,43 +543,9 @@ class CookScreen(
         actionBox.addView(row, LinearLayout.LayoutParams(Ui.MATCH, Ui.u(PRIMARY_HEIGHT)))
     }
 
-    private fun statusRow(text: String, color: Int, icon: Icon.Kind): TextView {
-        val row = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
-        row.isBaselineAligned = false
-        row.background = Ui.round(T.LABEL_SCRIM, 18f)
-        row.setPadding(Ui.u(14), 0, Ui.u(14), 0)
-        row.minimumHeight = Ui.u(PRIMARY_HEIGHT)
-        row.addView(Icon(c, icon, color), LinearLayout.LayoutParams(Ui.u(24), Ui.u(24)).apply { rightMargin = Ui.u(10) })
-        val label = Ui.text(c, text, 20f, color, Ui.MEDIUM)
-        row.addView(label, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        actionBox.addView(row, Ui.lp(Ui.MATCH, Ui.u(PRIMARY_HEIGHT)))
-        actionStatusText = label
-        return label
-    }
-
     private fun primary(label: String, icon: Icon.Kind, enabled: Boolean, textSize: Float = 22f,
-                        subtitle: String? = null, onClick: () -> Unit): View {
-        if (subtitle != null) {
-            // Action de lancement : deux lignes, le réglage (durée · température · vitesse) dessous.
-            val b = Ui.horizontal(c, Gravity.CENTER)
-            b.background = Ui.pressable(Ui.round(T.ACCENT, 999f), 999f)
-            b.setPadding(Ui.u(18), 0, Ui.u(18), 0)
-            b.minimumHeight = Ui.u(LAUNCH_HEIGHT)
-            b.addView(Icon(c, icon, T.SURFACE), LinearLayout.LayoutParams(Ui.u(28), Ui.u(28)).apply { rightMargin = Ui.u(12) })
-            val col = Ui.vertical(c, Gravity.CENTER_VERTICAL)
-            col.addView(Ui.text(c, label, 22f, T.SURFACE, Ui.MEDIUM))
-            col.addView(Ui.text(c, subtitle, 20f, T.SURFACE, Ui.REGULAR))
-            b.addView(col, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-            Ui.focusable(b, 999f, normal = T.ACCENT, pressed = T.OK)
-            b.setOnClickListener { onClick() }
-            b.layoutParams = LinearLayout.LayoutParams(Ui.MATCH, Ui.u(LAUNCH_HEIGHT))
-            Ui.setButtonEnabled(b, enabled)
-            actionBox.addView(b)
-            return b
-        }
+                        onClick: () -> Unit): View {
         val b = Ui.button(c, label, Ui.Style.PRIMARY, icon, height = PRIMARY_HEIGHT, textSize = textSize) { onClick() }
-        // Pastille franchement arrondie, identique au bouton suivant : le fond mécanique de la
-        // pastille principale laissait des angles droits selon le rendu de l'appareil.
         Ui.focusable(b, 999f, normal = Ui.ACCENT, pressed = Ui.OK)
         b.setPadding(Ui.u(22), 0, Ui.u(22), 0)
         b.minimumHeight = Ui.u(PRIMARY_HEIGHT)
@@ -538,15 +555,6 @@ class CookScreen(
         return b
     }
 
-    /** Réglages du lancement, sous le libellé du bouton : « 14 min · 120 °C · Vitesse 1 ». */
-    private fun launchSubtitle(m: StepMachine): String? {
-        val parts = ArrayList<String>()
-        if (m.seconds > 0) parts += Ui.duration(m.seconds)
-        if (m.tempC > 0) parts += "${Mcc.celsiusForLevel(m.temperatureLevel)} °C"
-        if (m.speed > 0) parts += tr("Vitesse %d", m.speed)
-        return parts.joinToString(" · ").ifEmpty { null }
-    }
-
     private fun secondary(label: String, icon: Icon.Kind, onClick: () -> Unit) {
         actionBox.addView(
             Ui.button(c, label, Ui.Style.SECONDARY, icon, height = 52, textSize = 20f) { onClick() },
@@ -554,33 +562,16 @@ class CookScreen(
         )
     }
 
-    private fun runningLabel(s: Snapshot): String = when (s.state) {
-        JobState.STARTING -> tr("Démarrage…")
-        JobState.RUNNING -> tr("En cours · reste %s", Ui.clock(s.remainingMs))
-        JobState.STOPPING -> tr("Arrêt du moteur…")
-        JobState.PAUSED -> tr("En pause")
-        JobState.FINISHED -> tr("Terminé")
-        JobState.ABORTED -> tr("Arrêté")
-        null -> tr("En cours")
-    }
-
     private fun updateNavigation() {
         val n = recipe.steps.size
         if (n == 0) {
-            prevPill.visibility = View.INVISIBLE
+            prevButton.visibility = View.INVISIBLE
             return
         }
-        val active = activeJob()
-        prevPill.visibility = if (index > 0) View.VISIBLE else View.INVISIBLE
-        paintPill(prevPill, index > 0 && !active, Icon.Kind.CHEVRON)
-    }
-
-    private fun paintPill(pill: FrameLayout, enabled: Boolean, glyph: Icon.Kind) {
-        pill.background = Ui.round(if (enabled) Ui.ACCENT else Ui.SURFACE3, 999f)
-        pill.alpha = if (enabled) 1f else T.DISABLED_ALPHA
-        val mark = pill.getChildAt(0) as? Icon ?: return
-        mark.set(glyph)
-        mark.color = if (enabled) Ui.SURFACE else Ui.TEXT3
+        val enabled = index > 0 && !activeJob()
+        prevButton.visibility = View.VISIBLE
+        prevButton.alpha = if (enabled) 1f else T.DISABLED_ALPHA
+        prevButton.isClickable = enabled
     }
 
     // ------------------------------------------------------------------ actions de progression
@@ -653,11 +644,35 @@ class CookScreen(
     }
 
     override fun canLeave(): Boolean {
-        if (activeJob()) {
+        if (activeJob() && !stopRequested) {
             a.toast(tr("Arrêtez le programme pour quitter"), Ui.WARN)
             return false
         }
         return true
+    }
+
+    /**
+     * Quitte la recette en laissant la progression intacte : le programme en cours est arrêté,
+     * la fiche proposera « Reprendre ». À distinguer de l'annulation, qui efface la progression.
+     */
+    private fun stopRecipe() {
+        val active = activeJob() || a.snapshot.jobActive || a.snapshot.turboActive
+        val message = if (active) {
+            tr("Le programme en cours sera arrêté. La progression sera conservée.")
+        } else {
+            tr("La progression sera conservée. Vous pourrez reprendre la recette depuis sa fiche.")
+        }
+        a.confirm(
+            tr("Arrêter la recette ?"),
+            message,
+            tr("Arrêter la recette"),
+            no = tr("Continuer"),
+            danger = true,
+        ) {
+            if (a.snapshot.jobActive || a.snapshot.turboActive) a.machine.stop()
+            stopRequested = true
+            a.back()
+        }
     }
 
     // ------------------------------------------------------------------ programme machine
@@ -808,10 +823,6 @@ class CookScreen(
             t.isEnabled = !s.busy || s.turboActive
             t.alpha = if (t.isEnabled) 1f else 0.35f
         }
-        if (s.jobActive && mine) {
-            actionStatusText?.text = runningLabel(s)
-        }
-
         val key = stateKey(s)
         if (key != lastStateKey) {
             lastStateKey = key
@@ -819,8 +830,8 @@ class CookScreen(
                 updatePersonnaliser()
                 buildPanel()
                 buildAction()
+                updateStatus()
                 updateNavigation()
-                if (s.jobActive && mine) actionStatusText?.text = runningLabel(s)
             }
         }
     }
