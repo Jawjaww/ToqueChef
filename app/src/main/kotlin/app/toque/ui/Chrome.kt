@@ -248,7 +248,6 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         left.addView(back, LayoutParams(Ui.u(ICON - 6), Ui.u(ICON - 6)))
         val labels = Ui.horizontal(a, Gravity.CENTER_VERTICAL)
         labels.addView(parentLabel, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
-        labels.addView(returnLabel, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { leftMargin = Ui.u(8) })
         left.addView(labels, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { leftMargin = Ui.u(8) })
         left.isClickable = true
         left.setOnClickListener { a.back() }
