@@ -217,6 +217,11 @@ class CookScreen(
         root.addView(dial, FrameLayout.LayoutParams(Ui.u(335), Ui.u(335), Gravity.END or Gravity.CENTER_VERTICAL).apply {
             rightMargin = Ui.u(104)
         })
+        // Les deux centres doivent être alignés : la carte est centrée avec son pied, le
+        // médaillon doit donc remonter de la moitié de la hauteur du pied.
+        left.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            dial.translationY = -((v.height - card.height) / 2f)
+        }
 
         reconcile(a.snapshot)
         render()
