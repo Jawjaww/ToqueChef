@@ -104,6 +104,7 @@ class CookScreen(
     private lateinit var settingsRow: LinearLayout
 
     private lateinit var text: TextView
+    private lateinit var weighLine: TextView
     private lateinit var leftColumn: LinearLayout
     private lateinit var accessoryRow: LinearLayout
     private lateinit var accessoryPhoto: ImageView
@@ -420,6 +421,9 @@ class CookScreen(
             val machine = machineAt(index)
             stepNumber.text = "%02d".format(index + 1)
             val detected = accessoryOf(step, machine)
+            val w = step.weigh
+            weighLine.visibility = if (w != null) View.VISIBLE else View.GONE
+            if (w != null) weighLine.text = weighText(a.snapshot.weightG, w.grams, a.snapshot.hasSample)
             val body = if (machine?.program == StepProgram.TURBO) {
                 tr("%d impulsions sur la touche Turbo", maxOf(1, machine.pulses))
             } else {
@@ -427,9 +431,13 @@ class CookScreen(
             }
             setStepText(stepHeadline(step, machine), body)
             // Une étape faite n'affiche plus l'outil : le contexte a déjà perdu son « · outil ».
-            updateAccessory(if (index in done) null else detected)
+            if (w != null) {
+                weighDial?.setTool(detected?.asset)
+                updateAccessory(null)
+            } else {
+                updateAccessory(if (index in done) null else detected)
+            }
             updatePersonnaliser()
-            val w = step.weigh
             weighDial?.visibility = if (w != null) View.VISIBLE else View.GONE
             buildPanel()
             buildAction()
@@ -487,6 +495,12 @@ class CookScreen(
         val tail = sub.substring(cut + 3)
         val asset = AccessoryArt.assetFor(tail) ?: return null
         return ToolHint(asset, tail, AccessoryArt.isKnead(tail))
+    }
+
+    /** « 0 g / 330 g » : poids mesuré / cible, ou seulement le mesuré sans cible. */
+    private fun weighText(grams: Int, target: Int, hasSample: Boolean): String {
+        val measured = if (hasSample) "$grams g" else "— g"
+        return if (target > 0) "$measured / $target g" else measured
     }
 
     /** Retire de la consigne le « · outil » que la photo remplace, pour ne pas le répéter. */
@@ -1074,7 +1088,10 @@ class CookScreen(
         }
 
         val w = recipe.steps[index].weigh
-        if (w != null) weighDial?.update(s.weightG, w.grams, s.hasSample)
+        if (w != null) {
+            weighDial?.update(s.weightG, w.grams, s.hasSample)
+            weighLine.text = weighText(s.weightG, w.grams, s.hasSample)
+        }
         turboBtn?.let { t ->
             t.isEnabled = !s.busy || s.turboActive
             t.alpha = if (t.isEnabled) 1f else 0.35f
