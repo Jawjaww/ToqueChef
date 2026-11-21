@@ -48,7 +48,7 @@ class HomeScreen(a: MainActivity) : Screen(a) {
         val root = Ui.vertical(c)
         // Pas de padding horizontal ici : le defilement doit atteindre le bord de l'ecran,
         // sinon une carte a moitie visible est coupee par la marge et laisse une bande blanche.
-        root.setPadding(0, Ui.u(24), 0, Ui.u(24))
+        root.setPadding(0, Ui.u(8), 0, Ui.u(24))
 
         // Une seule ligne : le lien vers la recette en cours et l'option d'annulation.
         // Les marges latérales la détachent des cartes du carrousel, qui restent pleine largeur.
