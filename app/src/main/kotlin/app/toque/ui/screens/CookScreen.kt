@@ -230,6 +230,8 @@ class CookScreen(
         left.addView(card, Ui.lp(Ui.MATCH, Ui.WRAP))
         root.addView(left, FrameLayout.LayoutParams(Ui.u(CARD_WIDTH), Ui.WRAP, Gravity.START or Gravity.CENTER_VERTICAL).apply {
             leftMargin = Ui.u(44)
+            // Centre de l'écran, pas de la zone sous la barre haute.
+            bottomMargin = Ui.u(35)
         })
 
         // Pesée : médaillon circulaire à droite, sorti de la carte.
@@ -238,6 +240,7 @@ class CookScreen(
         root.addView(dial, FrameLayout.LayoutParams(Ui.u(335), Ui.u(335), Gravity.END or Gravity.CENTER_VERTICAL).apply {
             rightMargin = Ui.u(104)
         })
+        dial.translationY = -Ui.u(35).toFloat()
 
         // Contrôle Turbo hors carte, à droite, comme le médaillon de pesée.
         val panel = FrameLayout(c)
@@ -246,7 +249,7 @@ class CookScreen(
         root.addView(panel, FrameLayout.LayoutParams(Ui.u(335), Ui.WRAP, Gravity.END or Gravity.CENTER_VERTICAL).apply {
             rightMargin = Ui.u(104)
         })
-        panel.translationY = -Ui.u(30).toFloat()
+        panel.translationY = -Ui.u(35).toFloat()
         // Les deux centres doivent être alignés : la carte est centrée avec son pied, le
         // médaillon doit donc remonter de la moitié de la hauteur du pied.
         left.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
