@@ -86,7 +86,8 @@ class CookScreen(
 
     private lateinit var statusBadge: TextView
     private lateinit var adjustedCheck: Icon
-    private lateinit var personnaliser: TextView
+    private lateinit var personnaliser: View
+    private lateinit var settingsCaption: TextView
     private lateinit var stepTitle: TextView
     private lateinit var text: TextView
     private var bgView: View? = null
@@ -119,7 +120,7 @@ class CookScreen(
 
         // Carte de l'étape : état, titre, contexte, réglages, action et pied.
         val card = app.toque.ui.design.CookingCard(c)
-        card.setPadding(Ui.u(24), Ui.u(20), Ui.u(24), Ui.u(20))
+        card.setPadding(Ui.u(28), Ui.u(24), Ui.u(28), Ui.u(24))
 
         val top = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
         statusBadge = Ui.text(c, "", 20f, Ui.TEXT2, Ui.MEDIUM).apply {
@@ -130,11 +131,15 @@ class CookScreen(
             contentDescription = tr("Ajusté")
             visibility = View.GONE
         }
-        personnaliser = Ui.text(c, tr("Personnaliser"), 20f, Ui.TEXT2, Ui.MEDIUM).apply {
+        val personnaliserRow = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
+        personnaliserRow.addView(Icon(c, Icon.Kind.SETTINGS, Ui.TEXT2), LinearLayout.LayoutParams(Ui.u(20), Ui.u(20)).apply { rightMargin = Ui.u(6) })
+        personnaliserRow.addView(Ui.text(c, tr("Personnaliser"), 20f, Ui.TEXT2, Ui.MEDIUM).apply {
             paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
-            isClickable = true
-            setOnClickListener { editStep() }
-        }
+        })
+        personnaliserRow.isClickable = true
+        personnaliserRow.contentDescription = tr("Personnaliser")
+        personnaliserRow.setOnClickListener { editStep() }
+        personnaliser = personnaliserRow
         top.addView(statusBadge, Ui.lp(Ui.WRAP, Ui.WRAP))
         top.addView(adjustedCheck, LinearLayout.LayoutParams(Ui.u(22), Ui.u(22)).apply { leftMargin = Ui.u(8) })
         top.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 1, 1f))
@@ -142,9 +147,9 @@ class CookScreen(
         card.addView(top)
 
         stepTitle = Ui.text(c, "", 40f, Ui.TEXT, Ui.BOLD)
-        card.addView(stepTitle, Ui.lp(t = 10))
+        card.addView(stepTitle, Ui.lp(t = 12))
         text = Ui.text(c, "", 20f, Ui.TEXT2).apply { setLineSpacing(0f, 1.15f) }
-        card.addView(text, Ui.lp(t = 4))
+        card.addView(text, Ui.lp(t = 6))
 
         val content = Ui.vertical(c)
 
@@ -166,9 +171,11 @@ class CookScreen(
 
         // Un seul bloc de réglages : durée · température · vitesse.
         panel = Ui.vertical(c)
+        settingsCaption = Ui.text(c, tr("Réglages"), 20f, Ui.TEXT3, Ui.MEDIUM)
+        content.addView(settingsCaption, Ui.lp(t = 24))
         panel.background = Ui.round(Ui.SURFACE2, 18f)
         panel.setPadding(Ui.u(16), Ui.u(16), Ui.u(16), Ui.u(16))
-        content.addView(panel, Ui.lp(t = 16))
+        content.addView(panel, Ui.lp(t = 6))
 
         details = Ui.vertical(c)
         content.addView(details, Ui.lp(t = 8))
@@ -176,7 +183,7 @@ class CookScreen(
         card.addView(content, Ui.lp(Ui.MATCH, Ui.WRAP))
 
         actionBox = Ui.vertical(c, Gravity.CENTER_VERTICAL)
-        card.addView(actionBox, Ui.lp(Ui.MATCH, Ui.WRAP, t = 12))
+        card.addView(actionBox, Ui.lp(Ui.MATCH, Ui.WRAP, t = 18))
 
         val bottom = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
         prevButton = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
@@ -186,12 +193,13 @@ class CookScreen(
         prevButton.setOnClickListener { previous() }
         bottom.addView(prevButton, Ui.lp(Ui.WRAP, Ui.WRAP))
         bottom.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 1, 1f))
-        stopButton = Ui.text(c, tr("Arrêter la recette"), 20f, Ui.TEXT2, Ui.MEDIUM).apply {
+        stopButton = Ui.text(c, tr("Arrêter la recette"), 20f, Ui.TEXT3, Ui.MEDIUM).apply {
             isClickable = true
             setOnClickListener { stopRecipe() }
         }
         bottom.addView(stopButton, Ui.lp(Ui.WRAP, Ui.WRAP))
-        card.addView(bottom, Ui.lp(t = 10))
+        card.addView(Ui.divider(c), Ui.lp(Ui.MATCH, Ui.u(1), t = 16))
+        card.addView(bottom, Ui.lp(t = 12))
 
         root.addView(card, FrameLayout.LayoutParams(Ui.u(CARD_WIDTH), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.START or Gravity.CENTER_VERTICAL).apply {
             leftMargin = Ui.u(24)
@@ -298,6 +306,7 @@ class CookScreen(
                 text.text = tr("Cette recette ne contient pas d'étapes.")
                 weighBox.visibility = View.GONE
                 prevButton.visibility = View.INVISIBLE
+                settingsCaption.visibility = View.GONE
                 panel.removeAllViews()
                 panel.visibility = View.GONE
                 details.removeAllViews()
@@ -333,7 +342,7 @@ class CookScreen(
     /** Bandeau d'état de l'étape : « ARRÊTÉ · ÉTAPE 3 », « EN COURS · ÉTAPE 3 », etc. */
     private fun updateStatus() {
         val s = a.snapshot
-        val stepNo = tr("ÉTAPE %d", index + 1)
+        val stepNo = tr("ÉTAPE %d / %d", index + 1, recipe.steps.size)
         val active = s.turboActive || (s.jobActive && s.state != JobState.FINISHED && s.state != JobState.ABORTED)
         val mine = launchedStep >= 0 && index >= launchedStep && index < launchedStep + launchedCount
         val paused = s.state == JobState.PAUSED
@@ -389,10 +398,12 @@ class CookScreen(
         details.removeAllViews()
         val m = machineAt(index)
         if (m == null) {
+            settingsCaption.visibility = View.GONE
             panel.visibility = View.GONE
             details.visibility = View.GONE
             return
         }
+        settingsCaption.visibility = View.VISIBLE
         panel.visibility = View.VISIBLE
         val row = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
         if (m.program == StepProgram.TURBO) {

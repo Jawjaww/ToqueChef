@@ -114,13 +114,15 @@ le mode manuel porte son titre et « Mode manuel » ; les programmes leur nom et
 ## Écran recette
 
 L'écran de recette suit le même pattern que les programmes : photo de la recette plein écran,
-`CookingCard` blanche à gauche (470 de large, hauteur du contenu, centrée verticalement), chrome sombre. La carte
-porte un bandeau d'état (« ARRÊTÉ · ÉTAPE 3 », « EN COURS · ÉTAPE 3 », « FAIT · ÉTAPE 3 »…),
-« Personnaliser » souligné à droite, le titre de l'étape (premier mot, 40 px), une ligne de
-contexte (le reste de la consigne, avec « dans le… » transformé en « · »), le pèse-ingrédients
-si besoin, un bloc de réglages unique (durée · température · vitesse), puis l'action principale
-(« Démarrer la cuisson », « Relancer », « Étape suivante »…). Le pied propose « Étape
-précédente » et « Arrêter la recette » : cette dernière arrête le programme et quitte la
+`CookingCard` blanche à gauche (470 de large, hauteur du contenu avec respiration, centrée
+verticalement), chrome sombre. La carte porte un bandeau d'état avec la progression
+(« ARRÊTÉ · ÉTAPE 3 / 24 », « EN COURS · ÉTAPE 3 / 24 », « FAIT · ÉTAPE 3 / 24 »…),
+« Personnaliser » avec l'icône réglage et un texte souligné à droite, le titre de l'étape
+(premier mot, 40 px), une ligne de contexte (le reste de la consigne, avec « dans le… »
+transformé en « · »), le pèse-ingrédients si besoin, l'intitulé « Réglages » puis le bloc unique
+(durée · température · vitesse), l'action principale (« Démarrer la cuisson », « Relancer »,
+« Étape suivante »…), enfin un filet et le pied « Étape précédente » / « Arrêter la recette »
+(plus discret, c'est une sortie). « Arrêter la recette » arrête le programme et quitte la
 cuisson en conservant la progression (la fiche proposera « Reprendre »), contrairement à
 l'annulation qui efface la progression. Le Sommaire vit dans la barre haute ; la barre du bas
 nomme la recette.

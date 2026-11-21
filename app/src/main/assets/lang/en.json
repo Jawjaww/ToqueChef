@@ -610,6 +610,7 @@
   "Arrêter la recette ?": "Stop the recipe?",
   "Le programme en cours sera arrêté. La progression sera conservée.": "The current programme will be stopped. Your progress will be kept.",
   "La progression sera conservée. Vous pourrez reprendre la recette depuis sa fiche.": "Your progress will be kept. You can resume the recipe from its sheet.",
+  "ÉTAPE %d / %d": "STEP %d / %d",
   "Planche d'icônes": "Icon sheet",
   "Icônes": "Icons",
   "Planche": "Sheet"
