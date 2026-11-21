@@ -14,6 +14,11 @@ import app.toque.ui.Ui
 
 /** Balance intégrée : grand affichage, tare au doigt ou par appui sur le bouton rotatif. */
 class ScaleScreen(a: MainActivity) : Screen(a) {
+    private companion object {
+        /** Remontée commune des deux colonnes : elles ne se désalignent jamais. */
+        const val ROW_RAISE = 32
+    }
+
     override val title = tr("Balance")
     private lateinit var value: TextView
     private lateinit var state: LinearLayout
@@ -44,9 +49,8 @@ class ScaleScreen(a: MainActivity) : Screen(a) {
             })
         }
         left.addView(buttons, Ui.lp(Ui.WRAP, Ui.WRAP, t = 28))
-        // Le chiffre doit partager son centre avec celui du bol : on remonte le bloc de sa
-        // demi-différence (chiffre en haut de colonne, chip + boutons en dessous).
-        left.translationY = -Ui.u(28).toFloat()
+        // Un seul décalage pour les DEUX colonnes : elles restent alignées et remontent ensemble.
+        left.translationY = -Ui.u(ROW_RAISE).toFloat()
         frame.addView(left, android.widget.FrameLayout.LayoutParams(
             android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
             android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
@@ -62,7 +66,7 @@ class ScaleScreen(a: MainActivity) : Screen(a) {
         frame.addView(dialView, android.widget.FrameLayout.LayoutParams(Ui.u(335), Ui.u(335), Gravity.END or Gravity.CENTER_VERTICAL).apply {
             rightMargin = Ui.u(104)
         })
-        dialView.translationY = -Ui.u(28).toFloat()
+        dialView.translationY = -Ui.u(ROW_RAISE).toFloat()
         return frame
     }
 
