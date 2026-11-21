@@ -44,6 +44,9 @@ class ScaleScreen(a: MainActivity) : Screen(a) {
             })
         }
         left.addView(buttons, Ui.lp(Ui.WRAP, Ui.WRAP, t = 28))
+        // Le chiffre doit partager son centre avec celui du bol : on remonte le bloc de sa
+        // demi-différence (chiffre en haut de colonne, chip + boutons en dessous).
+        left.translationY = Ui.u(48).toFloat()
         frame.addView(left, android.widget.FrameLayout.LayoutParams(
             android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
             android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
