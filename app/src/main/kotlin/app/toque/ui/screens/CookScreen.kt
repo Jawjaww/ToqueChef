@@ -100,7 +100,6 @@ class CookScreen(
     private lateinit var stepNumber: TextView
     private lateinit var adjustedCheck: Icon
     private lateinit var personnaliser: View
-    private lateinit var settingsCaption: TextView
     private lateinit var settingsRow: LinearLayout
 
     private lateinit var text: TextView
@@ -160,14 +159,13 @@ class CookScreen(
         text = Ui.text(c, "", 24f, Ui.TEXT2).apply {
             maxLines = 5
             ellipsize = TextUtils.TruncateAt.END
-            setLineSpacing(0f, 1.075f)
+            setLineSpacing(-Ui.u(6).toFloat(), 1f)
         }
         content.addView(text)
 
 
 
         // Un seul bloc de réglages : durée · température · vitesse.
-        settingsCaption = Ui.text(c, tr("Réglages"), 20f, Ui.TEXT3, Ui.MEDIUM)
         adjustedCheck = Icon(c, Icon.Kind.CHECK, Ui.ACCENT).apply {
             contentDescription = tr("Ajusté")
             visibility = View.GONE
@@ -180,8 +178,7 @@ class CookScreen(
         }
         personnaliser = gear
         settingsRow = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
-        settingsRow.addView(settingsCaption, Ui.lp(Ui.WRAP, Ui.WRAP))
-        settingsRow.addView(adjustedCheck, LinearLayout.LayoutParams(Ui.u(20), Ui.u(20)).apply { leftMargin = Ui.u(8) })
+        settingsRow.addView(adjustedCheck, LinearLayout.LayoutParams(Ui.u(20), Ui.u(20)))
         content.addView(settingsRow, Ui.lp(t = 20))
         panel = Ui.vertical(c)
         panel.background = Ui.round(Ui.SURFACE2, 18f)
@@ -1179,7 +1176,7 @@ class CookScreen(
         if (activeJob()) {
             card.addView(
                 Ui.text(c, tr("Navigation verrouillée pendant le programme"), 20f, Ui.WARN, Ui.MEDIUM)
-                    .apply { setLineSpacing(0f, 1.075f) },
+                    .apply { setLineSpacing(-Ui.u(6).toFloat(), 1f) },
                 Ui.lp(t = 10),
             )
         }
@@ -1258,7 +1255,7 @@ class CookScreen(
         row.addView(badge, LinearLayout.LayoutParams(Ui.u(36), Ui.u(36)).apply { rightMargin = Ui.u(14) })
         val col = Ui.vertical(c)
         val body = step.text.ifBlank { machine?.summary ?: "" }
-        col.addView(Ui.text(c, body, 21f, if (i in done) Ui.TEXT2 else Ui.TEXT).apply { setLineSpacing(0f, 1.075f) })
+        col.addView(Ui.text(c, body, 21f, if (i in done) Ui.TEXT2 else Ui.TEXT).apply { setLineSpacing(-Ui.u(6).toFloat(), 1f) })
         val chips = Ui.horizontal(c)
         if (state.isNotEmpty()) {
             val icon = when {

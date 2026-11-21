@@ -109,7 +109,7 @@ object Ui {
             maskFilter = BlurMaskFilter(u(10f).toFloat(), BlurMaskFilter.Blur.NORMAL)
         }
         private val core = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = T.SURFACE
+            color = T.OK
             style = Paint.Style.STROKE
             strokeWidth = u(3f).toFloat()
             strokeCap = Paint.Cap.ROUND
