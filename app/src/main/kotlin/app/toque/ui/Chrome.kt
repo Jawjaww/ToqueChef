@@ -89,6 +89,11 @@ private class ScrollingLabel(c: Context, size: Float, color: Int, face: Typeface
     private val gap = Ui.uf(28f)
     private val frame = Choreographer.FrameCallback { t -> step(t) }
 
+    fun setShadow(radius: Float, dx: Float, dy: Float, color: Int) {
+        paint.setShadowLayer(radius, dx, dy, color)
+        invalidate()
+    }
+
     fun setInk(color: Int) {
         paint.color = color
         invalidate()
@@ -377,6 +382,18 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         actionIcon.color = ink
         centerTitle.setInk(ink)
         centerSubtitle.setTextColor(muted)
+        // Sur photo, le voile est très léger : une ombre portée garde les textes blancs nets.
+        val shadowRadius = if (onPhoto) Ui.u(4).toFloat() else 0f
+        val shadowDy = if (onPhoto) Ui.u(2).toFloat() else 0f
+        val shadowInk = if (onPhoto) T.SHADOW else 0
+        parentLabel.setShadowLayer(shadowRadius, 0f, shadowDy, shadowInk)
+        returnLabel.setShadowLayer(shadowRadius, 0f, shadowDy, shadowInk)
+        clock.setShadowLayer(shadowRadius, 0f, shadowDy, shadowInk)
+        actionLabel.setShadowLayer(shadowRadius, 0f, shadowDy, shadowInk)
+        centerSubtitle.setShadowLayer(shadowRadius, 0f, shadowDy, shadowInk)
+        centerTitle.setShadow(shadowRadius, 0f, shadowDy, shadowInk)
+        back.setShadow(shadowRadius, 0f, shadowDy, shadowInk)
+        actionIcon.setShadow(shadowRadius, 0f, shadowDy, shadowInk)
 
         if (style is ChromeStyle.Context) {
             brandRow.visibility = View.GONE

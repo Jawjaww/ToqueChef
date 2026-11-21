@@ -225,8 +225,8 @@ object Ui {
             super.onSizeChanged(w, h, oldw, oldh)
             paint.shader = LinearGradient(
                 0f, 0f, 0f, h.toFloat(),
-                intArrayOf(T.SCRIM_TOP, T.SCRIM_TOP, T.CLEAR),
-                floatArrayOf(0f, 0.83f, 1f),
+                intArrayOf(T.SCRIM_TOP, T.CLEAR),
+                null,
                 Shader.TileMode.CLAMP,
             )
         }

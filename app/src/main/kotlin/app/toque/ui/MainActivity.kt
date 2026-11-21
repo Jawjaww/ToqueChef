@@ -90,7 +90,7 @@ class MainActivity : Activity() {
         // Voile du haut : un simple dégradé statique de 120 px, uniquement sur les photos
         // plein écran. Pas de flou, pas de couche plein écran : le coût est négligeable.
         scrim = Ui.topScrim(this).apply { visibility = View.GONE }
-        root.addView(scrim, FrameLayout.LayoutParams(Ui.MATCH, Ui.u(84), Gravity.TOP))
+        root.addView(scrim, FrameLayout.LayoutParams(Ui.MATCH, Ui.u(70), Gravity.TOP))
 
         val column = Ui.vertical(this)
         topBar = TopBar(this)

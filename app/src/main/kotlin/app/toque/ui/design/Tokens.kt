@@ -57,8 +57,10 @@ object T {
     val SCRIM_START = 0xB3000000.toInt()
     val SCRIM_MID = 0x66000000
     val SCRIM_END = 0x00000000
-    /** Voile du haut sur photo : dense sur la barre, fondu rapide juste après. */
-    val SCRIM_TOP = 0x80000000.toInt()
+    /** Voile du haut sur photo : léger, limité à la barre. */
+    val SCRIM_TOP = 0x33000000
+    /** Ombre des textes blancs posés sur une photo. */
+    val SHADOW = 0x99000000.toInt()
 
     val ACCENT = 0xFF2FA95E.toInt()
     /** Orange clair du haut de la pastille Démarrer (dégradé de relief). */

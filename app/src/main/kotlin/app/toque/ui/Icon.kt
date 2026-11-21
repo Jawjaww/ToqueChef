@@ -27,6 +27,12 @@ class Icon(private val context: Context, var kind: Kind, color: Int) : View(cont
      * Miroir horizontal. Le sens inverse de rotation n'est pas un autre symbole : c'est le même,
      * retourné. Un pictogramme différent obligeait à réapprendre le dessin d'un état à l'autre.
      */
+    fun setShadow(radius: Float, dx: Float, dy: Float, color: Int) {
+        stroke.setShadowLayer(radius, dx, dy, color)
+        fill.setShadowLayer(radius, dx, dy, color)
+        invalidate()
+    }
+
     var flipX: Boolean = false
         set(v) {
             if (field == v) return
