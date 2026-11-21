@@ -24,6 +24,9 @@ class TurboPress(private val a: MainActivity, private val onVisual: (Boolean) ->
         if (pressed) return
         accessory = acc
         pressed = true
+        // Le verdict de la machine arrive en asynchrone : le pulse est armé dès l'appui, sinon
+        // un appui bref (down+up avant la réponse) ne comptait jamais.
+        pulse = true
         onVisual(true)
         a.machine.turboDown(acc) { verdict ->
             if (!verdict.ok) {
