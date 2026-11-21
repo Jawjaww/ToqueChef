@@ -241,8 +241,8 @@ class CookScreen(
         weighDial = dial
         root.addView(dial, FrameLayout.LayoutParams(Ui.u(335), Ui.u(335), Gravity.END or Gravity.CENTER_VERTICAL).apply {
             rightMargin = Ui.u(104)
+            bottomMargin = Ui.u(35)
         })
-        dial.translationY = -Ui.u(35).toFloat()
 
         // Contrôle Turbo hors carte, à droite, comme le médaillon de pesée.
         val panel = FrameLayout(c)
@@ -252,11 +252,6 @@ class CookScreen(
             rightMargin = Ui.u(32)
         })
         panel.translationY = -Ui.u(35).toFloat()
-        // Les deux centres doivent être alignés : la carte est centrée avec son pied, le
-        // médaillon doit donc remonter de la moitié de la hauteur du pied.
-        left.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
-            dial.translationY = -((v.height - card.height) / 2f)
-        }
 
         reconcile(a.snapshot)
         render()
@@ -390,7 +385,7 @@ class CookScreen(
 
     /** Le réglage de l'étape n'est proposé que hors travail et avant qu'elle soit faite. */
     private fun updatePersonnaliser() {
-        val editable = machineAt(index)?.program == StepProgram.MANUAL && index !in done && !activeJob()
+        val editable = machineAt(index) != null && !activeJob()
         personnaliser.visibility = if (editable) View.VISIBLE else View.GONE
         adjustedCheck.visibility = if (adjustments.containsKey(index)) View.VISIBLE else View.GONE
     }
@@ -749,10 +744,9 @@ class CookScreen(
     }
 
     private fun editStep() {
-        if (activeJob() || index in done) return
+        if (activeJob()) return
         val m = machineAt(index) ?: return
-        if (m.program != StepProgram.MANUAL) return
-        val original = recipe.steps[index].machine ?: return
+        val original = recipe.steps[index].machine ?: m
         if (!a.snapshot.jobActive && !a.snapshot.turboActive) a.machine.clearFinished()
         val edited = index
         a.push(ManualScreen(a, preset = m, onApply = { adjusted ->
