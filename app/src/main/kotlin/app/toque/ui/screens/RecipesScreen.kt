@@ -237,15 +237,23 @@ class RecipesScreen(a: MainActivity, private val focusSearch: Boolean = false, f
             root.addView(initials, Ui.flp(Ui.WRAP, Ui.WRAP, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = Ui.u(38) })
             root.addView(image, Ui.flp())
 
+            // Le voile ne monte jamais plus haut que le nom : il suit sa hauteur exacte.
             val scrim = View(c)
             scrim.background = Ui.bottomScrim()
-            root.addView(scrim, Ui.flp(Ui.MATCH, Ui.u(190), Gravity.BOTTOM))
+            root.addView(scrim, Ui.flp(Ui.MATCH, Ui.u(120), Gravity.BOTTOM))
 
             // Le nom reste seul, collé en bas du poster.
             val text = Ui.vertical(c)
             text.setPadding(Ui.u(14), 0, Ui.u(14), Ui.u(12))
             text.addView(title)
             root.addView(text, Ui.flp(Ui.MATCH, Ui.WRAP, Gravity.BOTTOM))
+            text.addOnLayoutChangeListener { _, _, top, _, _, _, _, _, _ ->
+                val h = root.height - top
+                if (h > 0) {
+                    (scrim.layoutParams as FrameLayout.LayoutParams).height = h
+                    scrim.layoutParams = scrim.layoutParams
+                }
+            }
 
             // Note + temps en haut à droite, sur une pastille sombre.
             meta.background = Ui.round(T.LABEL_GLASS, 999f)
