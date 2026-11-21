@@ -3,7 +3,11 @@ package app.toque.ui
 import app.toque.core.design.CanvasFit
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
@@ -206,6 +210,31 @@ object Ui {
 
     fun spacer(c: Context, w: Int = 0, h: Int = 0, weight: Float = 0f): View =
         View(c).apply { layoutParams = LinearLayout.LayoutParams(if (w == 0 && weight > 0) 0 else u(w), u(h), weight) }
+
+    /**
+     * Voile fixe du haut : un quad dégradé statique, dessiné une fois et composé par le GPU.
+     * Une légère zone pleine (60 % de la hauteur) garantit le contraste des contrôles, puis
+     * le fondu rejoint la photo. Aucun flou, aucune couche plein écran.
+     */
+    fun topScrim(c: Context): View = TopScrim(c)
+
+    private class TopScrim(c: Context) : View(c) {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+        override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+            super.onSizeChanged(w, h, oldw, oldh)
+            paint.shader = LinearGradient(
+                0f, 0f, 0f, h.toFloat(),
+                intArrayOf(T.SCRIM_TOP, T.SCRIM_TOP, T.CLEAR),
+                floatArrayOf(0f, 0.6f, 1f),
+                Shader.TileMode.CLAMP,
+            )
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+        }
+    }
 
     fun divider(c: Context): View = View(c).apply {
         background = ColorDrawable(STROKE)

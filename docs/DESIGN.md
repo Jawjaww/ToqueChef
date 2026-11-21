@@ -107,8 +107,12 @@ sombre, l'action en pastille claire ; la maison reste un bouton vert.
   (titre + sous-titre) sur une cuisson ;
 - à droite, une action facultative (le Sommaire d'une recette), l'état de la base, l'heure,
   un filet et un peu d'air, puis la maison. L'heure ne touche plus le bouton d'accueil ;
-- l'action « Sommaire » est une pastille claire à contour fin, lisible sur photo ; l'état de
-  la base n'apparaît que sous forme d'alerte (Démo/Prête masqués) ;
+- sur une **photo plein écran**, un **voile fixe de 120 px** (zone pleine puis fondu) assure le
+  contraste ; les contrôles passent alors en blanc. C'est un simple quad dégradé statique :
+  ni flou, ni couche plein écran, ni bitmap — coût négligeable, même sur le MT6580 ;
+- hors photo, aucun voile : les contrôles restent en encre sombre ;
+- l'action « Sommaire » est une pastille à contour fin, texte blanc sur photo et texte sombre
+  sur fond clair ; l'état de la base n'apparaît que sous forme d'alerte (Démo/Prête masqués) ;
 - la barre machine du bas reste, elle, sombre.
 
 `ChromeStyle.Brand` (défaut) et `ChromeStyle.Context(titre, sous-titre, action)` choisissent le
@@ -119,7 +123,7 @@ mode manuel porte son titre et « Mode manuel » ; les programmes leur nom et le
 
 L'écran de recette suit le même pattern que les programmes : photo de la recette plein écran,
 `CookingCard` blanche à gauche (470 de large, hauteur du contenu avec respiration, centrée
-verticalement), barre haute transparente et barre machine sombre. La carte porte un bandeau d'état avec la progression
+verticalement), barre haute transparente sur photo (voile fixe, contrôles blancs) et barre machine sombre. La carte porte un bandeau d'état avec la progression
 (« ARRÊTÉ · ÉTAPE 3 / 24 », « EN COURS · ÉTAPE 3 / 24 », « FAIT · ÉTAPE 3 / 24 »…),
 « Personnaliser » avec l'icône réglage et un texte souligné à droite, le titre de l'étape
 (premier mot, 40 px), une ligne de contexte (le reste de la consigne, avec « dans le… »
@@ -140,10 +144,10 @@ L'écran d'exécution est un pattern, pas une variante du sauté :
   programmes restent sur un fond sombre opaque tant qu'un visuel dédié n'existe pas (pas de
   détourage approximatif).
 - **Barre du haut sans fond** (`ChromeStyle.Context`) : plus de bande sombre, les contrôles
-  se posent sur la photo. Destination et retour en encre sombre à gauche, nom du
-  programme/recette et sous-titre au centre, action « Sommaire » en pastille claire, heure et
-  maison verte à droite. Les textes restent lisibles sur les photos claires ; l'état
-  « Démo »/« Prête » est masqué, seules les alertes apparaissent.
+  se posent sur la photo, renforcés par un voile fixe de 120 px. Destination et retour, nom du
+  programme/recette et sous-titre, action « Sommaire », heure : tout passe en blanc ; la maison
+  reste le bouton vert. Aucun flou, aucun plein écran alpha : le voile est un dégradé statique
+  dessiné une fois. L'état « Démo »/« Prête » est masqué, seules les alertes apparaissent.
 - **Carte blanche** (`CookingCard`) à gauche, **centrée verticalement** : titre en capitales en
   haut, réglage par une icône discrète à sa droite, description, pastilles température (rouge
   délavé, encre rouge) et brassage (bleu), puis « Prolonger de » et trois **pastilles rondes**

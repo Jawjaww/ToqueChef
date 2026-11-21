@@ -89,6 +89,11 @@ private class ScrollingLabel(c: Context, size: Float, color: Int, face: Typeface
     private val gap = Ui.uf(28f)
     private val frame = Choreographer.FrameCallback { t -> step(t) }
 
+    fun setInk(color: Int) {
+        paint.color = color
+        invalidate()
+    }
+
     fun show(t: String) {
         if (value == t) return
         value = t
@@ -341,21 +346,37 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         homeSep.visibility = if (canGoBack) View.VISIBLE else View.GONE
     }
 
-    /** Barre sans fond : seuls les contrôles se posent sur le contenu. */
-    fun setChrome(style: ChromeStyle) {
+    /**
+     * Barre sans fond. Sur une photo plein écran ([onPhoto]), un voile dégradé fixe est dessiné
+     * derrière la barre (côté MainActivity) et les contrôles passent en blanc ; ailleurs, ils
+     * restent en encre sombre sur le fond clair.
+     */
+    fun setChrome(style: ChromeStyle, onPhoto: Boolean = false) {
+        android.util.Log.d("ToqueChrome", "setChrome $style onPhoto=$onPhoto")
+        val ink = if (onPhoto) T.BAR_TEXT else T.TEXT
+        val muted = if (onPhoto) T.BAR_MUTED else T.TEXT2
+        val faint = if (onPhoto) T.BAR_MUTED else T.TEXT3
+        val line = if (onPhoto) T.BAR_BORDER else T.STROKE
         background = null
-        parentLabel.setTextColor(T.TEXT2)
-        returnLabel.setTextColor(T.TEXT3)
-        back.color = Ui.ACCENT
-        clock.setTextColor(T.TEXT)
-        sep.setBackgroundColor(T.STROKE)
-        homeSep.setBackgroundColor(T.STROKE)
+        parentLabel.setTextColor(muted)
+        returnLabel.setTextColor(faint)
+        back.color = if (onPhoto) T.BAR_TEXT else Ui.ACCENT
+        clock.setTextColor(ink)
+        sep.setBackgroundColor(line)
+        homeSep.setBackgroundColor(line)
         home.setColorFilter(T.BAR_TEXT, android.graphics.PorterDuff.Mode.SRC_IN)
         home.background = Ui.round(T.BRAND, 8f)
         link.background = Ui.round(T.SURFACE2, 40f)
         linkInk(T.TEXT2)
-        actionRow.background = Ui.round(T.SURFACE, 999f, T.STROKE, 1f)
-        actionLabel.setTextColor(T.TEXT2)
+        actionRow.background = if (onPhoto) {
+            Ui.round(T.CLEAR, 999f, T.BAR_BORDER, 1f)
+        } else {
+            Ui.round(T.SURFACE, 999f, T.STROKE, 1f)
+        }
+        actionLabel.setTextColor(ink)
+        actionIcon.color = ink
+        centerTitle.setInk(ink)
+        centerSubtitle.setTextColor(muted)
 
         if (style is ChromeStyle.Context) {
             brandRow.visibility = View.GONE
@@ -368,7 +389,6 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
             if (a != null) {
                 actionLabel.text = a.label
                 actionIcon.set(a.icon)
-                actionIcon.color = T.TEXT2
                 actionRow.visibility = View.VISIBLE
             } else {
                 actionRow.visibility = View.GONE

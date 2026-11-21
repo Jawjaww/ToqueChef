@@ -59,6 +59,10 @@ class MainActivity : Activity() {
     private var lastKnobMs = 0L
     var knobListener: ((KeyEvent) -> Unit)? = null
 
+    /** Voile fixe derrière la barre haute quand une photo plein écran est affichée. */
+    private lateinit var scrim: View
+    private var chromeOnPhoto = false
+
     val prefs: Prefs get() = app.prefs
     val machine get() = app.machine
     val snapshot: Snapshot get() = app.machine.snapshot
@@ -83,6 +87,11 @@ class MainActivity : Activity() {
         root.background = backdrop.constantState?.newDrawable()?.mutate()
         // API 26+ : le focus blanc natif est remplacé par nos anneaux explicites.
         if (Build.VERSION.SDK_INT >= 26) root.defaultFocusHighlightEnabled = false
+        // Voile du haut : un simple dégradé statique de 120 px, uniquement sur les photos
+        // plein écran. Pas de flou, pas de couche plein écran : le coût est négligeable.
+        scrim = Ui.topScrim(this).apply { visibility = View.GONE }
+        root.addView(scrim, FrameLayout.LayoutParams(Ui.MATCH, Ui.u(120), Gravity.TOP))
+
         val column = Ui.vertical(this)
         topBar = TopBar(this)
         column.addView(topBar, Ui.lp(Ui.MATCH, Ui.u(70)))
@@ -216,9 +225,11 @@ class MainActivity : Activity() {
         val v = s.view
         (v.parent as? FrameLayout)?.removeView(v)
         content.addView(v, Ui.flp())
-        installBackground(s.background())
+        val bg = s.background()
+        installBackground(bg)
+        chromeOnPhoto = bg != null
         topBar.setTitle(s.title, s.destination ?: parentTitle())
-        topBar.setChrome(s.chrome)
+        topBar.setChrome(s.chrome, chromeOnPhoto)
         s.onShow()
         s.onSnapshot(snapshot)
     }
@@ -247,11 +258,12 @@ class MainActivity : Activity() {
             (v.parent as? android.view.ViewGroup)?.removeView(v)
             root.addView(v, 0, Ui.flp())
         }
+        if (::scrim.isInitialized) scrim.visibility = if (v != null) View.VISIBLE else View.GONE
     }
 
     /** Réapplique le chrome de l'écran courant (cuisson ou normal). */
     fun refreshChrome() {
-        topBar.setChrome(current?.chrome ?: ChromeStyle.Brand)
+        topBar.setChrome(current?.chrome ?: ChromeStyle.Brand, chromeOnPhoto)
     }
 
     /** Nom de l'écran où l'on revient, ou null sur l'accueil. */
