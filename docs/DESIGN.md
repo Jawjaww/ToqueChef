@@ -83,7 +83,7 @@ Le guide applique une règle simple : **une étape, une action principale, un é
 
 ## Fiche recette (avant cuisson)
 
-La fiche recette suit le pattern de cuisson : photo plein écran, chrome sombre contextuel
+La fiche recette suit le pattern de cuisson : photo plein écran, barre haute transparente
 (`ChromeStyle.Context(recipe.title, "Recette")`), carte blanche `CookingCard` à gauche
 (440 × 420, centrée) et informations en overlay à droite.
 
@@ -98,24 +98,28 @@ La fiche recette suit le pattern de cuisson : photo plein écran, chrome sombre 
 
 ## Barre haute mutualisée
 
-Une seule barre sombre translucide pour toute l'application, avec un contenu contextuel :
+Une seule barre **sans fond** pour toute l'application : la bande sombre a disparu et seuls
+les contrôles se posent sur le contenu (photo ou fond clair). Les textes passent en encre
+sombre, l'action en pastille claire ; la maison reste un bouton vert.
 
 - à gauche, le chevron, la destination et un « Retour » discret sur une deuxième ligne ;
 - au centre, la marque « Toque » sur les écrans ordinaires, ou le contexte en cours
   (titre + sous-titre) sur une cuisson ;
 - à droite, une action facultative (le Sommaire d'une recette), l'état de la base, l'heure,
   un filet et un peu d'air, puis la maison. L'heure ne touche plus le bouton d'accueil ;
-- les coins ne sont arrondis que côté centre : le bord de l'écran reste droit.
+- l'action « Sommaire » est une pastille claire à contour fin, lisible sur photo ; l'état de
+  la base n'apparaît que sous forme d'alerte (Démo/Prête masqués) ;
+- la barre machine du bas reste, elle, sombre.
 
-`ChromeStyle.Brand` (défaut) et `ChromeStyle.Context(titre, sous-titre, action)` remplacent
-l'ancien chrome clair. La recette est toujours en `Context` (« Recette en cours », Sommaire) ;
-le mode manuel porte son titre et « Mode manuel » ; les programmes leur nom et leur phase.
+`ChromeStyle.Brand` (défaut) et `ChromeStyle.Context(titre, sous-titre, action)` choisissent le
+contenu du centre. La recette est toujours en `Context` (« Recette en cours », Sommaire) ; le
+mode manuel porte son titre et « Mode manuel » ; les programmes leur nom et leur phase.
 
 ## Écran recette
 
 L'écran de recette suit le même pattern que les programmes : photo de la recette plein écran,
 `CookingCard` blanche à gauche (470 de large, hauteur du contenu avec respiration, centrée
-verticalement), chrome sombre. La carte porte un bandeau d'état avec la progression
+verticalement), barre haute transparente et barre machine sombre. La carte porte un bandeau d'état avec la progression
 (« ARRÊTÉ · ÉTAPE 3 / 24 », « EN COURS · ÉTAPE 3 / 24 », « FAIT · ÉTAPE 3 / 24 »…),
 « Personnaliser » avec l'icône réglage et un texte souligné à droite, le titre de l'étape
 (premier mot, 40 px), une ligne de contexte (le reste de la consigne, avec « dans le… »
@@ -135,12 +139,11 @@ L'écran d'exécution est un pattern, pas une variante du sauté :
   via `Screen.background()`. Le sauté utilise `backgrounds/rissolage.webp` ; les autres
   programmes restent sur un fond sombre opaque tant qu'un visuel dédié n'existe pas (pas de
   détourage approximatif).
-- **Barre du haut sombre** (`ChromeStyle.Context`) : destination blanche à gauche, nom du
-  programme/recette et sous-titre au centre, action (Sommaire), heure et maison à droite. La
-  transparence laisse la photo passer dessous. L'état « Démo »/« Prête » n'encombre plus la
-  barre : il est masqué tant que la liaison est prête, seules les alertes restent ; « Sommaire »
-  dispose ainsi de sa place entière. Comme la barre du bas, elle n'est arrondie que **côté
-  centre** : le bord de l'écran reste droit.
+- **Barre du haut sans fond** (`ChromeStyle.Context`) : plus de bande sombre, les contrôles
+  se posent sur la photo. Destination et retour en encre sombre à gauche, nom du
+  programme/recette et sous-titre au centre, action « Sommaire » en pastille claire, heure et
+  maison verte à droite. Les textes restent lisibles sur les photos claires ; l'état
+  « Démo »/« Prête » est masqué, seules les alertes apparaissent.
 - **Carte blanche** (`CookingCard`) à gauche, **centrée verticalement** : titre en capitales en
   haut, réglage par une icône discrète à sa droite, description, pastilles température (rouge
   délavé, encre rouge) et brassage (bleu), puis « Prolonger de » et trois **pastilles rondes**
@@ -149,8 +152,8 @@ L'écran d'exécution est un pattern, pas une variante du sauté :
 - **Barre machine sombre** : nom + pastilles à gauche, « NN:NN écoulées » + « Fin à HH:MM » au
   centre, Pause (contour blanc) et Stop (rouge) à droite. En pause, l'heure de fin laisse la
   place à « En pause » ; à l'arrêt, au motif.
-- **Recette guidée** : le chrome sombre s'applique pendant un travail machine ; la colonne de
-  guidage reste inchangée.
+- **Recette guidée** : la barre haute reste transparente, la barre machine sombre s'applique
+  pendant un travail machine ; la colonne de guidage reste inchangée.
 
 Aucune règle machine n'est modifiée : le pattern ne lit que `Snapshot` et ne fait qu'appeler les
 commandes existantes (Pause, Stop, `adjust`).

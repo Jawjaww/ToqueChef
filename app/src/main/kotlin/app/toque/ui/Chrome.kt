@@ -174,20 +174,20 @@ private class ScrollingLabel(c: Context, size: Float, color: Int, face: Typeface
 /** Barre supérieure : retour, titre, état de la base, heure. */
 class TopBar(private val a: MainActivity) : LinearLayout(a) {
     /** Même chevron que les pastilles de page, tourné vers la gauche. */
-    private val back = Ui.chevron(a, T.BAR_TEXT, flip = true)
+    private val back = Ui.chevron(a, Ui.ACCENT, flip = true)
     // Le libellé dit où l'on RETOURNE, pas où l'on est. Deux lignes, comme la maquette :
     // la destination, puis « Retour » en plus discret.
-    private val parentLabel = Ui.text(a, "", 22f, T.BAR_TEXT, Ui.MEDIUM).apply {
+    private val parentLabel = Ui.text(a, "", 22f, T.TEXT2, Ui.MEDIUM).apply {
         maxWidth = Ui.u(Ui.widthUnits * 0.42f)
         isSingleLine = true
         ellipsize = TextUtils.TruncateAt.MARQUEE
         marqueeRepeatLimit = -1
         isSelected = true
     }
-    private val returnLabel = Ui.text(a, tr("Retour"), 20f, T.BAR_MUTED, Ui.MEDIUM)
+    private val returnLabel = Ui.text(a, tr("Retour"), 20f, T.TEXT3, Ui.MEDIUM)
     private val lid = Ui.chip(a, tr("Couvercle ouvert"), Icon.Kind.LID, Ui.WARN, Ui.WARN_WASH)
-    private val temp = Ui.chip(a, "", Icon.Kind.THERMO, T.BAR_TEXT, T.SURFACE)
-    private val link = Ui.chip(a, "", Icon.Kind.LINK, T.BAR_TEXT, T.SURFACE)
+    private val temp = Ui.chip(a, "", Icon.Kind.THERMO, T.TEXT2, T.SURFACE)
+    private val link = Ui.chip(a, "", Icon.Kind.LINK, T.TEXT2, T.SURFACE2)
     private val brand = Ui.horizontal(a, Gravity.CENTER)
     private lateinit var brandRow: LinearLayout
     private lateinit var center: LinearLayout
@@ -196,11 +196,11 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
     private val sep = View(a)
     private val homeSep = View(a)
     private val actionRow = Ui.horizontal(a, Gravity.CENTER_VERTICAL)
-    private val actionIcon = Icon(a, Icon.Kind.BOOK, T.BAR_TEXT)
-    private val actionLabel = Ui.text(a, "", 20f, T.BAR_TEXT, Ui.MEDIUM)
+    private val actionIcon = Icon(a, Icon.Kind.BOOK, T.TEXT2)
+    private val actionLabel = Ui.text(a, "", 20f, T.TEXT2, Ui.MEDIUM)
     private var action: HeaderAction? = null
     private var centerWidth = 0
-    private val clock = Ui.text(a, "", 22f, T.BAR_TEXT, Ui.LIGHT).apply { isSingleLine = true; maxLines = 1 }
+    private val clock = Ui.text(a, "", 22f, T.TEXT, Ui.LIGHT).apply { isSingleLine = true; maxLines = 1 }
     private val home = barIcon(app.toque.R.drawable.ic_home)
     private lateinit var backRow: LinearLayout
     private val handler = Handler(Looper.getMainLooper())
@@ -224,7 +224,7 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         orientation = HORIZONTAL
         setGravity(Gravity.CENTER_VERTICAL)
         setPadding(Ui.u(12), 0, Ui.u(12), 0)
-        background = Ui.bar(T.BAR_DARK, top = 0f, bottom = 18f)
+        background = null
 
         back.setOnClickListener { a.back() }
 
@@ -243,14 +243,14 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
 
         // Marque centrée, encadrée de deux filets fins.
         brand.addView(Icon(a, Icon.Kind.CHEF_HAT, Ui.ACCENT), LayoutParams(Ui.u(30), Ui.u(30)).apply { rightMargin = Ui.u(10) })
-        brand.addView(Ui.text(a, "Toque", 24f, T.BAR_TEXT, Ui.MEDIUM))
+        brand.addView(Ui.text(a, "Toque", 24f, T.TEXT, Ui.MEDIUM))
         brandRow = Ui.horizontal(a, Gravity.CENTER)
         brandRow.addView(brand)
         addView(brandRow, LayoutParams(Ui.WRAP, Ui.MATCH))
 
         // Mode contexte : au centre, le nom de la recette ou du programme.
-        centerTitle = ScrollingLabel(a, 28f, T.BAR_TEXT, Ui.BOLD)
-        centerSubtitle = Ui.text(a, "", 20f, T.BAR_MUTED, Ui.MEDIUM)
+        centerTitle = ScrollingLabel(a, 28f, T.TEXT, Ui.BOLD)
+        centerSubtitle = Ui.text(a, "", 20f, T.TEXT2, Ui.MEDIUM)
         center = Ui.vertical(a, Gravity.CENTER)
         center.addView(centerTitle, LayoutParams(Ui.MATCH, LayoutParams.WRAP_CONTENT))
         center.addView(centerSubtitle, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
@@ -266,7 +266,7 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         center.visibility = View.GONE
 
         // Action facultative (Sommaire…), en pastille fantôme à contour clair.
-        actionRow.background = Ui.round(T.CLEAR, 999f, T.BAR_BORDER, 1f)
+        actionRow.background = Ui.round(T.SURFACE, 999f, T.STROKE, 1f)
         actionRow.setPadding(Ui.u(10), Ui.u(6), Ui.u(12), Ui.u(6))
         actionRow.addView(actionIcon, LayoutParams(Ui.u(24), Ui.u(24)).apply { rightMargin = Ui.u(8) })
         actionRow.addView(actionLabel)
@@ -279,11 +279,11 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         right.addView(lid, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
         right.addView(temp, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
         right.addView(link, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
-        sep.setBackgroundColor(T.BAR_BORDER)
+        sep.setBackgroundColor(T.STROKE)
         right.addView(sep, LayoutParams(Ui.u(1), Ui.u(26)).apply { rightMargin = Ui.u(12) })
         right.addView(clock, Ui.lp(Ui.WRAP, Ui.WRAP, r = 0))
         // L'heure ne touche plus la maison : filet et air avant le bouton d'accueil.
-        homeSep.setBackgroundColor(T.BAR_BORDER)
+        homeSep.setBackgroundColor(T.STROKE)
         right.addView(homeSep, LayoutParams(Ui.u(1), Ui.u(26)).apply {
             leftMargin = Ui.u(10)
             rightMargin = Ui.u(10)
@@ -341,19 +341,21 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         homeSep.visibility = if (canGoBack) View.VISIBLE else View.GONE
     }
 
-    /** La barre est toujours sombre ; seul le contenu du centre change. */
+    /** Barre sans fond : seuls les contrôles se posent sur le contenu. */
     fun setChrome(style: ChromeStyle) {
-        background = Ui.bar(T.BAR_DARK, top = 0f, bottom = 18f)
-        parentLabel.setTextColor(T.BAR_TEXT)
-        returnLabel.setTextColor(T.BAR_MUTED)
-        back.color = T.BAR_TEXT
-        clock.setTextColor(T.BAR_TEXT)
-        sep.setBackgroundColor(T.BAR_BORDER)
-        homeSep.setBackgroundColor(T.BAR_BORDER)
+        background = null
+        parentLabel.setTextColor(T.TEXT2)
+        returnLabel.setTextColor(T.TEXT3)
+        back.color = Ui.ACCENT
+        clock.setTextColor(T.TEXT)
+        sep.setBackgroundColor(T.STROKE)
+        homeSep.setBackgroundColor(T.STROKE)
         home.setColorFilter(T.BAR_TEXT, android.graphics.PorterDuff.Mode.SRC_IN)
         home.background = Ui.round(T.BRAND, 8f)
-        link.background = Ui.round(T.CLEAR, 40f)
-        linkInk(T.BAR_TEXT)
+        link.background = Ui.round(T.SURFACE2, 40f)
+        linkInk(T.TEXT2)
+        actionRow.background = Ui.round(T.SURFACE, 999f, T.STROKE, 1f)
+        actionLabel.setTextColor(T.TEXT2)
 
         if (style is ChromeStyle.Context) {
             brandRow.visibility = View.GONE
@@ -366,7 +368,7 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
             if (a != null) {
                 actionLabel.text = a.label
                 actionIcon.set(a.icon)
-                actionIcon.color = T.BAR_TEXT
+                actionIcon.color = T.TEXT2
                 actionRow.visibility = View.VISIBLE
             } else {
                 actionRow.visibility = View.GONE
