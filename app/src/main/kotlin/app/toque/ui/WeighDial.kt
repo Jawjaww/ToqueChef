@@ -28,7 +28,7 @@ class WeighDial(c: Context) : FrameLayout(c) {
         visibility = View.GONE
     }
     private val arrow = Ui.arrowInto(c)
-    private val tare = Ui.button(c, tr("Tare"), Ui.Style.PRIMARY, Icon.Kind.SCALE, height = 52, textSize = 20f) {
+    private val tare = Ui.button(c, tr("Tare"), Ui.Style.PRIMARY, Icon.Kind.SCALE, height = 44, textSize = 20f) {
         onTare?.invoke()
     }.apply {
         background = Ui.round(T.ACCENT, 999f)
@@ -50,9 +50,10 @@ class WeighDial(c: Context) : FrameLayout(c) {
             start()
         }
         val content = Ui.vertical(c, Gravity.CENTER)
-        content.addView(photo, Ui.lp(Ui.u(150), Ui.u(150)))
-        content.addView(arrow, Ui.lp(Ui.u(36), Ui.u(36), t = 2))
-        content.addView(tare, Ui.lp(Ui.MATCH, Ui.u(52), t = 12))
+        // La flèche est AU-DESSUS du bol : elle tombe dedans.
+        content.addView(arrow, Ui.lp(Ui.u(36), Ui.u(36)))
+        content.addView(photo, Ui.lp(Ui.u(150), Ui.u(150), t = 2))
+        content.addView(tare, Ui.lp(Ui.WRAP, Ui.u(44), t = 12))
         addView(content, LayoutParams(Ui.MATCH, Ui.WRAP, Gravity.CENTER).apply {
             leftMargin = Ui.u(40)
             rightMargin = Ui.u(40)
