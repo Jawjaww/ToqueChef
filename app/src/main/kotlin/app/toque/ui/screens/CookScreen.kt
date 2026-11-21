@@ -170,7 +170,10 @@ class CookScreen(
         content.addView(text)
 
         // Poids mesuré / cible, sur la carte : le médaillon de droite ne garde que l'outil.
-        weighLine = Ui.text(c, "", 24f, Ui.TEXT, Ui.MEDIUM).apply { visibility = View.GONE }
+        weighLine = Ui.text(c, "", 24f, Ui.TEXT, Ui.MEDIUM).apply {
+            visibility = View.GONE
+            gravity = Gravity.CENTER_HORIZONTAL
+        }
         content.addView(weighLine, Ui.lp(t = 6))
 
         // Un seul bloc de réglages : durée · température · vitesse.
