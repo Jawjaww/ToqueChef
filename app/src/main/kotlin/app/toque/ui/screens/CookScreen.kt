@@ -177,14 +177,13 @@ class CookScreen(
 
         // Hauteur minimale : le numéro filigrane (150) doit tenir au-dessus du bouton vert,
         // même quand le texte de l'étape est court. Le ressort pousse l'action en bas.
-        content.minimumHeight = Ui.u(238)
+        content.minimumHeight = Ui.u(216)
         content.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 0, 1f))
 
         actionBox = Ui.vertical(c, Gravity.CENTER_VERTICAL)
         content.addView(actionBox, Ui.lp(Ui.MATCH, Ui.WRAP, t = 24))
 
-        body.addView(content, FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
-        content.layoutParams.height = Ui.u(238)
+        body.addView(content, FrameLayout.LayoutParams(Ui.MATCH, Ui.u(216)))
         card.addView(body, Ui.lp(Ui.MATCH, Ui.WRAP))
 
         // Pied hors carte, sur la photo.
