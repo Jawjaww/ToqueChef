@@ -234,6 +234,53 @@ object Ui {
      * Une légère zone pleine (60 % de la hauteur) garantit le contraste des contrôles, puis
      * le fondu rejoint la photo. Aucun flou, aucune couche plein écran.
      */
+    /**
+     * Corps de la carte d'étape : contenu en haut, action en bas, numéro en filigrane.
+     * La hauteur vaut max(minimumHeight, contenu + respiration + action), jamais une somme
+     * implicite de FrameLayout (qui superpose et rogne).
+     */
+    class StepCardBody(c: Context) : FrameLayout(c) {
+        var topContent: View? = null
+        var bottomAction: View? = null
+        var numeral: View? = null
+        var gap: Int = 0
+
+        init {
+            clipChildren = false
+            clipToPadding = false
+        }
+
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            val width = MeasureSpec.getSize(widthMeasureSpec)
+            val exactWidth = MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY)
+            val unbounded = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+            val content = topContent
+            val action = bottomAction
+            content?.measure(exactWidth, unbounded)
+            action?.measure(exactWidth, unbounded)
+            val contentH = content?.measuredHeight ?: 0
+            val actionH = action?.measuredHeight ?: 0
+            val desired = maxOf(minimumHeight, contentH + gap + actionH)
+            setMeasuredDimension(width, desired)
+            content?.measure(exactWidth, MeasureSpec.makeMeasureSpec(contentH, MeasureSpec.EXACTLY))
+            action?.measure(exactWidth, MeasureSpec.makeMeasureSpec(actionH, MeasureSpec.EXACTLY))
+            numeral?.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.AT_MOST), unbounded)
+        }
+
+        override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+            val w = r - l
+            val h = b - t
+            topContent?.layout(0, 0, w, topContent?.measuredHeight ?: 0)
+            val action = bottomAction
+            if (action != null) action.layout(0, h - action.measuredHeight, w, h)
+            val num = numeral
+            if (num != null) {
+                val numW = num.measuredWidth
+                num.layout(w - numW - u(2), -u(16), w - u(2), -u(16) + num.measuredHeight)
+            }
+        }
+    }
+
     fun topScrim(c: Context): View = TopScrim(c, fromBottom = false)
 
     fun bottomScrim(c: Context): View = TopScrim(c, fromBottom = true)

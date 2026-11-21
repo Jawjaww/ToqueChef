@@ -123,18 +123,16 @@ class CookScreen(
 
         // Corps de la carte : le numéro d'étape est un simple calque derrière les écritures,
         // il ne prend aucune hauteur. Le titre est donc la première ligne de la carte.
-        val body = FrameLayout(c)
-        body.clipChildren = false
-        body.clipToPadding = false
+        val body = Ui.StepCardBody(c)
+        body.gap = Ui.u(20)
+        body.minimumHeight = Ui.u(226)
         stepNumber = Ui.text(c, "", 150f, T.STEP_GHOST, Ui.BOLD).apply {
             gravity = Gravity.END or Gravity.TOP
             isSingleLine = true
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
-        body.addView(stepNumber, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.END or Gravity.TOP).apply {
-            topMargin = -Ui.u(16)
-            rightMargin = Ui.u(2)
-        })
+        body.addView(stepNumber)
+        body.numeral = stepNumber
 
         val content = Ui.vertical(c)
         val titleRow = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
@@ -174,16 +172,12 @@ class CookScreen(
 
         details = Ui.vertical(c)
         content.addView(details, Ui.lp(t = 8))
-
-        // Le corps a une hauteur minimale (numéro 150 + respiration + bouton 64), mais il
-        // grandit avec le contenu : le bouton reste posé en bas, jamais rogné.
-        body.minimumHeight = Ui.u(234)
-        body.addView(content, FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP, Gravity.TOP))
+        body.topContent = content
+        body.addView(content)
 
         actionBox = Ui.vertical(c, Gravity.CENTER_VERTICAL)
-        body.addView(actionBox, FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP, Gravity.BOTTOM).apply {
-            topMargin = Ui.u(24)
-        })
+        body.bottomAction = actionBox
+        body.addView(actionBox)
 
         card.addView(body, Ui.lp(Ui.MATCH, Ui.WRAP))
 

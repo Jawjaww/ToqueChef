@@ -131,6 +131,9 @@ voile léger sur la photo. La carte porte le **numéro d'étape en filigrane** (
 droite. En dessous, le contexte 24 px sur **4 lignes maximum** (le texte intégral reste dans
 le Sommaire), l'intitulé « Réglages » et son bloc unique si l'étape a une machine, puis le
 bouton vert. Plus de badge de progression, plus de pesée ni de pied dans la carte.
+La hauteur du corps est calculée explicitement : contenu + respiration + action, avec un
+minimum de 226 px (numéro 150 + 12 + bouton 64) pour que le filigrane et le bouton cohabitent
+sans jamais se chevaucher ni se rogner.
 
 La **pesée** vit dans un médaillon circulaire blanc à anneau vert, posé à droite de la carte :
 « PESER 300 G », la valeur live et « Tare » en **pastille verte avec ombre**. Il n'apparaît
