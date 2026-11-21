@@ -477,9 +477,8 @@ class CookScreen(
      */
     /** Outil de l'étape : celui nommé en fin de consigne, ou la lame pour un Turbo. */
     private fun accessoryOf(step: Step, machine: StepMachine?): ToolHint? {
-        if (machine?.program == StepProgram.TURBO) {
-            return ToolHint("accessories/blade_256.webp", tr("Lame"), intoBowl = false)
-        }
+        // Un pas Turbo n'a pas de panneau d'outil : la lame est dans la pastille d'impulsion.
+        if (machine?.program == StepProgram.TURBO) return null
         val sub = stepSubtitle(step, machine)
         val cut = sub.lastIndexOf(" · ")
         if (cut < 0) return null
@@ -711,7 +710,13 @@ class CookScreen(
                 elevation = 0f
                 isClickable = true
                 setPadding(Ui.u(24), Ui.u(24), Ui.u(24), Ui.u(24))
-                addView(Icon(c, Icon.Kind.BOLT, T.SURFACE), LinearLayout.LayoutParams(Ui.u(46), Ui.u(46)))
+                addView(
+                    ImageView(c).apply {
+                        scaleType = ImageView.ScaleType.FIT_CENTER
+                        DesignAssets.bitmap(c, "accessories/blade_256.webp")?.let { setImageBitmap(it) }
+                    },
+                    LinearLayout.LayoutParams(Ui.u(64), Ui.u(64)),
+                )
                 addView(
                     Ui.text(c, tr("Impulsion"), 24f, T.SURFACE, Ui.MEDIUM),
                     LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { topMargin = Ui.u(4) },
