@@ -93,6 +93,7 @@ class CookScreen(
     private lateinit var adjustedCheck: Icon
     private lateinit var personnaliser: View
     private lateinit var settingsCaption: TextView
+    private lateinit var settingsRow: LinearLayout
     private lateinit var stepTitle: TextView
     private lateinit var text: TextView
     private var bgView: View? = null
@@ -144,21 +145,6 @@ class CookScreen(
         val titleRow = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
         stepTitle = Ui.text(c, "", 40f, Ui.TEXT, Ui.BOLD)
         titleRow.addView(stepTitle, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        adjustedCheck = Icon(c, Icon.Kind.CHECK, Ui.ACCENT).apply {
-            contentDescription = tr("Ajusté")
-            visibility = View.GONE
-        }
-        titleRow.addView(adjustedCheck, LinearLayout.LayoutParams(Ui.u(22), Ui.u(22)).apply { rightMargin = Ui.u(8) })
-        val personnaliserRow = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
-        personnaliserRow.addView(Icon(c, Icon.Kind.SETTINGS, Ui.TEXT2), LinearLayout.LayoutParams(Ui.u(20), Ui.u(20)).apply { rightMargin = Ui.u(6) })
-        personnaliserRow.addView(Ui.text(c, tr("Personnaliser"), 20f, Ui.TEXT2, Ui.MEDIUM).apply {
-            paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
-        })
-        personnaliserRow.isClickable = true
-        personnaliserRow.contentDescription = tr("Personnaliser")
-        personnaliserRow.setOnClickListener { editStep() }
-        personnaliser = personnaliserRow
-        titleRow.addView(personnaliser, Ui.lp(Ui.WRAP, Ui.WRAP))
         content.addView(titleRow)
 
         text = Ui.text(c, "", 24f, Ui.TEXT2).apply {
@@ -170,7 +156,23 @@ class CookScreen(
 
         // Un seul bloc de réglages : durée · température · vitesse.
         settingsCaption = Ui.text(c, tr("Réglages"), 20f, Ui.TEXT3, Ui.MEDIUM)
-        content.addView(settingsCaption, Ui.lp(t = 20))
+        adjustedCheck = Icon(c, Icon.Kind.CHECK, Ui.ACCENT).apply {
+            contentDescription = tr("Ajusté")
+            visibility = View.GONE
+        }
+        val gear = Ui.horizontal(c, Gravity.CENTER_VERTICAL).apply {
+            addView(Icon(c, Icon.Kind.SETTINGS, Ui.TEXT2), LinearLayout.LayoutParams(Ui.u(20), Ui.u(20)))
+            isClickable = true
+            contentDescription = tr("Personnaliser")
+            setOnClickListener { editStep() }
+        }
+        personnaliser = gear
+        settingsRow = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
+        settingsRow.addView(settingsCaption, Ui.lp(Ui.WRAP, Ui.WRAP))
+        settingsRow.addView(adjustedCheck, LinearLayout.LayoutParams(Ui.u(20), Ui.u(20)).apply { leftMargin = Ui.u(8) })
+        settingsRow.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 1, 1f))
+        settingsRow.addView(gear, Ui.lp(Ui.WRAP, Ui.WRAP))
+        content.addView(settingsRow, Ui.lp(t = 20))
         panel = Ui.vertical(c)
         panel.background = Ui.round(Ui.SURFACE2, 18f)
         panel.setPadding(Ui.u(16), Ui.u(16), Ui.u(16), Ui.u(16))
@@ -356,7 +358,7 @@ class CookScreen(
                 text.text = tr("Cette recette ne contient pas d'étapes.")
                 weighDial?.visibility = View.GONE
                 prevButton.visibility = View.INVISIBLE
-                settingsCaption.visibility = View.GONE
+                settingsRow.visibility = View.GONE
                 panel.removeAllViews()
                 panel.visibility = View.GONE
                 details.removeAllViews()
@@ -431,12 +433,12 @@ class CookScreen(
         details.removeAllViews()
         val m = machineAt(index)
         if (m == null) {
-            settingsCaption.visibility = View.GONE
+            settingsRow.visibility = View.GONE
             panel.visibility = View.GONE
             details.visibility = View.GONE
             return
         }
-        settingsCaption.visibility = View.VISIBLE
+        settingsRow.visibility = View.VISIBLE
         panel.visibility = View.VISIBLE
         val row = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
         if (m.program == StepProgram.TURBO) {
@@ -685,7 +687,7 @@ class CookScreen(
     private fun secondary(label: String, icon: Icon.Kind, onClick: () -> Unit) {
         actionBox.addView(
             Ui.button(c, label, Ui.Style.SECONDARY, icon, height = 52, textSize = 20f) { onClick() },
-            LinearLayout.LayoutParams(Ui.MATCH, Ui.u(52)),
+            LinearLayout.LayoutParams(Ui.MATCH, Ui.u(52)).apply { topMargin = Ui.u(12) },
         )
     }
 
