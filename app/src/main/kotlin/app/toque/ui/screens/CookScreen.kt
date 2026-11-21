@@ -157,14 +157,7 @@ class CookScreen(
         }
         content.addView(text)
 
-        // Photo de l'outil nommé par l'étape, sur le blanc de la carte.
-        accessoryRow = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
-        accessoryPhoto = ImageView(c).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
-        accessoryRow.addView(accessoryPhoto, LinearLayout.LayoutParams(Ui.u(56), Ui.u(56)))
-        accessoryLabel = Ui.text(c, "", 20f, Ui.TEXT2, Ui.MEDIUM)
-        accessoryRow.addView(accessoryLabel, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { leftMargin = Ui.u(16) })
-        accessoryRow.visibility = View.GONE
-        content.addView(accessoryRow, Ui.lp(t = 10))
+
 
         // Un seul bloc de réglages : durée · température · vitesse.
         settingsCaption = Ui.text(c, tr("Réglages"), 20f, Ui.TEXT3, Ui.MEDIUM)
@@ -267,6 +260,20 @@ class CookScreen(
         root.addView(dial, FrameLayout.LayoutParams(Ui.u(335), Ui.u(335), Gravity.END or Gravity.CENTER_VERTICAL).apply {
             rightMargin = Ui.u(104)
             bottomMargin = Ui.u(35)
+        })
+
+        // L'outil quitte la carte : petite pastille blanche en bas à droite, au-dessus du saut.
+        accessoryRow = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
+        accessoryRow.background = Ui.round(T.CARD_WHITE, 999f)
+        accessoryRow.setPadding(Ui.u(10), Ui.u(8), Ui.u(18), Ui.u(8))
+        accessoryPhoto = ImageView(c).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
+        accessoryRow.addView(accessoryPhoto, LinearLayout.LayoutParams(Ui.u(48), Ui.u(48)))
+        accessoryLabel = Ui.text(c, "", 20f, Ui.TEXT2, Ui.MEDIUM)
+        accessoryRow.addView(accessoryLabel, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { leftMargin = Ui.u(12) })
+        accessoryRow.visibility = View.GONE
+        root.addView(accessoryRow, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.END or Gravity.BOTTOM).apply {
+            rightMargin = Ui.u(44)
+            bottomMargin = Ui.u(72)
         })
 
         // Contrôle Turbo hors carte, à droite, comme le médaillon de pesée.

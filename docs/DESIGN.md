@@ -129,9 +129,8 @@ voile léger sur la photo. La carte porte le **numéro d'étape en filigrane** (
 **ligne de titre** : le titre de l'étape
 (premier mot, 40 px) seul. En dessous, le contexte 24 px sur **4 lignes maximum** (le texte
 intégral reste dans le Sommaire) ; quand la fin de la consigne nomme un outil
-(« Bol mixeur », « Pétrin », « Panier de cuisson »), sa **photo 56 px** (webp
-`assets/accessories`, transparent) s'affiche sur le blanc de la carte avec son nom à droite, et
-le « · outil » est retiré du contexte pour ne pas le répéter. Un pas Turbo montre la **lame**.
+(« Bol mixeur », « Pétrin », « Panier de cuisson »), il sort de la carte : une **pastille blanche en bas à droite** (photo 48 px + nom) le montre,
+au-dessus du pied, et le « · outil » est retiré du contexte pour ne pas le répéter. Un pas Turbo montre la **lame**.
 Une étape déjà faite masque la ligne d'outil (le nom est aussi retiré du contexte). La carte n'a
 **aucune ombre** ; son haut reste sous la barre (garde-fou à 82 px).
 Puis le bloc « Réglages » (avec l'engrenage à sa droite) si l'étape a une machine, et le bouton
