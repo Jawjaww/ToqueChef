@@ -226,7 +226,7 @@ object Ui {
             paint.shader = LinearGradient(
                 0f, 0f, 0f, h.toFloat(),
                 intArrayOf(T.SCRIM_TOP, T.SCRIM_TOP, T.CLEAR),
-                floatArrayOf(0f, 0.6f, 1f),
+                floatArrayOf(0f, 0.83f, 1f),
                 Shader.TileMode.CLAMP,
             )
         }
