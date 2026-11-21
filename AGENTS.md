@@ -187,6 +187,27 @@ and `gradlew :app:assembleRelease`. Interface texts are written in French and wr
 Motor safety rules live in `core/.../machine/Safety.kt` and are enforced by `MachineController`:
 keep them strict, and add a test in `ControllerTest` for any behaviour change.
 
+### Step card geometry (do not regress)
+
+The step card (`CookScreen`) is the most regression-prone screen. Keep these invariants:
+
+- Screen is 1024×600, top bar 70 px. The card is centred on the **screen**, not on the area
+  below the top bar: `CENTER_VERTICAL` + `bottomMargin = 35 px`.
+- The card body is **measured explicitly**: height = content + 20 px + action, with a minimum of
+  226 px (numeral 150 + 12 + button 64). Never put content and action as siblings of a
+  `FrameLayout` (it stacks them and clips the text); never give the body a fixed height (it
+  clips the button). `Ui.StepCardBody` exists for this.
+- The numeral is a 150 px watermark behind the text (`clipChildren = false`), 16 px from the top
+  and 2 px inside the body's right edge. It must stay fully visible, above the action.
+- The card, the weighing medallion (335 px, `rightMargin = 104`) and the Turbo pastille (230 px,
+  `rightMargin = 64`) share the same vertical centre (`translationY = -35`); they are aligned
+  with each other and with the screen centre.
+- The footer sits at the bottom left on one line (`Étape précédente | Arrêter la recette`) over a
+  full-width 80 px, 40 % veil. The Turbo step hides the machine bar and its 3 s warning: it is a
+  pulse, not a programme.
+- Before shipping, capture steps 6 (4-line context + weighing), 9 (Turbo), 5 (short) and one
+  active/stopped state; check that no text or button is clipped and the three centres line up.
+
 Colours live only in `app/src/main/kotlin/app/toque/ui/design/` — `DesignTest.noLiteralColorsOutsideDesignPackage`
 fails the build on any `0xRRGGBB`/`#RRGGBB` literal anywhere else. When a change seems to need a
 colour outside that package, do not add the literal: name it in the design package, and tell the

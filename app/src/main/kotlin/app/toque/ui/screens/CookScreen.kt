@@ -247,7 +247,7 @@ class CookScreen(
         panel.visibility = View.GONE
         turboPanel = panel
         root.addView(panel, FrameLayout.LayoutParams(Ui.u(335), Ui.WRAP, Gravity.END or Gravity.CENTER_VERTICAL).apply {
-            rightMargin = Ui.u(104)
+            rightMargin = Ui.u(64)
         })
         panel.translationY = -Ui.u(35).toFloat()
         // Les deux centres doivent être alignés : la carte est centrée avec son pied, le
