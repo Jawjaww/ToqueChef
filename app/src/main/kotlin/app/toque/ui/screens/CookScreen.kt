@@ -153,7 +153,7 @@ class CookScreen(
         text = Ui.text(c, "", 24f, Ui.TEXT2).apply {
             maxLines = 5
             ellipsize = TextUtils.TruncateAt.END
-            setLineSpacing(0f, 1.15f)
+            setLineSpacing(0f, 1.075f)
         }
         content.addView(text)
 
@@ -265,9 +265,9 @@ class CookScreen(
         // L'outil quitte la carte : petite pastille blanche en bas à droite, au-dessus du saut.
         accessoryRow = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
         accessoryRow.background = Ui.round(T.CARD_WHITE, 999f)
-        accessoryRow.setPadding(Ui.u(10), Ui.u(8), Ui.u(18), Ui.u(8))
+        accessoryRow.setPadding(Ui.u(8), Ui.u(8), Ui.u(18), Ui.u(8))
         accessoryPhoto = ImageView(c).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
-        accessoryRow.addView(accessoryPhoto, LinearLayout.LayoutParams(Ui.u(48), Ui.u(48)))
+        accessoryRow.addView(accessoryPhoto, LinearLayout.LayoutParams(Ui.u(56), Ui.u(56)))
         accessoryLabel = Ui.text(c, "", 20f, Ui.TEXT2, Ui.MEDIUM)
         accessoryRow.addView(accessoryLabel, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { leftMargin = Ui.u(12) })
         accessoryRow.visibility = View.GONE
@@ -1155,7 +1155,7 @@ class CookScreen(
         if (activeJob()) {
             card.addView(
                 Ui.text(c, tr("Navigation verrouillée pendant le programme"), 20f, Ui.WARN, Ui.MEDIUM)
-                    .apply { setLineSpacing(0f, 1.15f) },
+                    .apply { setLineSpacing(0f, 1.075f) },
                 Ui.lp(t = 10),
             )
         }
@@ -1234,7 +1234,7 @@ class CookScreen(
         row.addView(badge, LinearLayout.LayoutParams(Ui.u(36), Ui.u(36)).apply { rightMargin = Ui.u(14) })
         val col = Ui.vertical(c)
         val body = step.text.ifBlank { machine?.summary ?: "" }
-        col.addView(Ui.text(c, body, 21f, if (i in done) Ui.TEXT2 else Ui.TEXT).apply { setLineSpacing(0f, 1.15f) })
+        col.addView(Ui.text(c, body, 21f, if (i in done) Ui.TEXT2 else Ui.TEXT).apply { setLineSpacing(0f, 1.075f) })
         val chips = Ui.horizontal(c)
         if (state.isNotEmpty()) {
             val icon = when {
