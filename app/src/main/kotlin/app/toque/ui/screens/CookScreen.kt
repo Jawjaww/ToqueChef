@@ -169,7 +169,9 @@ class CookScreen(
         }
         content.addView(text)
 
-
+        // Poids mesuré / cible, sur la carte : le médaillon de droite ne garde que l'outil.
+        weighLine = Ui.text(c, "", 24f, Ui.TEXT, Ui.MEDIUM).apply { visibility = View.GONE }
+        content.addView(weighLine, Ui.lp(t = 6))
 
         // Un seul bloc de réglages : durée · température · vitesse.
         adjustedCheck = Icon(c, Icon.Kind.CHECK, Ui.ACCENT).apply {
@@ -422,8 +424,10 @@ class CookScreen(
             stepNumber.text = "%02d".format(index + 1)
             val detected = accessoryOf(step, machine)
             val w = step.weigh
-            weighLine.visibility = if (w != null) View.VISIBLE else View.GONE
-            if (w != null) weighLine.text = weighText(a.snapshot.weightG, w.grams, a.snapshot.hasSample)
+            if (::weighLine.isInitialized) {
+                weighLine.visibility = if (w != null) View.VISIBLE else View.GONE
+                if (w != null) weighLine.text = weighText(a.snapshot.weightG, w.grams, a.snapshot.hasSample)
+            }
             val body = if (machine?.program == StepProgram.TURBO) {
                 tr("%d impulsions sur la touche Turbo", maxOf(1, machine.pulses))
             } else {
@@ -1090,7 +1094,7 @@ class CookScreen(
         val w = recipe.steps[index].weigh
         if (w != null) {
             weighDial?.update(s.weightG, w.grams, s.hasSample)
-            weighLine.text = weighText(s.weightG, w.grams, s.hasSample)
+            if (::weighLine.isInitialized) weighLine.text = weighText(s.weightG, w.grams, s.hasSample)
         }
         turboBtn?.let { t ->
             t.isEnabled = !s.busy || s.turboActive
