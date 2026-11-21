@@ -97,14 +97,27 @@ internal object Knob {
      * fenêtré à zéro avant ce bord : sans cela, le clip carré du conteneur trancherait l'ombre et
      * l'on verrait un rectangle (le défaut corrigé plus tôt).
      */
-    fun drawShadow(canvas: Canvas, cx: Float, cy: Float, r: Float, clipRadius: Float) {
+    fun drawShadow(
+        canvas: Canvas,
+        cx: Float,
+        cy: Float,
+        r: Float,
+        clipRadius: Float,
+        alpha: Float = 0.66f,
+        blurRatio: Float = SHADOW_BLUR,
+        offXRatio: Float = SHADOW_OFF_X,
+        offYRatio: Float = SHADOW_OFF_Y,
+    ) {
         val room = clipRadius - r
         // Pas de place entre le bouton et le bord de la vue : mieux vaut aucune ombre qu'une
         // ombre tranchée par le clip carré.
         if (room < 1f) return
         val side = (clipRadius * 2f).toInt() + 2
-        val key = side * 4096 + room.toInt().coerceIn(0, 4095)
-        val bitmap = shadowCache.getOrPut(key) { buildShadow(side, r, room) }
+        val soft = (alpha * 1000).toInt()
+        val blurKey = (blurRatio * 1000).toInt()
+        val offKey = ((offXRatio + 1f) * 500).toInt() * 4000 + ((offYRatio + 1f) * 500).toInt()
+        val key = side * 4096 + room.toInt().coerceIn(0, 4095) + soft * 131072 + blurKey * 64 + offKey * 2
+        val bitmap = shadowCache.getOrPut(key) { buildShadow(side, r, room, alpha, blurRatio, offXRatio, offYRatio) }
         // Le bitmap fait side = 2 × clipRadius + 2 : on le cale sur le même axe que le disque,
         // sinon l'ombre et son trou intérieur sont décalés d'un pixel.
         canvas.drawBitmap(bitmap, cx - side / 2f, cy - side / 2f, shadowPaint)
@@ -119,14 +132,22 @@ internal object Knob {
     /** Rayon de flou : c'est lui qui empêche l'ombre de lire comme un trait. */
     private const val SHADOW_BLUR = 0.17f
 
-    private fun buildShadow(side: Int, r: Float, room: Float): Bitmap {
+    private fun buildShadow(
+        side: Int,
+        r: Float,
+        room: Float,
+        alpha: Float,
+        blurRatio: Float,
+        offXRatio: Float,
+        offYRatio: Float,
+    ): Bitmap {
         val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
         val pixels = IntArray(side * side)
         val center = side / 2f
         val rgb = SHADE and 0x00FFFFFF
-        val offX = r * SHADOW_OFF_X
-        val offY = r * SHADOW_OFF_Y
-        val blur = r * SHADOW_BLUR
+        val offX = r * offXRatio
+        val offY = r * offYRatio
+        val blur = r * blurRatio
         val rim = r * BEVEL_EDGE
         for (y in 0 until side) {
             for (x in 0 until side) {
@@ -149,7 +170,7 @@ internal object Knob {
                 // Fenêtre : l'ombre s'éteint avant le bord de la vue (aucune arête droite).
                 val window = 1f - smooth(0.75f, 1f, (dDial - rim) / room)
                 if (window <= 0f) continue
-                val a = (0.66f * body * window * disc * 255f).toInt().coerceIn(0, 255)
+                val a = (alpha * body * window * disc * 255f).toInt().coerceIn(0, 255)
                 if (a > 0) pixels[y * side + x] = (a shl 24) or rgb
             }
         }

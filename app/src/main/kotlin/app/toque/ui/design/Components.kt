@@ -1071,6 +1071,12 @@ class TurboShadow(context: Context) : View(context) {
         if (side <= 0f) return
         val clipRadius = side / 2f
         val r = (clipRadius - margin).coerceAtLeast(1f)
-        Knob.drawShadow(canvas, width / 2f, height / 2f, r, clipRadius)
+        Knob.drawShadow(
+            canvas, width / 2f, height / 2f, r, clipRadius,
+            alpha = 0.30f,
+            blurRatio = 0.30f,
+            offXRatio = -0.02f,
+            offYRatio = 0.10f,
+        )
     }
 }
