@@ -98,39 +98,28 @@ object Ui {
     fun u(v: Float): Int = Math.round(v * scale)
     fun u(v: Int): Int = Math.round(v * scale)
 
-    /** Flèche néon qui plonge vers le bol : halo vert + cœur clair. */
+    /** Flèche verte pleine, simple et lisible : pointe vers le bas. */
     fun arrowInto(c: Context): View = object : View(c) {
-        private val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = T.ACCENT
-            style = Paint.Style.STROKE
-            strokeWidth = u(11f).toFloat()
-            strokeCap = Paint.Cap.ROUND
-            strokeJoin = Paint.Join.ROUND
-            maskFilter = BlurMaskFilter(u(10f).toFloat(), BlurMaskFilter.Blur.NORMAL)
+            style = Paint.Style.FILL
         }
-        private val core = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = T.OK
-            style = Paint.Style.STROKE
-            strokeWidth = u(3f).toFloat()
-            strokeCap = Paint.Cap.ROUND
-            strokeJoin = Paint.Join.ROUND
-        }
-
-        init { setLayerType(LAYER_TYPE_SOFTWARE, null) }
 
         override fun onDraw(canvas: Canvas) {
             val w = width.toFloat()
             val h = height.toFloat()
             val cx = w / 2f
-            val head = Path().apply {
-                moveTo(cx - w * 0.22f, h * 0.42f)
-                lineTo(cx, h * 0.80f)
-                lineTo(cx + w * 0.22f, h * 0.42f)
+            val arrow = Path().apply {
+                moveTo(cx - w * 0.34f, h * 0.38f)
+                lineTo(cx, h * 0.92f)
+                lineTo(cx + w * 0.34f, h * 0.38f)
+                lineTo(cx + w * 0.16f, h * 0.38f)
+                lineTo(cx + w * 0.16f, h * 0.08f)
+                lineTo(cx - w * 0.16f, h * 0.08f)
+                lineTo(cx - w * 0.16f, h * 0.38f)
+                close()
             }
-            for (p in listOf(glow, core)) {
-                canvas.drawLine(cx, h * 0.04f, cx, h * 0.72f, p)
-                canvas.drawPath(head, p)
-            }
+            canvas.drawPath(arrow, fill)
         }
     }
     fun uf(v: Float): Float = v * scale
