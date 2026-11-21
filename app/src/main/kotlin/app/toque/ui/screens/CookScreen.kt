@@ -200,9 +200,7 @@ class CookScreen(
         footer.addView(stopButton, Ui.lp(Ui.WRAP, Ui.WRAP))
 
         // Voile progressif sous la carte, identique au voile du haut (40 %), pour le pied blanc.
-        root.addView(Ui.bottomScrim(c), FrameLayout.LayoutParams(Ui.u(CARD_WIDTH), Ui.u(120), Gravity.START or Gravity.BOTTOM).apply {
-            leftMargin = Ui.u(44)
-        })
+        root.addView(Ui.bottomScrim(c), FrameLayout.LayoutParams(Ui.MATCH, Ui.u(70), Gravity.START or Gravity.BOTTOM))
 
         val left = Ui.vertical(c)
         left.addView(card, Ui.lp(Ui.MATCH, Ui.WRAP))
