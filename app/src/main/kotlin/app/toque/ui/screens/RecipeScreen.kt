@@ -106,15 +106,14 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
         progressActions.visibility = if (GuidedProgress.isActive(a.prefs, recipe.id)) View.VISIBLE else View.GONE
         card.addView(progressActions, Ui.lp(Ui.MATCH, Ui.WRAP, t = 8))
 
-        card.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 0, 1f))
-
         val primary = Ui.button(c, primaryLabel(), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 66, textSize = 22f) {
             startCooking()
         }
         primaryLabelView = primary.getChildAt(1) as TextView
         card.addView(primary, Ui.lp(Ui.MATCH, Ui.WRAP, t = 14))
 
-        root.addView(card, FrameLayout.LayoutParams(Ui.u(440), Ui.u(420), Gravity.START or Gravity.CENTER_VERTICAL).apply {
+        // La carte prend la hauteur de son contenu, comme les cartes des programmes.
+        root.addView(card, FrameLayout.LayoutParams(Ui.u(440), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.START or Gravity.CENTER_VERTICAL).apply {
             leftMargin = Ui.u(24)
         })
 

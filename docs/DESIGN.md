@@ -85,13 +85,14 @@ Le guide applique une règle simple : **une étape, une action principale, un é
 
 La fiche recette suit le pattern de cuisson : photo plein écran, barre haute transparente
 (`ChromeStyle.Context(recipe.title, "Recette")`), carte blanche `CookingCard` à gauche
-(440 × 420, centrée) et informations en overlay à droite.
+(440 de large, hauteur du contenu, centrée) et informations en overlay à droite.
 
 - La carte ne contient plus la liste d'ingrédients : **Ingrédients**, **Étapes** et **Avis**
   sont trois labels de même facture ; chacun ouvre sa modale (`modalCard` + `scrollBar`,
   840 × 500) avec le bouton vert en bas.
-- Le bouton vert de la fiche est **le dernier élément de la carte**, poussé en bas par un
-  ressort ; la progression guidée ajoute Recommencer / Annuler juste au-dessus.
+- Le bouton vert de la fiche **suit la progression**, sans ressort : la carte prend la hauteur
+  de son contenu, comme les cartes des programmes. La progression guidée ajoute
+  Recommencer / Annuler juste au-dessus.
 - Les pastilles durée/personnes/difficulté et la signature sont en bas à droite sur un voile ;
   le favori reste en haut à droite.
 - Les ingrédients, les étapes, les avis, le favori et le démarrage ne changent pas de logique.
