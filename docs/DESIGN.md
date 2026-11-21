@@ -136,9 +136,9 @@ La **pesée** vit dans un médaillon circulaire blanc à anneau vert, posé à d
 « PESER 300 G », la valeur live et « Tare » en **pastille verte avec ombre**. Il n'apparaît
 que sur les étapes qui pèsent.
 
-Le **pied** « Étape précédente » / « Arrêter la recette » est posé sous la carte, sur une seule
-ligne, **en blanc sur un voile arrondi calé sur la carte** (même largeur, mêmes angles,
-fondu continu jusqu'à 40 %). « Arrêter la recette » arrête le programme et quitte la
+Le **pied** « Étape précédente » / « Arrêter la recette » est posé **tout en bas à gauche**,
+sur une seule ligne, séparé par un **filet vertical**, en blanc sur un **voile dégradé pleine
+largeur** (40 % en bas, fondu continu) — le même voile que celui du haut. « Arrêter la recette » arrête le programme et quitte la
 cuisson en conservant la progression (la fiche proposera « Reprendre »).
 Le Sommaire vit dans la barre haute ; la barre du bas
 nomme la recette.

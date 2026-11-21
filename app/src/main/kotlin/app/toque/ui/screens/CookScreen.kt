@@ -191,7 +191,6 @@ class CookScreen(
         prevButton.isClickable = true
         prevButton.setOnClickListener { previous() }
         footer.addView(prevButton, Ui.lp(Ui.WRAP, Ui.WRAP))
-        footer.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 1, 1f))
         stopButton = Ui.text(c, tr("Arrêter la recette"), 20f, T.BAR_TEXT, Ui.MEDIUM).apply {
             isClickable = true
             setOnClickListener { stopRecipe() }
@@ -199,18 +198,28 @@ class CookScreen(
         }
         footer.addView(stopButton, Ui.lp(Ui.WRAP, Ui.WRAP))
 
-        // Ombre progressive sur la seule bande du pied : transparent sous la carte, 40 % en bas.
-        val footerShade = FrameLayout(c)
-        footerShade.background = android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(T.CLEAR, T.SCRIM_TOP),
-        ).apply { cornerRadius = Ui.uf(16f) }
-        footerShade.setPadding(0, Ui.u(18), 0, Ui.u(10))
-        footerShade.addView(footer, Ui.lp(Ui.MATCH, Ui.WRAP))
+        // Voile pleine largeur en bas, même famille que celui du haut (40 %, fondu continu).
+        root.addView(Ui.bottomScrim(c), FrameLayout.LayoutParams(Ui.MATCH, Ui.u(80), Gravity.START or Gravity.BOTTOM))
+
+        // Le pied vit tout en bas à gauche, sur une ligne, séparé par un filet vertical.
+        val separator = android.view.View(c).apply { setBackgroundColor(T.BAR_BORDER) }
+        footer.addView(separator, LinearLayout.LayoutParams(Ui.u(1), Ui.u(24)).apply {
+            leftMargin = Ui.u(14)
+            rightMargin = Ui.u(14)
+        })
+        // Remet le filet entre les deux liens.
+        footer.removeView(separator)
+        footer.addView(separator, 1, LinearLayout.LayoutParams(Ui.u(1), Ui.u(24)).apply {
+            leftMargin = Ui.u(14)
+            rightMargin = Ui.u(14)
+        })
+        root.addView(footer, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.START or Gravity.BOTTOM).apply {
+            leftMargin = Ui.u(44)
+            bottomMargin = Ui.u(20)
+        })
 
         val left = Ui.vertical(c)
         left.addView(card, Ui.lp(Ui.MATCH, Ui.WRAP))
-        left.addView(footerShade, Ui.lp(Ui.MATCH, Ui.WRAP))
         root.addView(left, FrameLayout.LayoutParams(Ui.u(CARD_WIDTH), Ui.WRAP, Gravity.START or Gravity.CENTER_VERTICAL).apply {
             leftMargin = Ui.u(44)
         })
