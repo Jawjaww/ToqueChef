@@ -43,6 +43,9 @@ data class HeaderAction(val label: String, val icon: Icon.Kind, val onClick: () 
 
 /** Écran de l'appli (vue construite une fois, réutilisée). */
 abstract class Screen(val a: MainActivity) {
+    /** Certains gestes (impulsion Turbo) n'ont pas besoin de la barre machine. */
+    open val hideMachineBar: Boolean get() = false
+
     abstract val title: String
     val view: View by lazy { build() }
     val c: Context get() = a

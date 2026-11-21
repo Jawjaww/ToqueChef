@@ -57,6 +57,9 @@ class CookScreen(
         )
 
     override val destination: String get() = tr("Recettes")
+
+    override val hideMachineBar: Boolean
+        get() = machineAt(index)?.program == StepProgram.TURBO
     private var index = startStep.coerceIn(0, maxOf(0, recipe.steps.size - 1))
     private val reviewed = HashSet<Int>()
     private val done: MutableSet<Int>
@@ -243,6 +246,7 @@ class CookScreen(
         root.addView(panel, FrameLayout.LayoutParams(Ui.u(335), Ui.WRAP, Gravity.END or Gravity.CENTER_VERTICAL).apply {
             rightMargin = Ui.u(104)
         })
+        panel.translationY = -Ui.u(30).toFloat()
         // Les deux centres doivent être alignés : la carte est centrée avec son pied, le
         // médaillon doit donc remonter de la moitié de la hauteur du pied.
         left.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
@@ -562,7 +566,7 @@ class CookScreen(
         ) { launch() }
     }
 
-    /** Médaillon Turbo : grand cercle blanc, compteur, bouton vert circulaire à l'intérieur. */
+    /** Pastille Turbo seule, décalée vers le haut ; compteur sous le mot « Impulsion ». */
     private fun turboControl(m: StepMachine) {
         val host = turboPanel ?: return
         host.visibility = View.VISIBLE
@@ -571,37 +575,37 @@ class CookScreen(
         if (turboStep != index) {
             turboStep = index
             host.removeAllViews()
-            host.background = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(Ui.SURFACE)
-                setStroke(Ui.u(4), Ui.ACCENT)
-            }
-            host.elevation = Ui.uf(10f)
-            host.setPadding(Ui.u(22), Ui.u(26), Ui.u(22), Ui.u(26))
-            val counter = Ui.text(c, "", 22f, Ui.TEXT, Ui.MEDIUM).apply { gravity = Gravity.CENTER }
+            host.background = null
+            host.elevation = 0f
+            host.setPadding(0, 0, 0, 0)
+            val counter = Ui.text(c, "", 21f, T.SURFACE, Ui.MEDIUM).apply { gravity = Gravity.CENTER }
             turboCounter = counter
             var armed = false
             val button = LinearLayout(c).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
                 background = Ui.round(Ui.ACCENT, 999f)
-                elevation = Ui.uf(8f)
+                elevation = Ui.uf(10f)
                 isClickable = true
-                addView(Icon(c, Icon.Kind.BOLT, T.SURFACE), LinearLayout.LayoutParams(Ui.u(44), Ui.u(44)))
+                setPadding(Ui.u(24), Ui.u(24), Ui.u(24), Ui.u(24))
+                addView(Icon(c, Icon.Kind.BOLT, T.SURFACE), LinearLayout.LayoutParams(Ui.u(46), Ui.u(46)))
                 addView(
-                    Ui.text(c, tr("Impulsion"), 22f, T.SURFACE, Ui.MEDIUM),
-                    LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { topMargin = Ui.u(6) },
+                    Ui.text(c, tr("Impulsion"), 24f, T.SURFACE, Ui.MEDIUM),
+                    LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { topMargin = Ui.u(4) },
                 )
+                addView(counter, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { topMargin = Ui.u(8) })
                 setOnTouchListener { v, e ->
                     when (e.action) {
                         android.view.MotionEvent.ACTION_DOWN -> {
-                            v.background = Ui.round(Ui.OK, 999f)
+                            v.animate().scaleX(0.93f).scaleY(0.93f).setDuration(80).start()
+                            v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+                            a.chime(1)
                             a.machine.turboDown(m.accessory) { verdict ->
                                 if (!verdict.ok) a.refusal(verdict) else armed = true
                             }
                         }
                         android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
-                            v.background = Ui.round(Ui.ACCENT, 999f)
+                            v.animate().scaleX(1f).scaleY(1f).setDuration(140).start()
                             a.machine.turboUp()
                             if (armed) {
                                 armed = false
@@ -617,12 +621,9 @@ class CookScreen(
                     true
                 }
             }
-            val col = Ui.vertical(c, Gravity.CENTER)
-            col.addView(counter, Ui.lp(Ui.MATCH, Ui.WRAP))
-            col.addView(button, LinearLayout.LayoutParams(Ui.u(180), Ui.u(180)).apply { topMargin = Ui.u(18) })
-            host.addView(col, Ui.lp(Ui.MATCH, Ui.WRAP))
+            host.addView(button, LinearLayout.LayoutParams(Ui.u(230), Ui.u(230)))
         }
-        turboCounter?.text = tr("Impulsions %d / %d", count, max)
+        turboCounter?.text = tr("%d sur %d", count, max)
     }
 
     /** Rouvre un pas Turbo déjà fait sans quitter l'étape. */
