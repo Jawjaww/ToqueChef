@@ -31,12 +31,8 @@ class ScaleScreen(a: MainActivity) : Screen(a) {
         state = Ui.chip(c, "", Icon.Kind.SCALE, Ui.TEXT2)
         root.addView(state, Ui.lp(Ui.WRAP, Ui.WRAP, t = 6))
         root.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 0, 1f))
+        // La Tare vit dans le médaillon partagé, pas en double ici.
         val buttons = Ui.horizontal(c, Gravity.CENTER)
-        val tare = Ui.button(c, tr("Tare"), Ui.Style.PRIMARY, Icon.Kind.SCALE, height = 76, textSize = 23f) {
-            a.machine.tare()
-        }
-        tare.contentDescription = tr("Tare (remise à zéro)")
-        buttons.addView(tare)
         if (a.prefs.mode == Prefs.Mode.DEMO) {
             buttons.addView(Ui.spacer(c, w = 30))
             for (g in intArrayOf(100, 250)) {
