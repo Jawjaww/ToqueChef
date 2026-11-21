@@ -65,7 +65,7 @@ class ScaleScreen(a: MainActivity) : Screen(a) {
         dialView.post {
             val numberCentre = (left.top + row.top).toFloat() + row.height / 2f
             val dialCentre = (dialView.top + dialView.height / 2f)
-            dialView.translationY = numberCentre - dialCentre
+            dialView.translationY = numberCentre - dialCentre + Ui.u(26)
         }
         return frame
     }
