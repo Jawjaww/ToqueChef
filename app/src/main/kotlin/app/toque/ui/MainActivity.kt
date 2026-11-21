@@ -23,6 +23,7 @@ import app.toque.core.i18n.I18n
 import app.toque.core.i18n.tr
 import app.toque.core.machine.EventType
 import app.toque.core.machine.JobSpec
+import app.toque.core.machine.JobState
 import app.toque.core.machine.MachineEvent
 import app.toque.core.machine.PauseReason
 import app.toque.core.machine.SafetyPolicy
@@ -238,6 +239,9 @@ class MainActivity : Activity() {
         topBar.setChrome(s.chrome, chromeOnPhoto)
         s.onShow()
         applyMachineBarVisibility()
+        // Changer de page alors que le programme est terminé ferme sa barre, comme « OK ».
+        val st = snapshot.state
+        if (st == JobState.FINISHED || st == JobState.ABORTED) app.machine.clearFinished()
         s.onSnapshot(snapshot)
     }
 

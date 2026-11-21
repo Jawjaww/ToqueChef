@@ -506,6 +506,13 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
     private val okBtn: LinearLayout
     private val faultText = Ui.text(a, "", 20f, Ui.DANGER, Ui.MEDIUM)
     private var last: Snapshot? = null
+    /** Minuteur de fermeture automatique de la barre en état terminé. */
+    private var endTimer: Runnable? = null
+
+    private companion object {
+        /** La barre « Terminé » s'efface seule après ce délai. */
+        const val END_DISMISS_MS = 10_000L
+    }
 
     init {
         // Pas de coin arrondi en haut : la marge transparente laissait voir le fond blanc
@@ -535,7 +542,10 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
         stopBtn = Ui.button(a, tr("Stop"), Ui.Style.DANGER, Icon.Kind.STOP, height = 64) {
             a.machine.stop()
         }
-        okBtn = Ui.button(a, "OK", Ui.Style.SECONDARY, Icon.Kind.CHECK, height = 64) { a.machine.clearFinished() }
+        okBtn = Ui.button(a, "OK", Ui.Style.SECONDARY, Icon.Kind.CHECK, height = 64) {
+            cancelEndDismiss()
+            a.machine.clearFinished()
+        }
         jobRow.addView(pauseBtn, Ui.lp(Ui.WRAP, Ui.WRAP, l = 6))
         jobRow.addView(stopBtn, Ui.lp(Ui.WRAP, Ui.WRAP, l = 10))
         jobRow.addView(okBtn, Ui.lp(Ui.WRAP, Ui.WRAP, l = 10))
@@ -627,6 +637,28 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
         dirChip.visibility = if (s.jobReverse && s.jobKind == "MANUAL") View.VISIBLE else View.GONE
         val ended = st == JobState.FINISHED || st == JobState.ABORTED
         setButtons(running = st != JobState.PAUSED, ended = ended, turbo = false)
+        if (ended) scheduleEndDismiss() else cancelEndDismiss()
+    }
+
+    /** Ferme la barre toute seule une fois le programme terminé, sans attendre un appui. */
+    private fun scheduleEndDismiss() {
+        if (endTimer != null) return
+        val runnable = Runnable {
+            endTimer = null
+            a.machine.clearFinished()
+        }
+        endTimer = runnable
+        postDelayed(runnable, END_DISMISS_MS)
+    }
+
+    private fun cancelEndDismiss() {
+        endTimer?.let { removeCallbacks(it) }
+        endTimer = null
+    }
+
+    override fun onDetachedFromWindow() {
+        cancelEndDismiss()
+        super.onDetachedFromWindow()
     }
 
     private fun setButtons(running: Boolean, ended: Boolean, turbo: Boolean) {

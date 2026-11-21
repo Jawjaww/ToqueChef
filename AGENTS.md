@@ -215,7 +215,9 @@ The step card (`CookScreen`) is the most regression-prone screen. Keep these inv
   panel everywhere else composes the knead tool above the bowl with the arrow between them. The settings
   block in the card has **no background** (the numeral shows through). `Arrêter la recette`
   **clears** the guided progress (`GuidedProgress.reset`): no resume banner or "Reprendre".
-- The footer sits at the bottom left on one line (`Étape précédente | Arrêter la recette`), with
+- The machine bar ("Terminé") closes itself 10 s after the job ends, on **OK**, or on any page
+  change; a stop ends the job and follows the same rule. The bar is only requested by machine
+  screens, never by a recipe sheet or the grid. The footer sits at the bottom left on one line (`Étape précédente | Arrêter la recette`), with
   `Étape suivante` (skip) at the bottom right, over a full-width 80 px, 40 % veil. The card never
   starts above `Ui.u(82)`; its column is shifted down just enough when it is too tall, and the
   weighing medallion follows that shift. The Turbo step hides the machine bar and its 3 s warning: it is a
