@@ -508,7 +508,9 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
     private var last: Snapshot? = null
 
     init {
-        background = Ui.bar(T.BAR_DARK, top = 18f, bottom = 0f)
+        // Pas de coin arrondi en haut : la marge transparente laissait voir le fond blanc
+        // de la racine (arcs blancs) au lieu de la photo de l'écran.
+        background = Ui.bar(T.BAR_DARK)
         // Programme : le nom défile, les pastilles passent dessous.
         jobRow.setPadding(Ui.u(22), Ui.u(8), Ui.u(18), Ui.u(8))
         val left = Ui.vertical(a)
