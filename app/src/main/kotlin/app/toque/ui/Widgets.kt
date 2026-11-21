@@ -172,17 +172,29 @@ class TempRing(c: Context) : View(c) {
 }
 
 /** Bouton « maintenir pour Turbo ». */
-class HoldButton(c: Context, label: String, private val onDown: () -> Unit, private val onUp: () -> Unit) : LinearLayout(c) {
+class HoldButton(
+    c: Context,
+    label: String,
+    private val onDown: () -> Unit,
+    private val onUp: () -> Unit,
+    private val face: Int = Ui.SURFACE3,
+    private val ink: Int = Ui.TEXT,
+    private val pressedFace: Int = Ui.WARN,
+    private val pressedInk: Int = T.SURFACE,
+    private val height: Int = 64,
+) : LinearLayout(c) {
     private val text: TextView
+    private val mark = Icon(c, Icon.Kind.BOLT, ink)
 
     init {
         orientation = HORIZONTAL
         setGravity(Gravity.CENTER)
-        setPadding(Ui.u(22), 0, Ui.u(22), 0)
-        minimumHeight = Ui.u(64)
-        background = Ui.round(Ui.SURFACE3, 32f)
-        addView(Icon(c, Icon.Kind.BOLT, Ui.WARN), LayoutParams(Ui.u(26), Ui.u(26)).apply { rightMargin = Ui.u(10) })
-        text = Ui.text(c, label, 20f, Ui.TEXT, Ui.MEDIUM)
+        setPadding(Ui.u(24), 0, Ui.u(24), 0)
+        minimumHeight = Ui.u(height)
+        background = Ui.round(face, 999f)
+        elevation = Ui.uf(6f)
+        addView(mark, LayoutParams(Ui.u(28), Ui.u(28)).apply { rightMargin = Ui.u(10) })
+        text = Ui.text(c, label, 22f, ink, Ui.MEDIUM)
         addView(text)
         isClickable = true
     }
@@ -191,13 +203,15 @@ class HoldButton(c: Context, label: String, private val onDown: () -> Unit, priv
         if (!isEnabled) return false
         when (e.action) {
             MotionEvent.ACTION_DOWN -> {
-                background = Ui.round(Ui.WARN, 32f)
-                text.setTextColor(T.SURFACE)
+                background = Ui.round(pressedFace, 999f)
+                text.setTextColor(pressedInk)
+                mark.color = pressedInk
                 onDown()
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                background = Ui.round(Ui.SURFACE3, 32f)
-                text.setTextColor(Ui.TEXT)
+                background = Ui.round(face, 999f)
+                text.setTextColor(ink)
+                mark.color = ink
                 onUp()
             }
         }

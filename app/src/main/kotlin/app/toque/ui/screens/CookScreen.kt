@@ -100,6 +100,7 @@ class CookScreen(
     private lateinit var stopButton: TextView
     private lateinit var actionBox: LinearLayout
     private var turboBtn: HoldButton? = null
+    private var turboPanel: FrameLayout? = null
     private var stopRequested = false
 
     init {
@@ -232,6 +233,14 @@ class CookScreen(
         root.addView(dial, FrameLayout.LayoutParams(Ui.u(335), Ui.u(335), Gravity.END or Gravity.CENTER_VERTICAL).apply {
             rightMargin = Ui.u(104)
         })
+
+        // Contrôle Turbo hors carte, à droite, comme le médaillon de pesée.
+        val panel = FrameLayout(c)
+        panel.visibility = View.GONE
+        turboPanel = panel
+        root.addView(panel, FrameLayout.LayoutParams(Ui.u(335), Ui.WRAP, Gravity.END or Gravity.CENTER_VERTICAL).apply {
+            rightMargin = Ui.u(104)
+        })
         // Les deux centres doivent être alignés : la carte est centrée avec son pied, le
         // médaillon doit donc remonter de la moitié de la hauteur du pied.
         left.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
@@ -350,7 +359,7 @@ class CookScreen(
             stepNumber.text = "%02d".format(index + 1)
             stepTitle.text = stepHeadline(step, machine)
             text.text = if (machine?.program == StepProgram.TURBO) {
-                tr("%d impulsions sur la touche Turbo · 3 s max par impulsion", maxOf(1, machine.pulses))
+                tr("%d impulsions sur la touche Turbo", maxOf(1, machine.pulses))
             } else {
                 stepSubtitle(step, machine)
             }
@@ -493,6 +502,7 @@ class CookScreen(
     private fun buildAction() {
         actionBox.removeAllViews()
         turboBtn = null
+        turboPanel?.visibility = View.GONE
         val n = recipe.steps.size
         if (index !in 0 until n) return
         val step = recipe.steps[index]
@@ -530,6 +540,7 @@ class CookScreen(
         // le seul chemin vers les impulsions sans passer par le mode manuel.
         if (m.program == StepProgram.TURBO) {
             turboControl(m)
+            primary(tr("Étape faite"), Icon.Kind.CHECK, true) { completeCurrent() }
             return
         }
         if (needsReview && violations.isEmpty()) {
@@ -546,39 +557,50 @@ class CookScreen(
         ) { launch() }
     }
 
-    /** Contrôle Turbo avec compteur d'impulsions ; chaque appui est coupé à 3 s par la sécurité. */
+    /** Contrôle Turbo avec compteur d'impulsions, posé hors carte à droite. */
     private fun turboControl(m: StepMachine) {
+        val host = turboPanel ?: return
+        host.visibility = View.VISIBLE
+        host.removeAllViews()
+        host.background = Ui.round(Ui.SURFACE, 999f, Ui.STROKE, 1f)
+        host.elevation = Ui.uf(10f)
+        host.setPadding(Ui.u(28), Ui.u(28), Ui.u(28), Ui.u(28))
         val max = maxOf(1, m.pulses)
         val count = GuidedProgress.turboPulses(a.prefs, index).coerceIn(0, max)
-        actionBox.addView(
-            Ui.text(c, tr("Impulsions %d / %d", count, max), 20f, Ui.TEXT, Ui.MEDIUM),
-            Ui.lp(Ui.MATCH, Ui.WRAP, b = 4),
-        )
-        actionBox.addView(
-            Ui.text(c, tr("3 s max par impulsion"), 20f, Ui.TEXT3, Ui.MEDIUM),
-            Ui.lp(Ui.MATCH, Ui.WRAP, b = 10),
+        val col = Ui.vertical(c, Gravity.CENTER)
+        col.addView(
+            Ui.text(c, tr("Impulsions %d / %d", count, max), 28f, Ui.TEXT, Ui.MEDIUM),
+            Ui.lp(Ui.MATCH, Ui.WRAP),
         )
         var armed = false
-        val t = HoldButton(c, tr("Maintenir pour Turbo"), onDown = {
-            a.machine.turboDown(m.accessory) { v ->
-                if (!v.ok) a.refusal(v) else armed = true
-            }
-        }, onUp = {
-            a.machine.turboUp()
-            if (armed) {
-                armed = false
-                GuidedProgress.setTurboPulses(
-                    a.prefs,
-                    index,
-                    (GuidedProgress.turboPulses(a.prefs, index) + 1).coerceAtMost(max),
-                )
-                render()
-            }
-        })
+        val t = HoldButton(
+            c,
+            tr("Impulsion Turbo"),
+            onDown = {
+                a.machine.turboDown(m.accessory) { v ->
+                    if (!v.ok) a.refusal(v) else armed = true
+                }
+            },
+            onUp = {
+                a.machine.turboUp()
+                if (armed) {
+                    armed = false
+                    GuidedProgress.setTurboPulses(
+                        a.prefs,
+                        index,
+                        (GuidedProgress.turboPulses(a.prefs, index) + 1).coerceAtMost(max),
+                    )
+                    render()
+                }
+            },
+            face = Ui.ACCENT,
+            ink = T.SURFACE,
+            pressedFace = Ui.OK,
+            height = 84,
+        ).apply { elevation = Ui.uf(8f) }
         turboBtn = t
-        actionBox.addView(t, Ui.lp(Ui.MATCH, Ui.u(PRIMARY_HEIGHT), b = 8))
-        // Turbo est un geste ponctuel : la coche reste nécessaire, c'est la seule exception.
-        secondary(tr("Étape faite"), Icon.Kind.CHECK) { completeCurrent() }
+        col.addView(t, Ui.lp(Ui.MATCH, Ui.u(84), t = 24))
+        host.addView(col, Ui.lp(Ui.MATCH, Ui.WRAP))
     }
 
     /** Rouvre un pas Turbo déjà fait sans quitter l'étape. */
