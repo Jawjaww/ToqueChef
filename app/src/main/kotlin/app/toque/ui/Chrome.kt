@@ -359,8 +359,8 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
     fun setChrome(style: ChromeStyle, onPhoto: Boolean = false) {
         android.util.Log.d("ToqueChrome", "setChrome $style onPhoto=$onPhoto")
         val ink = if (onPhoto) T.BAR_TEXT else T.TEXT
-        val muted = if (onPhoto) T.BAR_MUTED else T.TEXT2
-        val faint = if (onPhoto) T.BAR_MUTED else T.TEXT3
+        val muted = if (onPhoto) T.BAR_TEXT else T.TEXT2
+        val faint = if (onPhoto) T.BAR_TEXT else T.TEXT3
         val line = if (onPhoto) T.BAR_BORDER else T.STROKE
         background = null
         parentLabel.setTextColor(muted)
