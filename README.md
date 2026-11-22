@@ -16,24 +16,28 @@ uses **the official Lidl recipes**.
 
 ## Install with an AI agent
 
-The easiest way: let an AI agent that can operate your Windows PC (Claude, ChatGPT, Copilot…) do
-the install. Give it this message:
+The easiest way: let an AI agent that can operate your Windows PC or your Mac (Claude, ChatGPT,
+Copilot…) do the install. Give it this message:
 
-> Install Toque on my Monsieur Cuisine Connect by following AGENTS.md in
-> https://github.com/Wuki60/MrCuisineVibeConnect
+> Install Toque on my Monsieur Cuisine Connect by following AGENTS.md in this repository.
 
-[AGENTS.md](AGENTS.md) describes the whole procedure to the agent, and
-[`tools/setup/toque-setup.ps1`](tools/setup/toque-setup.ps1) does the work step by step (verified
-downloads, driver, backup, root, install, ADB over Wi-Fi). The agent only asks you for what it
-cannot do itself:
+[AGENTS.md](AGENTS.md) describes the whole procedure, with one path per computer:
+
+- **Windows**: [`tools/setup/toque-setup.ps1`](tools/setup/toque-setup.ps1) (SP Flash Tool, MediaTek driver, PowerShell);
+- **macOS**: [`tools/setup/mc-connect-macos-install.sh`](tools/setup/mc-connect-macos-install.sh) (mtkclient, no driver, Homebrew).
+
+Both install **this repository's APK** (package `app.toque`), built locally or supplied by you;
+no APK is downloaded. The agent only asks you for what it cannot do itself:
 
 - have a **USB-A male ↔ USB-A male** cable and a small Torx screwdriver;
 - unscrew the cover under the robot, plug the cable into the **"Android USB"** port, switch the
   robot off and on when told;
-- answer Windows security prompts (and, if needed, turn memory integrity off during the install);
+- answer Windows security prompts (and, if needed, turn memory integrity off during the install)
+  or macOS prompts (Homebrew password, "Allow accessory");
 - tap **Grant** once on the robot's screen.
 
-Allow 1 to 2 hours. Without an agent: [docs/INSTALLATION.md](docs/INSTALLATION.md).
+Allow 1 to 2 hours. Without an agent: [docs/INSTALLATION.md](docs/INSTALLATION.md) for Windows,
+[docs/INSTALLATION-MACOS.md](docs/INSTALLATION-MACOS.md) for macOS (French).
 
 ## Features
 

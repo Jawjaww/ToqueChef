@@ -2,10 +2,11 @@
 
 🇬🇧 **[English version](INSTALLATION.md)**
 
-> **Avec un agent IA** (Claude, ChatGPT…) qui pilote votre PC : donnez-lui le lien du dépôt et
-> demandez-lui de suivre [AGENTS.md](../AGENTS.md). Le script
+> **Avec un agent IA** (Claude, ChatGPT…) qui pilote votre PC ou votre Mac : donnez-lui le lien du
+> dépôt et demandez-lui de suivre [AGENTS.md](../AGENTS.md). Sous Windows,
 > [`tools/setup/toque-setup.ps1`](../tools/setup/toque-setup.ps1) automatise les étapes ci-dessous ;
-> vous pouvez aussi le lancer vous-même (`-Step status` dit où vous en êtes).
+> vous pouvez aussi le lancer vous-même (`-Step status` dit où vous en êtes). Sous macOS, voir
+> [INSTALLATION-MACOS.md](INSTALLATION-MACOS.md).
 
 Durée : 1 à 2 heures la première fois. Les étapes 1 et 2 (root) sont les plus délicates : une
 erreur peut rendre la tablette du robot inutilisable. Lisez tout avant de commencer.
@@ -85,11 +86,11 @@ pourrait alors accéder au robot.
 
 ## 3. Installer Toque
 
-1. Télécharger le dernier `Toque-X.Y.Z.apk` sur la
-   [page des versions](https://github.com/Wuki60/MrCuisineVibeConnect/releases), ou le compiler dans
-   Android Studio (voir README). Avec un APK téléchargé, ajouter `-Apk <chemin de l'APK>` ci-dessous.
-2. `powershell -ExecutionPolicy Bypass -File tools\install-robot.ps1`
-   (par Wi-Fi : ajouter `-Ip <adresse IP du robot>`).
+1. Compilez l'APK de **ce dépôt** (`gradlew.bat :app:assembleRelease`) ou utilisez un APK que vous
+   avez déjà. Aucun APK n'est téléchargé. Le package est `app.toque`.
+2. `powershell -ExecutionPolicy Bypass -File tools\setup\toque-setup.ps1 -Step install -Apk <chemin de l'APK>`
+   (par Wi-Fi : ajouter `-Ip <adresse IP du robot>`). Vous pouvez aussi lancer directement
+   `tools\install-robot.ps1 -Apk <chemin de l'APK>`.
 3. Le script autorise aussi Toque dans Magisk (aucune fenêtre sur le robot : celle de Magisk se
    ferme seule au bout de 10 s puis refuse définitivement) et vérifie que la busybox de Magisk,
    dont Toque a besoin pour le port série, est en place.

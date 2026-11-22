@@ -4,6 +4,9 @@ Ce guide décrit la chaîne **macOS** ajoutée au dépôt : sauvegarde des parti
 Magisk, puis installation de **votre** APK. Il ne contient aucune logique métier, aucun écran et
 aucune ressource d'application : uniquement les outils d'installation.
 
+Pour un agent IA, la procédure complète est dans [AGENTS.md](../AGENTS.md) ; ce guide est la
+version humaine, pas à pas.
+
 > **Modèle concerné : SKMC 1200 Monsieur Cuisine Connect uniquement.** Le Monsieur Cuisine Smart
 > (SKMS 1200) n'est pas concerné. Une erreur peut rendre la tablette du robot inutilisable : lisez
 > tout avant de commencer, et ne flashez jamais sans sauvegarde vérifiée.
@@ -46,15 +49,18 @@ Aucun pilote à installer, aucun SP Flash Tool, aucune modification de la sécur
 | Variable | Obligatoire | Rôle |
 |---|---|---|
 | `APP_APK` | pour l'étape `install` | Chemin absolu ou relatif de votre APK. Jamais téléchargé. |
-| `APP_PACKAGE` | pour l'étape `install` | Nom de package attendu, par exemple `com.example.cuisine`. Vérifié par `adb shell pm list packages`. |
+| `APP_PACKAGE` | pour l'étape `install` | Nom de package attendu, par exemple `app.toque` pour ce dépôt. Vérifié par `adb shell pm list packages`. |
 | `ADB` | non | Chemin d'adb ; sinon le script cherche `$ANDROID_HOME`, `$ANDROID_SDK_ROOT`, `~/Library/Android/sdk/platform-tools/adb`, puis le `PATH`. |
 
 Exemple :
 
 ```bash
 export APP_APK="$HOME/build/mon-application.apk"
-export APP_PACKAGE="com.example.cuisine"
+export APP_PACKAGE="app.toque"
 ```
+
+Pour ce dépôt, le package est `app.toque` (voir `applicationId` dans `app/build.gradle.kts`).
+Remplacez-le seulement si vous installez une variante qui déclare un autre package.
 
 Options utiles du script principal :
 
@@ -141,6 +147,7 @@ Le script affiche ce qu'il va écrire (partition, image, SHA-256) puis demande `
 `--yes`). Il écrit TWRP dans `boot` en mode download et **relit la partition** pour comparer.
 
 Ensuite : robot **éteint**, câble **débranché**, allumé → TWRP apparaît (écran bleu/noir).
+La première fois, TWRP demande **Keep System Read only?** : appuyez sur **Keep Read Only**.
 Rebrancher le câble une fois TWRP affiché. Allumé avec le câble branché, le robot s'arrête sur un
 écran de batterie : éteindre, débrancher, rallumer, rebrancher.
 
@@ -190,7 +197,7 @@ partition `boot` correspond bien à `boot-magisk.img`.
 
 ```bash
 export APP_APK="$HOME/build/mon-application.apk"
-export APP_PACKAGE="com.example.cuisine"
+export APP_PACKAGE="app.toque"
 bash tools/setup/mc-connect-macos-install.sh install
 ```
 
@@ -344,7 +351,9 @@ même l'application d'origine.
 3. Vérifier que le robot redémarre sur l'application d'origine, sans TWRP ni root.
 
 Le script `unroot` compare les sauvegardes à celles validées par `backup` avant d'écrire : si elles
-ont changé, il s'arrête.
+ont changé, il s'arrête. Il refuse aussi de continuer s'il ne connaît pas le package de
+l'application (ni `APP_PACKAGE`, ni l'état enregistré par `install`) : passez `--package app.toque`
+dans ce cas.
 
 ## 12. Dépannage
 
@@ -363,6 +372,7 @@ ont changé, il s'arrête.
 | `android` : `su` ne renvoie rien | Invite Magisk manquée (10 s) | Appuyer sur **GRANT** rapidement ; sinon Magisk › Superuser › Shell › autoriser |
 | `install` : `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | Signature différente d'une version déjà installée | Désinstaller l'ancienne version (données perdues) avec votre accord, puis réessayer |
 | `install` : package absent de `pm list packages` | `APP_PACKAGE` ne correspond pas à l'APK | Corriger `APP_PACKAGE`, relancer `install` |
+| Après `wifi`, adb liste le robot deux fois | Le câble est encore branché et `IP:5555` est aussi connecté | `adb disconnect <ip>:5555`, ou débrancher le câble, pour les commandes sans `--ip` |
 | L'application n'a pas accès au port série | busybox Magisk ou autorisation Magisk manquante | Relancer `install` ; vérifier `/data/adb/magisk/busybox` |
 
 ## 13. Risques et points à vérifier avant de flasher
@@ -374,8 +384,10 @@ ont changé, il s'arrête.
 - **Scatter et offsets** : `boot` à `0x1d20000`, `recovery` à `0x2d20000`, 16 Mio chacun, région
   `EMMC_USER`. Le scatter est vérifié avant les écritures en mode download ; les écritures depuis
   TWRP vérifient la taille et le contenu attendu de chaque partition.
-- **Correctifs série mtkclient** validés sur un robot et un Mac ; si le mode download ne répond
-  pas, le secours Windows avec SP Flash Tool reste possible.
+- **Correctifs série mtkclient** validés par le projet flexbox sur un robot et un Mac (15 novembre
+  2026, Apple silicon, SKMC 1200 C3). La chaîne macOS adaptée de **ce dépôt** n'a pas encore été
+  rejouée de bout en bout sur un robot : traitez le mode download comme le point à confirmer en
+  premier. Si le mode download ne répond pas, le secours Windows avec SP Flash Tool reste possible.
 - **ZIP du dépôt hack non épinglé** (branche `master`) : seuls les contenus sont vérifiés.
 - **platform-tools** sans checksum (dernière version Google).
 - **APK** : vérifiez son package et sa signature avant de venir ; l'APK n'est pas téléchargé par le
@@ -388,7 +400,12 @@ ont changé, il s'arrête.
 Les outils de cette chaîne sont adaptés de
 <https://github.com/flexbox/MrCuisineVibeConnect> (branche `main`, commit de référence
 `a26d9d7b7da24cd5d1abba014ef914bb1bdf6cbd`) : script d'orchestration macOS, patch série mtkclient,
-dépendances Python épinglées, scripts TWRP, installation et restauration. Les noms, dossiers de
-travail, messages et l'étape d'installation finale ont été adaptés ; les mécanismes de sauvegarde,
-de vérification de checksums, de contrôle des partitions et de relecture après écriture sont
-conservés.
+dépendances Python épinglées, scripts TWRP, installation et restauration. Les mécanismes de
+sauvegarde, de vérification de checksums, de contrôle des partitions et de relecture après écriture
+sont conservés.
+
+Adaptations locales, volontaires : nom du script et dossier `~/mc-connect`, APK fourni localement
+(`APP_APK`/`APP_PACKAGE`) au lieu d'une release téléchargée, confirmation `YES`/`--yes` avant chaque
+écriture, option `--package` pour l'application, et retrait du support Linux. Depuis `a26d9d7`, le
+dépôt flexbox n'a ajouté que le support Linux et un autre dossier de travail : aucun correctif
+macOS nouveau n'a été manqué.

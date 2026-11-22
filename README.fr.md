@@ -12,25 +12,29 @@ qui remplace l'appli d'origine sur la tablette du robot tout en gardant **les re
 
 ## Installer avec un agent IA
 
-Le plus simple : confiez l'installation à un agent IA qui peut piloter votre PC Windows (Claude,
-ChatGPT, Copilot…). Donnez-lui ce message :
+Le plus simple : confiez l'installation à un agent IA qui peut piloter votre PC Windows ou votre
+Mac (Claude, ChatGPT, Copilot…). Donnez-lui ce message :
 
-> Installe Toque sur mon Monsieur Cuisine Connect en suivant le fichier AGENTS.md de
-> https://github.com/Wuki60/MrCuisineVibeConnect
+> Installe Toque sur mon Monsieur Cuisine Connect en suivant le fichier AGENTS.md de ce dépôt.
 
-Le fichier [AGENTS.md](AGENTS.md) lui décrit toute la procédure, et le script
-[`tools/setup/toque-setup.ps1`](tools/setup/toque-setup.ps1) fait le travail étape par étape
-(téléchargements vérifiés, pilote, sauvegarde, root, installation, ADB par Wi-Fi). L'agent ne vous
-demande que ce qu'il ne peut pas faire lui-même :
+Le fichier [AGENTS.md](AGENTS.md) lui décrit toute la procédure, avec une voie par ordinateur :
+
+- **Windows** : [`tools/setup/toque-setup.ps1`](tools/setup/toque-setup.ps1) (SP Flash Tool, pilote MediaTek, PowerShell) ;
+- **macOS** : [`tools/setup/mc-connect-macos-install.sh`](tools/setup/mc-connect-macos-install.sh) (mtkclient, aucun pilote, Homebrew).
+
+Les deux installent **l'APK de ce dépôt** (package `app.toque`), compilé localement ou fourni par
+vous ; aucun APK n'est téléchargé. L'agent ne vous demande que ce qu'il ne peut pas faire lui-même :
 
 - avoir un câble **USB-A mâle ↔ USB-A mâle** et un petit tournevis Torx ;
 - dévisser la trappe sous le robot, brancher le câble sur le port **« Android USB »**, éteindre et
   rallumer le robot quand il le dit ;
 - répondre aux fenêtres de sécurité de Windows (et, si besoin, désactiver l'intégrité de la mémoire
-  le temps de l'installation) ;
+  le temps de l'installation) ou aux invites macOS (mot de passe Homebrew, « Autoriser
+  l'accessoire ») ;
 - appuyer une fois sur **Autoriser** sur l'écran du robot.
 
-Comptez 1 à 2 heures. Sans agent : [docs/INSTALLATION.fr.md](docs/INSTALLATION.fr.md).
+Comptez 1 à 2 heures. Sans agent : [docs/INSTALLATION.fr.md](docs/INSTALLATION.fr.md) pour Windows,
+[docs/INSTALLATION-MACOS.md](docs/INSTALLATION-MACOS.md) pour macOS.
 
 ## Ce que fait Toque
 

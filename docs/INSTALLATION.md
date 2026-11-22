@@ -2,10 +2,11 @@
 
 🇫🇷 **[Version française](INSTALLATION.fr.md)**
 
-> **With an AI agent** (Claude, ChatGPT…) that operates your PC: give it the repository link and
-> ask it to follow [AGENTS.md](../AGENTS.md). The script
+> **With an AI agent** (Claude, ChatGPT…) that operates your PC or Mac: give it the repository link
+> and ask it to follow [AGENTS.md](../AGENTS.md). On Windows,
 > [`tools/setup/toque-setup.ps1`](../tools/setup/toque-setup.ps1) automates the steps below; you can
-> also run it yourself (`-Step status` tells you where you are).
+> also run it yourself (`-Step status` tells you where you are). On macOS, see
+> [INSTALLATION-MACOS.md](INSTALLATION-MACOS.md).
 
 Time: 1 to 2 hours the first time. Steps 1 and 2 (root) are the tricky ones: a mistake can leave
 the robot's tablet unusable. Read everything before you start.
@@ -83,11 +84,11 @@ Only do this on your home network: anyone on it could then connect to the robot.
 
 ## 3. Install Toque
 
-1. Download the latest `Toque-X.Y.Z.apk` from the
-   [Releases page](https://github.com/Wuki60/MrCuisineVibeConnect/releases), or build it in
-   Android Studio (see the README). With a downloaded APK, add `-Apk <path to the APK>` below.
-2. `powershell -ExecutionPolicy Bypass -File tools\install-robot.ps1`
-   (over Wi-Fi: add `-Ip <robot IP address>`).
+1. Build **this repository's** APK (`gradlew.bat :app:assembleRelease`) or use an APK you already
+   have. No APK is downloaded. The package is `app.toque`.
+2. `powershell -ExecutionPolicy Bypass -File tools\setup\toque-setup.ps1 -Step install -Apk <path to the APK>`
+   (over Wi-Fi: add `-Ip <robot IP address>`). You can also run
+   `tools\install-robot.ps1 -Apk <path to the APK>` directly.
 3. The script also allows Toque in Magisk (no prompt on the robot: Magisk's prompt closes by
    itself after 10 s and then refuses for good) and checks that Magisk's busybox, which Toque
    needs for the serial port, is in place.
