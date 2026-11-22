@@ -1,4 +1,4 @@
-﻿# Installs Toque on the Monsieur Cuisine Connect (rooted, ADB enabled).
+# Installs Toque on the Monsieur Cuisine Connect (rooted, ADB enabled).
 # Usage: powershell -ExecutionPolicy Bypass -File tools\install-robot.ps1 [-Apk path.apk] [-Ip 192.168.1.x]
 param(
     [string]$Apk = "app\build\outputs\apk\debug\app-debug.apk",
@@ -7,7 +7,7 @@ param(
 $ErrorActionPreference = "Stop"
 $adb = Join-Path $env:LOCALAPPDATA "Android\Sdk\platform-tools\adb.exe"
 if (-not (Test-Path $adb)) { $adb = "adb" }
-if (-not (Test-Path $Apk)) { Write-Host "APK not found: $Apk (Build > Build APK in Android Studio, or download it from GitHub Releases)"; exit 1 }
+if (-not (Test-Path $Apk)) { Write-Host "APK not found: $Apk (build it with gradlew.bat :app:assembleRelease, or pass -Apk)"; exit 1 }
 if ($Ip -ne "") { & $adb connect "${Ip}:5555" | Out-Host }
 & $adb devices | Out-Host
 

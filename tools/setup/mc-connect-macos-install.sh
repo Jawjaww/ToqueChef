@@ -10,6 +10,10 @@
 # person can do (unscrewing, cables, power switch, a macOS prompt, a tap on the robot's screen).
 # A step that needs one stops and says so; run it again once the person is done.
 #
+# Adapted from flexbox/MrCuisineVibeConnect (commit a26d9d7, the verified macOS chain). Local
+# changes: script name and work folder, local APK instead of a downloaded release, an explicit
+# YES/--yes confirmation before every write, and a --package option for the application.
+#
 # SP Flash Tool and its Windows driver are replaced by mtkclient (github.com/bkerler/mtkclient, no
 # driver needed), used only where the robot's MediaTek download mode is required: 'backup' and
 # 'flash-twrp'. 'flash-root' and 'unroot' write from TWRP instead.
@@ -523,7 +527,7 @@ step_flash_twrp() {
   mtk_write_verified flash-twrp boot "$HACK/recovery.img"
   mtk_check_written boot "$HACK/recovery.img"
   state_set done-flash-twrp "$(now)"
-  human "Switch the robot OFF, UNPLUG the USB cable, switch it ON: TWRP (a blue/black recovery screen) appears. Then plug the cable back in. (Switched on with the cable in, the robot stops on a battery screen.)"
+  human "Switch the robot OFF, UNPLUG the USB cable, switch it ON: TWRP (a blue/black recovery screen) appears. The first time, TWRP asks 'Keep System Read only?': tap 'Keep Read Only'. Then plug the cable back in. (Switched on with the cable in, the robot stops on a battery screen.)"
   ok "flash-twrp done. Next: root (with TWRP on the robot's screen)"
 }
 
@@ -658,7 +662,7 @@ step_wifi() {
 # Puts the original boot and recovery back (no more root, no more TWRP). From TWRP by default;
 # with --download-mode through mtkclient, which works even when nothing boots any more.
 step_unroot() {
-  local boot="$BACKUP/boot-original.img" rec="$BACKUP/recovery-original.img" st boot_ok pkg patched="$WORK/boot-magisk.img"
+  local boot="$BACKUP/boot-original.img" rec="$BACKUP/recovery-original.img" st boot_ok pkg recorded p patched="$WORK/boot-magisk.img"
   check_boot_image "$boot" "boot-original.img"
   check_boot_image "$rec" "recovery-original.img"
   if [ -n "$(state_get boot-original-sha256)" ]; then
@@ -682,11 +686,15 @@ step_unroot() {
     if [ "$st" = device ]; then
       pkg=$PKG
       [ -n "$pkg" ] || pkg=$(state_get app-package)
-      if [ -n "$pkg" ]; then
-        case "$(adb_run shell "pm list packages $pkg")" in
-          *"package:$pkg"*) fail "$pkg is still installed: run tools/restore-robot.sh --package $pkg --uninstall first (it gives the motor back to the stock app, which needs root)." ;;
+      [ -n "$pkg" ] || fail "Unknown application package: pass --package or set APP_PACKAGE. 'unroot' must check that the application was removed first (tools/restore-robot.sh --package <name> --uninstall), otherwise the robot loses root while the app still holds the motor."
+      # Check the package given now and the one recorded by 'install', when they differ.
+      recorded=$(state_get app-package)
+      for p in "$pkg" "$recorded"; do
+        [ -n "$p" ] || continue
+        case "$(adb_run shell "pm list packages $p")" in
+          *"package:$p"*) fail "$p is still installed: run tools/restore-robot.sh --package $p --uninstall first (it gives the motor back to the stock app, which needs root)." ;;
         esac
-      fi
+      done
       say "Restarting the robot into TWRP (recovery)."
       adb_run reboot recovery > /dev/null
       sleep 10
