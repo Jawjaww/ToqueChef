@@ -195,7 +195,6 @@ class SettingsPageScreen(a: MainActivity, private val page: SettingsPage) : Scre
             Item(tr("Journal"), tr("Activité"), Icon.Kind.BOOK) { a.push(LogScreen(a)) },
             Item(tr("Android"), tr("Réglages système"), Icon.Kind.SETTINGS) { a.openAndroidSettings() },
             Item(tr("Appli d'origine"), tr("Revenir"), Icon.Kind.BACK) { restoreVendor() },
-            Item(tr("Icônes"), tr("Planche"), Icon.Kind.STAR) { a.push(IconSheetScreen(a)) },
         )
         // Largeur fixe : une rangée incomplète garde des tuiles de la même taille.
         val tileW = ((Ui.widthUnits - 2 * 28 - 2 * 20 - 2 * 12) / 3f).toInt()
