@@ -52,6 +52,10 @@ object T {
     val BAR_TEXT = 0xFFFFFFFF.toInt()
     val BAR_MUTED = 0xFFB9C0BA.toInt()
     val BAR_BORDER = 0x33FFFFFF.toInt()
+    /** Pastilles d'information de la barre machine : sombres, texte ivoire. */
+    val BAR_CHIP_BG = 0x26FFFFFF.toInt()
+    /** Avertissement lisible sur la barre sombre. */
+    val WARN_ON_DARK = 0xFFF2C879.toInt()
 
     /** Étiquette posée sur une photo : assez sombre pour du texte blanc, assez clair pour laisser voir l'image. */
     val LABEL_SCRIM = 0x99000000.toInt()
@@ -84,7 +88,12 @@ object T {
      * Crans de molette au repos. Ils ne doivent pas lire comme un voile : c'est le gris des textes
      * secondaires de toute l'application (≈ 5,9:1 sur la face blanche), pas un gris translucide.
      */
-    val TICK_IDLE = Palette.TEXT2
+    /** Crans d'un cadran sélectionné : à peine plus foncé que le repos, la taille suffit. */
+    val TICK_IDLE = 0xFFA3ABA6.toInt()
+    /** Crans des molettes non sélectionnées : gris clair, sans dominante beige. */
+    val TICK_SOFT = 0xFFA7B0A9.toInt()
+    /** Crans parcourus d'une molette non sélectionnée : vert moyen, lisible sans dominer. */
+    val TICK_DONE_SOFT = 0xFF49A06B.toInt()
     /** Crans parcourus : l'encre verte des commandes actives, la même que les icônes allumées. */
     val TICK_DONE = Palette.BRAND
 

@@ -1,4 +1,6 @@
 package app.toque.ui.screens
+import app.toque.ui.Knobs
+import app.toque.ui.KnobSection
 
 import android.content.Context
 import android.text.Editable
@@ -50,6 +52,7 @@ class RecipesScreen(a: MainActivity, private val focusSearch: Boolean = false, f
     private lateinit var empty: LinearLayout
     private lateinit var emptyText: TextView
     private val adapter = Adapter()
+    private lateinit var gridSection: GridSection
     private var unsub: (() -> Unit)? = null
     private val runSearch = Runnable { search() }
 
@@ -82,12 +85,18 @@ class RecipesScreen(a: MainActivity, private val focusSearch: Boolean = false, f
             })
             setOnEditorActionListener { _, _, _ -> a.hideKeyboard(); true }
         }
+        Knobs.ignore(input)
         field.addView(input, LinearLayout.LayoutParams(0, Ui.MATCH, 1f))
         val clear = Icon(c, Icon.Kind.CLOSE, Ui.TEXT2)
         clear.setPadding(Ui.u(10), Ui.u(10), Ui.u(10), Ui.u(10))
         Ui.focusable(clear, 24f, normal = Ui.SURFACE, pressed = Ui.SURFACE3)
         clear.setOnClickListener { input.setText("") }
         field.addView(clear, LinearLayout.LayoutParams(Ui.u(48), Ui.u(48)))
+        // Toute la barre est la cible de recherche ; le X reste une cible séparée à droite.
+        field.isClickable = true
+        field.setOnClickListener { a.showKeyboardFor(input) }
+        Knobs.id(field, "recipes.search")
+        Knobs.rounded(field, 32f)
         bar.addView(field, LinearLayout.LayoutParams(0, Ui.u(64), 1f))
         count = Ui.text(c, "", 20f, Ui.TEXT2)
         bar.addView(count, Ui.lp(Ui.WRAP, Ui.WRAP, l = 18))
@@ -99,6 +108,7 @@ class RecipesScreen(a: MainActivity, private val focusSearch: Boolean = false, f
         root.addView(scroller, Ui.lp(t = 12, b = 12))
 
         val body = FrameLayout(c)
+        gridSection = GridSection()
         grid = GridView(c).apply {
             numColumns = 3
             horizontalSpacing = Ui.u(14)
@@ -111,6 +121,7 @@ class RecipesScreen(a: MainActivity, private val focusSearch: Boolean = false, f
             clipToPadding = false
             adapter = this@RecipesScreen.adapter
             setOnItemClickListener { _, _, pos, _ ->
+                gridSection.select(pos)
                 val hit = results.getOrNull(pos) ?: return@setOnItemClickListener
                 val r = a.app.recipes.get(hit.entry.id)
                 if (r != null) a.push(RecipeScreen(a, r))
@@ -122,6 +133,7 @@ class RecipesScreen(a: MainActivity, private val focusSearch: Boolean = false, f
                 override fun onScroll(v: AbsListView?, first: Int, visible: Int, total: Int) {}
             })
         }
+        Knobs.section(grid, gridSection, "recipes.grid")
         body.addView(grid, Ui.flp())
         empty = Ui.vertical(c, Gravity.CENTER)
         empty.addView(Icon(c, Icon.Kind.BOOK, Ui.TEXT3), LinearLayout.LayoutParams(Ui.u(64), Ui.u(64)))
@@ -142,6 +154,7 @@ class RecipesScreen(a: MainActivity, private val focusSearch: Boolean = false, f
         chip(tr("Favoris"), filter.favoritesOnly, base.copy(favoritesOnly = true))
         chip(tr("30 min max"), filter.maxMinutes == 30, base.copy(maxMinutes = 30))
         for (cat in a.app.recipes.index.categories.take(30)) chip(cat, filter.category == cat, base.copy(category = cat))
+        view.post { if (a.current === this@RecipesScreen) a.knobTargetsChanged() }
     }
 
     private fun search() {
@@ -155,7 +168,9 @@ class RecipesScreen(a: MainActivity, private val focusSearch: Boolean = false, f
                 if (gen != generation) return@post
                 results = hits
                 adapter.notifyDataSetChanged()
+                gridSection.clamp()
                 refreshEmpty()
+                if (a.current === this@RecipesScreen) a.knobTargetsChanged()
             }
         }
     }
@@ -188,14 +203,62 @@ class RecipesScreen(a: MainActivity, private val focusSearch: Boolean = false, f
         unsub?.invoke()
     }
 
-    override fun onKnob(delta: Int): Boolean {
-        grid.smoothScrollBy(delta * Ui.u(240), 150)
-        return true
-    }
 
     private companion object {
         /** Un seul fil de recherche partagé par tous les écrans Recettes. */
         val searchExec = Executors.newSingleThreadExecutor()
+    }
+
+    /**
+     * Section de la grille : un seul arrêt dans le parcours, navigation interne ligne par ligne.
+     * Aux limites, [move] rend false : le nav sort vers la cible précédente/suivante.
+     */
+    private inner class GridSection : KnobSection {
+        override val view: View get() = grid
+        private var selected = 0
+
+        override fun count(): Int = results.size
+
+        override fun currentIndex(): Int = selected.coerceIn(0, maxOf(0, results.size - 1))
+
+        override fun currentView(): View? {
+            if (results.isEmpty()) return null
+            val pos = currentIndex()
+            val first = grid.firstVisiblePosition
+            return grid.getChildAt(pos - first)
+        }
+
+        override fun move(delta: Int): Boolean {
+            if (results.isEmpty()) return false
+            val next = selected.coerceIn(0, results.lastIndex) + delta
+            if (next !in results.indices) return false
+            selected = next
+            grid.setSelection(selected)
+            grid.smoothScrollToPosition(selected)
+            return true
+        }
+
+        override fun press(): Boolean {
+            val hit = results.getOrNull(currentIndex()) ?: return false
+            val r = a.app.recipes.get(hit.entry.id) ?: return false
+            a.push(RecipeScreen(a, r))
+            return true
+        }
+
+        override fun onFocused() {
+            if (results.isEmpty()) return
+            selected = selected.coerceIn(0, results.lastIndex)
+            grid.setSelection(selected)
+            grid.smoothScrollToPosition(selected)
+        }
+
+        fun select(pos: Int) {
+            if (pos in results.indices) selected = pos
+        }
+
+        fun clamp() {
+            selected = selected.coerceIn(0, maxOf(0, results.size - 1))
+        }
     }
 
     private inner class Adapter : BaseAdapter() {
@@ -225,6 +288,7 @@ class RecipesScreen(a: MainActivity, private val focusSearch: Boolean = false, f
 
         init {
             root.tag = this
+            Knobs.rounded(root, 22f)
             root.layoutParams = AbsListView.LayoutParams(AbsListView.LayoutParams.MATCH_PARENT, Ui.u(190))
             root.clipToOutline = true
             root.outlineProvider = object : android.view.ViewOutlineProvider() {

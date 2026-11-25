@@ -1,4 +1,5 @@
 package app.toque.ui.screens
+import app.toque.ui.Knobs
 
 import android.view.Gravity
 import android.view.View
@@ -26,7 +27,6 @@ class SettingsScreen(a: MainActivity) : Screen(a) {
     override val title = tr("Réglages")
 
     private val tiles = LinkedHashMap<SettingsPage, Pair<FrameLayout, TextView>>()
-    private var selected = 0
 
     override fun build(): View {
         val root = Ui.vertical(c)
@@ -72,8 +72,8 @@ class SettingsScreen(a: MainActivity) : Screen(a) {
     private fun tile(page: SettingsPage): Pair<FrameLayout, TextView> {
         val box = FrameLayout(c)
         box.isClickable = true
+        Knobs.rounded(box, T.CORNER_SHARP)
         box.setOnClickListener { a.push(SettingsPageScreen(a, page)) }
-        box.setOnFocusChangeListener { _, focused -> if (focused) { selected = page.ordinal; refresh() } }
 
         val column = Ui.vertical(c, Gravity.CENTER)
         // Icône au-dessus du titre : trois lignes de contenu, plus élégant, et la hauteur des
@@ -92,10 +92,10 @@ class SettingsScreen(a: MainActivity) : Screen(a) {
 
     private fun refresh() {
         for ((page, pair) in tiles) {
-            val on = page.ordinal == selected
+            // Le focus est le ring unique ; la tuile garde son contour au repos.
             pair.first.background = Ui.round(
                 T.CARD_WHITE, T.CORNER_SHARP,
-                strokeColor = if (on) Ui.ACCENT else T.STROKE, strokeWidth = if (on) 2.4f else 1.2f,
+                strokeColor = T.STROKE, strokeWidth = 1.2f,
             )
             pair.second.text = stateOf(page)
         }
@@ -128,14 +128,5 @@ class SettingsScreen(a: MainActivity) : Screen(a) {
 
     override fun onSnapshot(s: Snapshot) = refresh()
 
-    override fun onKnob(delta: Int): Boolean {
-        selected = (selected + delta).coerceIn(0, SettingsPage.values().size - 1)
-        refresh()
-        return true
-    }
 
-    override fun onKnobPress(): Boolean {
-        a.push(SettingsPageScreen(a, SettingsPage.values()[selected]))
-        return true
-    }
 }

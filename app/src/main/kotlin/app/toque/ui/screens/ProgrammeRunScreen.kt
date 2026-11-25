@@ -1,4 +1,6 @@
 package app.toque.ui.screens
+import app.toque.ui.Knobs
+import app.toque.ui.KnobAdjustable
 
 import android.view.Gravity
 import android.view.View
@@ -179,6 +181,15 @@ class ProgrammeRunScreen(
         timeText = Ui.text(c, "", 40f, Ui.TEXT, Ui.LIGHT).apply { gravity = Gravity.CENTER }
         timeRow.addView(timeText, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         timeRow.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.PLUS, height = 64) { bumpTime(1) }, Ui.lp(Ui.u(64), Ui.WRAP))
+        // Réglage continu : rotation = valeur, appui = entrée/sortie d'édition. Les boutons +/−
+        // restent tactiles.
+        Knobs.adjustable(timeRow, object : KnobAdjustable {
+            override fun knobAdjust(delta: Int): Boolean {
+                bumpTime(delta)
+                return true
+            }
+        }, "run.time")
+        Knobs.rounded(timeRow, 16f)
         card.addView(timeRow, Ui.lp(Ui.MATCH, Ui.WRAP, t = 10))
 
         cardChips = Ui.horizontal(c)
@@ -382,6 +393,8 @@ class ProgrammeRunScreen(
             }
         }
         a.refreshChrome()
+        // Les commandes visibles changent avec la phase : on rebinde sans casser le focus.
+        actions.post { if (a.current === this@ProgrammeRunScreen) a.knobTargetsChanged() }
     }
 
     /** Pastilles du programme en cours : température et façon de brasser. */
@@ -540,9 +553,4 @@ class ProgrammeRunScreen(
         }
     }
 
-    override fun onKnobPress(): Boolean {
-        if (phase == Phase.RUNNING) return true
-        action.performClick()
-        return true
-    }
 }

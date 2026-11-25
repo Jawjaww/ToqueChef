@@ -227,6 +227,25 @@ que `su` répond en root sur `IP:5555`.
 
 Ensuite, le câble n'est plus nécessaire : remettez le couvercle de maintenance.
 
+### 5.10 Mettre à jour l'application par ADB
+
+Une fois `wifi` passé, le robot écoute sur le port 5555 après chaque redémarrage
+(`persist.adb.tcp.port 5555`). Après un reboot ou un changement d'adresse IP, reconnectez-vous :
+
+```bash
+adb connect <ip>:5555
+adb -s <ip>:5555 install -r app/build/outputs/apk/release/app-release.apk
+adb -s <ip>:5555 shell am start -n app.toque/.ui.MainActivity
+```
+
+`-s <ip>:5555` évite l'erreur « more than one device/emulator » quand le câble est encore branché.
+L'APK doit être signé avec la clé du projet ; sinon `INSTALL_FAILED_UPDATE_INCOMPATIBLE` : reconstruisez
+correctement, ou désinstallez l'ancienne version avec l'accord de la personne (ses données sont
+effacées). Si Toque a été désactivé par `restore-robot.sh`, faites `adb shell pm enable app.toque`
+avant de le démarrer. **N'utilisez pas Réglages › Mises à jour** : il pointe encore vers le dépôt
+Wuki60 et installerait l'application d'origine. ADB sur 5555 donne accès à tout ordinateur autorisé,
+avec un shell root tant que Magisk est installé : réseau domestique uniquement.
+
 ## 6. Confirmation avant écriture et codes de sortie
 
 Les étapes `flash-twrp`, `root`, `flash-root` et `unroot` affichent les partitions et les images
@@ -354,6 +373,16 @@ Le script `unroot` compare les sauvegardes à celles validées par `backup` avan
 ont changé, il s'arrête. Il refuse aussi de continuer s'il ne connaît pas le package de
 l'application (ni `APP_PACKAGE`, ni l'état enregistré par `install`) : passez `--package app.toque`
 dans ce cas.
+
+### 11.1 Revenir à l'appli d'origine sans désinstaller Toque
+
+- Depuis Toque : **Réglages › Outils › Appli d'origine › Revenir**. Toque libère le moteur, ouvre
+  l'appli Monsieur Cuisine d'origine et ne s'ouvre plus au démarrage (mode Démo). Toque reste
+  installé : relancez-le pour revenir, puis **Réglages › Machine › Machine réelle › Appliquer**.
+- Depuis le Mac : `bash tools/restore-robot.sh --package app.toque` rend le moteur à
+  `de.silpion.mc2` et désactive Toque. Pour le réactiver : `adb shell pm enable app.toque`. Pour le
+  retirer aussi : ajoutez `--uninstall` (données effacées).
+- Faites-le **avant** `unroot` : l'appli d'origine a besoin du root pour reprendre le moteur.
 
 ## 12. Dépannage
 

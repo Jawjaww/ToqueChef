@@ -366,17 +366,25 @@ APK to compare it with.
 
 ## Undo
 
+### Use the stock app again (without uninstalling Toque)
+
+- From Toque: **Settings › Tools › Appli d'origine › Revenir**. Toque releases the motor, opens the
+  stock Monsieur Cuisine app and stops opening at boot (it switches to Demo mode). Toque stays
+  installed: launch it again to come back, then set *Settings › Machine › Real machine › Apply*.
+- From the computer, keeping root: Windows
+  `powershell -ExecutionPolicy Bypass -File tools\restore-robot.ps1`; macOS
+  `bash tools/restore-robot.sh --package app.toque`. This gives the motor back to `de.silpion.mc2`
+  and disables Toque. To re-enable Toque: `adb shell pm enable app.toque`.
+  To remove Toque as well, add `-Uninstall` (Windows) or `--uninstall` (macOS): its data is erased.
+- Do this **before** `unroot`: the stock app needs root to take the motor back.
+
 ### Windows
 
-- Back to the stock app, keeping root: Toque › Settings › Tools › *Back to the stock app*, or
-  `powershell -ExecutionPolicy Bypass -File tools\restore-robot.ps1 -Uninstall`.
 - Remove root and TWRP: SP Flash Tool *Download Only* with **boot** =
   `C:\Toque\backup\boot-original.img` and **recovery** = `C:\Toque\backup\recovery-original.img`.
 
 ### macOS
 
-- Back to the stock app, keeping root: Toque › Settings › Tools › *Back to the stock app*, or
-  `bash tools/restore-robot.sh --package app.toque --uninstall`.
 - Remove root and TWRP (do the line above first): `bash tools/setup/mc-connect-macos-install.sh
   unroot`. It restarts the robot into TWRP and writes `boot-original.img` into `boot` and
   `recovery-original.img` into `recovery`, with the same checks as `flash-root`. If the robot no
@@ -392,12 +400,28 @@ APK to compare it with.
 
 ## After the install
 
-- **Updates:** this build's *Settings › Updates* still points to the upstream Wuki60 repository, not
-  to this one. Do not use it with this build: it would install the upstream application. Install a
-  new APK with the `install` step until that URL is changed.
 - Recipes: Settings › Lidl recipes › Sync (monsieur-cuisine.com, no account). Nightly re-sync.
 - Clock: set automatically (time zone from the Internet connection); Settings › Date and time.
-- To work on the robot later over Wi-Fi: `adb connect <robot IP>:5555`.
+
+### Update over ADB
+
+Once the `wifi` step has run, the robot listens on port 5555 after every restart
+(`persist.adb.tcp.port 5555`). After a reboot or an IP change, reconnect:
+
+```bash
+adb connect <robot IP>:5555
+adb -s <robot IP>:5555 install -r app/build/outputs/apk/release/app-release.apk
+adb -s <robot IP>:5555 shell am start -n app.toque/.ui.MainActivity
+```
+
+Use `-s <ip>:5555` whenever adb lists two devices (cable still in). The APK must be signed with the
+project key; otherwise `INSTALL_FAILED_UPDATE_INCOMPATIBLE`: rebuild correctly, or uninstall the
+old version with the person's agreement (its data is erased). If Toque was disabled by
+`restore-robot.sh`, run `adb shell pm enable app.toque` before starting it. **Do not use
+*Settings › Updates***: it still points to the upstream Wuki60 repository and would install the
+upstream application. ADB on port 5555 gives access to every authorized computer, with a root
+shell while Magisk is installed: home network only, and remove the port/cover when the person is
+done.
 
 ## Working on the code
 
@@ -409,8 +433,9 @@ translation in `app/src/main/assets/lang/en.json`. Build with `./gradlew :app:as
 (`gradlew :app:assembleRelease` on Windows), with JDK 17 or 21; on macOS, Android Studio's JDK is
 `export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"`. Interface texts
 are written in French and wrapped in `tr(...)`. Every horizontal card strip (home, programs,
-recipes) must answer the physical knob through `onKnob` / `onKnobPress`; without it the cursor
-navigation silently dies.
+recipes) must expose real commands to the shared `KnobNav`; screens no longer implement their own
+`onKnob` / `onKnobPress`. Without targets, knob navigation silently dies. See
+`docs/KNOB-NAVIGATION.md`.
 Motor safety rules live in `core/.../machine/Safety.kt` and are enforced by `MachineController`:
 keep them strict, and add a test in `ControllerTest` for any behaviour change.
 

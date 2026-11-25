@@ -87,8 +87,4 @@ class ScaleScreen(a: MainActivity) : Screen(a) {
         (state.getChildAt(0) as Icon).color = col
     }
 
-    override fun onKnobPress(): Boolean {
-        a.machine.tare()
-        return true
-    }
 }

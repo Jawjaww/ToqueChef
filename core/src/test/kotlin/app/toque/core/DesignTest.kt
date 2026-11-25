@@ -40,6 +40,8 @@ class DesignTest {
             Palette.BRAND to Palette.SURFACE2,
             Palette.BRAND to Palette.SURFACE3,
             Palette.SURFACE to Palette.BRAND,
+            Palette.SURFACE to Palette.START_TOP,
+            Palette.SURFACE to Palette.START_BOTTOM,
             Palette.STROKE_STRONG to Palette.SURFACE3,
         )
         for ((foreground, background) in focusPairs) {

@@ -1,6 +1,7 @@
 package app.toque.ui.screens
 
 import android.graphics.Typeface
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
@@ -110,6 +111,10 @@ class KnobScreen(a: MainActivity) : Screen(a) {
     private lateinit var info: TextView
     private lateinit var last: TextView
     private var capture: String? = null
+    private var captureGeneration = 0
+    private var firstCode = 0
+    private var firstAt = 0L
+    private var firstDevice = 0
 
     override fun build(): View {
         val root = Ui.vertical(c, Gravity.CENTER_HORIZONTAL)
@@ -124,6 +129,9 @@ class KnobScreen(a: MainActivity) : Screen(a) {
         row.addView(Ui.button(c, tr("Appuyer"), Ui.Style.SECONDARY, height = 60) { ask("press") }, Ui.lp(Ui.WRAP, Ui.WRAP, r = 10))
         row.addView(Ui.button(c, tr("Par défaut"), Ui.Style.GHOST, height = 60) {
             a.prefs.knobLeft = -1; a.prefs.knobRight = -1; a.prefs.knobPress = -1; a.prefs.knobDeviceId = -1
+            capture = null
+            captureGeneration++
+            a.knobListener = null
             refresh()
         })
         root.addView(row, Ui.lp(t = 30))
@@ -133,25 +141,76 @@ class KnobScreen(a: MainActivity) : Screen(a) {
 
     private fun ask(which: String) {
         capture = which
+        firstCode = 0
+        firstAt = 0L
+        firstDevice = 0
+        val generation = ++captureGeneration
         info.text = tr("Faites maintenant l'action « %s » sur le bouton du robot…", when (which) {
             "left" -> tr("tourner à gauche")
             "right" -> tr("tourner à droite")
             else -> tr("appuyer")
         })
         a.knobListener = { e -> onKey(e) }
+        if (which != "press") {
+            last.postDelayed({
+                if (captureGeneration == generation && capture != null && firstCode != 0) {
+                    finish(firstCode)
+                }
+            }, PAIR_TIMEOUT_MS)
+        }
     }
 
+    /**
+     * La molette mécanique envoie deux phases pour un même cran. On écoute la deuxième phase
+     * pendant [PAIR_TIMEOUT_MS] pour l'afficher et l'avaler, mais c'est la **première** qui
+     * donne le sens du cran, comme sur un geste lent (une seule touche). On garde ensuite le
+     * listener quelques instants pour ne pas laisser la phase opposée agir dans les réglages.
+     */
     private fun onKey(e: KeyEvent) {
-        last.text = KeyEvent.keyCodeToString(e.keyCode).removePrefix("KEYCODE_")
-        when (capture) {
-            "left" -> a.prefs.knobLeft = e.keyCode
-            "right" -> a.prefs.knobRight = e.keyCode
-            "press" -> a.prefs.knobPress = e.keyCode
+        if (e.action != KeyEvent.ACTION_DOWN) return
+        val at = if (e.eventTime > 0L) e.eventTime else SystemClock.uptimeMillis()
+        if (firstCode == 0) {
+            firstCode = e.keyCode
+            firstAt = at
+            firstDevice = e.deviceId
+            a.prefs.knobDeviceId = e.deviceId
+            last.text = keyName(e.keyCode)
+            if (capture == "press") {
+                finish(e.keyCode)
+            }
+            return
         }
-        a.prefs.knobDeviceId = e.deviceId
+        if (e.keyCode == firstCode) return
+        if (e.deviceId != firstDevice || at - firstAt > PAIR_TIMEOUT_MS) {
+            finish(firstCode)
+            return
+        }
+        last.text = keyName(firstCode) + " → " + keyName(e.keyCode)
+        finish(firstCode)
+    }
+
+    private fun finish(code: Int) {
+        val which = capture ?: return
         capture = null
-        a.knobListener = null
+        val generation = ++captureGeneration
+        when (which) {
+            "left" -> a.prefs.knobLeft = code
+            "right" -> a.prefs.knobRight = code
+            "press" -> a.prefs.knobPress = code
+        }
+        a.prefs.knobDeviceId = firstDevice
         refresh()
+        a.knobListener = { _ -> }
+        last.postDelayed({
+            if (captureGeneration == generation) a.knobListener = null
+        }, PAIR_TIMEOUT_MS)
+    }
+
+    private fun keyName(k: Int) = KeyEvent.keyCodeToString(k).removePrefix("KEYCODE_")
+
+    private companion object {
+        /** Fenêtre pour voir la deuxième phase d'un même cran. */
+        const val PAIR_TIMEOUT_MS = 300L
     }
 
     private fun refresh() {
@@ -162,16 +221,10 @@ class KnobScreen(a: MainActivity) : Screen(a) {
     }
 
     override fun onHide() {
+        capture = null
+        captureGeneration++
         a.knobListener = null
     }
 
-    override fun onKnob(delta: Int): Boolean {
-        last.text = if (delta > 0) "→" else "←"
-        return true
-    }
 
-    override fun onKnobPress(): Boolean {
-        last.text = "●"
-        return true
-    }
 }

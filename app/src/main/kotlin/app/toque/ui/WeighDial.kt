@@ -1,4 +1,5 @@
 package app.toque.ui
+import app.toque.ui.Knobs
 
 import android.content.Context
 import android.animation.ObjectAnimator
@@ -31,6 +32,7 @@ class WeighDial(c: Context) : FrameLayout(c) {
     private val tare = Ui.button(c, tr("Tare"), Ui.Style.PRIMARY, Icon.Kind.SCALE, height = 44, textSize = 20f) {
         onTare?.invoke()
     }.apply {
+        Knobs.id(this, "weigh.tare")
         background = Ui.round(T.ACCENT, 999f)
         elevation = Ui.uf(8f)
     }

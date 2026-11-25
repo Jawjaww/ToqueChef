@@ -267,12 +267,29 @@ internal object Knob {
         count: Int,
         progress: Float,
         lifted: Boolean = false,
+        focused: Boolean = true,
     ) {
         // Soulevee : les crans s'allongent vers l'exterieur et s'epaississent, comme une couronne
         // qui se detache du fond. C'est le seul retour possible quand la molette mecanique est
         // tenue : l'ecran ne bouge pas d'un pixel, seuls les crans se dressent.
-        val inner = r * (if (lifted) TICK_INNER - 0.022f else TICK_INNER)
-        val outer = r * (if (lifted) TICK_OUTER + 0.034f else TICK_OUTER)
+        // Non selectionnee : la couronne est plus courte, plus fine et prend une teinte pale et
+        // chaude. Selectionnee : elle reprend les couleurs vives actuelles et une taille
+        // nettement superieure, sans ajouter de cerclage autour du cadran.
+        val inner = r * when {
+            lifted -> TICK_INNER - 0.022f
+            focused -> TICK_INNER - 0.006f
+            else -> TICK_INNER + 0.012f
+        }
+        val outer = r * when {
+            lifted -> TICK_OUTER + 0.034f
+            focused -> TICK_OUTER + 0.006f
+            else -> TICK_OUTER - 0.012f
+        }
+        val width = r * when {
+            lifted -> 0.078f
+            focused -> 0.066f
+            else -> 0.034f
+        }
         val step = sweep / count
         for (i in 0..count) {
             val angle = startAngle + step * i
@@ -283,8 +300,13 @@ internal object Knob {
             // `progress > 0` : sans cette garde, le tout premier cran restait ambre même à zéro
             // (0 <= 0 + une demi-marche), ce qui laissait un trait orange permanent.
             val active = progress > 0f && fraction <= progress + 0.5f / count
-            tickPaint.color = if (active) TICK_DONE else TICK_IDLE
-            tickPaint.strokeWidth = (r * (if (lifted) 0.078f else 0.054f)).coerceAtLeast(3f)
+            tickPaint.color = when {
+                focused && active -> TICK_DONE
+                focused -> TICK_IDLE
+                active -> T.TICK_DONE_SOFT
+                else -> T.TICK_SOFT
+            }
+            tickPaint.strokeWidth = width.coerceAtLeast(3f)
             val rad = Math.toRadians(angle.toDouble())
             val c = cos(rad).toFloat()
             val s = sin(rad).toFloat()

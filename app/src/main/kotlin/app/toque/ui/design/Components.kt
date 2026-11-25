@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
+import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RadialGradient
@@ -25,6 +26,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import app.toque.core.i18n.tr
 import app.toque.ui.Icon
+import app.toque.ui.Knobs
 import app.toque.ui.Ui
 import kotlin.math.exp
 import kotlin.math.sqrt
@@ -42,20 +44,18 @@ object Focusable {
     ) {
         val drawable = StateListDrawable()
         if (selected != null) {
-            drawable.addState(
-                intArrayOf(android.R.attr.state_focused, android.R.attr.state_selected),
-                Ui.round(selected, radius, T.SURFACE, T.Line.FOCUS),
-            )
+            // La sélection est un aplat ; son contour propre ferait un second curseur
+            // lorsque l'overlay de focus est posé sur le même élément.
             drawable.addState(
                 intArrayOf(android.R.attr.state_selected),
-                Ui.round(selected, radius, selected, T.Line.SELECTED),
+                Ui.round(selected, radius),
             )
         }
-        drawable.addState(intArrayOf(android.R.attr.state_focused), Ui.round(normal, radius, focusStroke, T.Line.FOCUS))
         drawable.addState(intArrayOf(android.R.attr.state_pressed), Ui.round(pressed, radius, T.STROKE, hairline))
         drawable.addState(intArrayOf(), Ui.round(normal, radius, T.STROKE, hairline))
         view.background = drawable
         view.isFocusable = true
+        Knobs.rounded(view, radius)
     }
 
     /** Dégradé à trois états : repos, appui, focus. Aucune animation, aucun flou. */
@@ -66,11 +66,11 @@ object Focusable {
                 if (stroke != null) setStroke(Ui.u(T.Line.FOCUS), stroke)
             }
         val drawable = StateListDrawable()
-        drawable.addState(intArrayOf(android.R.attr.state_focused), layer(top, bottom, T.SURFACE))
         drawable.addState(intArrayOf(android.R.attr.state_pressed), layer(pressedTop, pressedBottom, null))
         drawable.addState(intArrayOf(), layer(top, bottom, null))
         view.background = drawable
         view.isFocusable = true
+        Knobs.rounded(view, radius)
     }
 }
 
@@ -194,7 +194,6 @@ class DiscBackground(
         val cx = bounds.exactCenterX()
         val cy = bounds.exactCenterY()
         val pressed = state.contains(android.R.attr.state_pressed)
-        val focused = state.contains(android.R.attr.state_focused)
         val selected = state.contains(android.R.attr.state_selected)
 
         val base = when {
@@ -231,16 +230,15 @@ class DiscBackground(
         ring.strokeWidth = Ui.uf(1.2f)
         ring.color = shade(base, -38)
         canvas.drawCircle(cx, cy, radius - ring.strokeWidth / 2f, ring)
-        if (focused) {
-            ring.color = if (selected) T.SURFACE else T.BRAND
-            ring.strokeWidth = Ui.uf(T.Line.FOCUS)
-            canvas.drawCircle(cx, cy, radius - ring.strokeWidth / 2f, ring)
-        }
     }
 
     override fun setAlpha(alpha: Int) { fill.alpha = alpha; invalidateSelf() }
     override fun setColorFilter(colorFilter: ColorFilter?) { fill.colorFilter = colorFilter; invalidateSelf() }
     override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+
+    override fun getOutline(outline: Outline) {
+        outline.setOval(bounds)
+    }
 }
 
 /** Disque de bouton : la vue réserve le débord nécessaire à la pénombre. */
@@ -315,6 +313,7 @@ class RoundButton(
             }
         }
         addView(circle, LinearLayout.LayoutParams(Ui.u(outerSize), Ui.u(outerSize)))
+        Knobs.ringScale(circle, 0.86f)
         caption?.let { addView(it, Ui.lp(Ui.WRAP, Ui.WRAP, t = 1)) }
         isFocusable = false
         isClickable = false
@@ -373,6 +372,7 @@ class ToggleRoundButton(
             }
         }
         addView(circle, LinearLayout.LayoutParams(Ui.u(size + 2 * spread), Ui.u(size + 2 * spread)))
+        Knobs.ringScale(circle, 0.86f)
         addView(caption, Ui.lp(Ui.WRAP, Ui.WRAP, t = 1))
         isFocusable = false
         isClickable = false
@@ -472,6 +472,7 @@ class Dial(
      */
     fun select(selected: Boolean) {
         face.isSelected = selected
+        face.ticksSelected = selected
         icon.color = if (selected) T.ACCENT else T.DIAL_LEGEND
         face.invalidate()
     }
@@ -508,6 +509,7 @@ class Dial(
         private var marker: Float? = null
         private var staticLayer: Bitmap? = null
         var ticksLifted = false
+        var ticksSelected = false
         var onSelectPressed: (() -> Unit)? = null
         var onLifted: ((Boolean) -> Unit)? = null
         private var lastAngle = Float.NaN
@@ -655,15 +657,10 @@ class Dial(
             canvas.drawBitmap(staticLayer ?: buildLayer(cx, cy, r).also { staticLayer = it }, 0f, 0f, null)
 
             // Couronne de crans : le tracé est fixe, seule la couleur de la partie parcourue change.
-            Knob.drawTicks(canvas, cx, cy, r, START_ANGLE, SWEEP_ANGLE, TICK_COUNT, progress, ticksLifted)
+            Knob.drawTicks(canvas, cx, cy, r, START_ANGLE, SWEEP_ANGLE, TICK_COUNT, progress, ticksLifted, ticksSelected)
             // Ombre portée du bouton : par-dessus les graduations de gauche, qu'elle assombrit.
             // Bornée par le disque inscrit dans la vue, sinon le clip carré la tranche net.
             Knob.drawShadow(canvas, cx, cy, r, size / 2f)
-            if (isFocused) {
-                ringPaint.strokeWidth = Ui.uf(2f)
-                ringPaint.color = withAlpha(T.BRAND, 0x84)
-                canvas.drawCircle(cx, cy, r * Knob.TICK_OUTER + Ui.uf(3f), ringPaint)
-            }
             // La bille tourne avec la valeur : elle suit le doigt pendant le geste. Elle ne
             // s'affiche que si le cadran porte une valeur réglable (pas sur la durée fixe).
             if (showMarker) Knob.drawMarker(canvas, cx, cy, r, START_ANGLE + SWEEP_ANGLE * pointerPos)
@@ -719,12 +716,12 @@ class Dial(
             if (unit.isNotEmpty()) canvas.drawText(unit, start + valueWidth + gap, baseline, unitPaint)
 
             if (legend.isEmpty()) return
-            legendPaint.color = T.DIAL_LEGEND
+            legendPaint.color = T.DIAL_TEXT
             legendPaint.typeface = regularTypeface
-            legendPaint.textSize = Ui.uf(r * 0.098f)
+            legendPaint.textSize = Ui.uf(r * 0.13f)
             // Légende compacte, juste sous la valeur : les deux textes passent au-dessus du
             // pictogramme. Plus courte que l'orbite du repère, elle ne peut pas être traversée.
-            val line = fit(legend, r * 1.10f, legendPaint)
+            val line = fit(legend, r * 1.16f, legendPaint)
             canvas.drawText(line, cx, cy + r * 0.38f, legendPaint)
         }
 
@@ -899,6 +896,7 @@ class HoldRoundButton(
         }
         circle.setOnClickListener { /* Turbo est volontairement une action maintenue. */ }
         addView(circle, LinearLayout.LayoutParams(Ui.u(size + 2 * spread), Ui.u(size + 2 * spread)))
+        Knobs.ringScale(circle, 0.86f)
         addView(caption, Ui.lp(Ui.WRAP, Ui.WRAP, t = 1))
         isFocusable = false
     }

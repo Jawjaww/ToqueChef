@@ -376,6 +376,13 @@ object Ui {
         if (label.isNotEmpty()) row.addView(text(c, label, textSize, fg, MEDIUM))
         row.isClickable = true
         row.isFocusable = true
+        // Le ring doit épouser le fond réel : les styles pleins utilisent le coin court,
+        // les capsules et les fantômes sont entièrement arrondis.
+        val ringRadius = when (style) {
+            Style.PRIMARY -> T.CORNER_SHARP
+            else -> height / 2f
+        }
+        Knobs.rounded(row, ringRadius)
         row.setOnClickListener { onClick(it) }
         return row
     }
@@ -404,6 +411,7 @@ object Ui {
         ring.addView(mark, FrameLayout.LayoutParams(u(size * 0.42f), u(size * 0.42f), Gravity.CENTER))
         // Inactive, la pastille reste cliquable : le clic explique ce qui manque au lieu de ne rien faire.
         ring.isClickable = true
+        Knobs.rounded(ring, size / 2f)
         description?.let { ring.contentDescription = it }
         ring.setOnClickListener { onClick() }
         return ring
@@ -420,6 +428,7 @@ object Ui {
     ) {
         Focusable.states(view, radius, normal, pressed, selected, focusStroke)
         view.background = RippleDrawable(ColorStateList.valueOf(T.RIPPLE), view.background, round(SURFACE, radius))
+        Knobs.rounded(view, radius)
     }
 
     fun setButtonEnabled(b: View, enabled: Boolean) {

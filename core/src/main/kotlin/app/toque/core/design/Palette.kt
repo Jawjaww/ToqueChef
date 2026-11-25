@@ -22,13 +22,13 @@ object Palette {
     val ON_PRIMARY = 0xFFFFFFFF.toInt()
     val WASH_BRAND = 0xFFE6F6EC.toInt()
     val OK = 0xFF2E6B3E.toInt()
-    val WARN = 0xFF8A5A00.toInt()
+    val WARN = 0xFF8A5A2B.toInt()
     val DANGER = 0xFFA8322A.toInt()
     val COOL = 0xFF1F5F7A.toInt()
     /** Voile bleu clair des pastilles « impulsion / brassage » sur fond sombre. */
     val COOL_WASH = 0xFFE6F2F8.toInt()
     val DANGER_WASH = 0xFFFBE9E7.toInt()
-    val WARN_WASH = 0xFFFBF0DC.toInt()
+    val WARN_WASH = 0xFFF7E8D6.toInt()
     val DISABLED_BG = 0xFFEDE5D8.toInt()
     val DISABLED_TEXT = 0xFFA79C88.toInt()
     /** Face des boutons secondaires : blanc franc, seule la pénombre le détache de l'ivoire. */

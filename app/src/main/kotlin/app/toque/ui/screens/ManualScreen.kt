@@ -1,7 +1,14 @@
 package app.toque.ui.screens
+import app.toque.ui.Knobs
+import app.toque.ui.KnobAdjustable
 
+import android.animation.Animator
+import android.util.Log
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.view.Gravity
 import android.view.View
+import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -15,6 +22,7 @@ import app.toque.core.machine.Limits
 import app.toque.core.machine.Programs
 import app.toque.core.machine.SafetyPolicy
 import app.toque.core.machine.Snapshot
+import app.toque.core.ui.DurationStep
 import app.toque.core.protocol.Direction
 import app.toque.core.protocol.Mcc
 import app.toque.ui.Icon
@@ -32,6 +40,7 @@ import app.toque.ui.design.RoundButton
 import app.toque.ui.screens.ScaleScreen
 import app.toque.ui.design.ToggleRoundButton
 import app.toque.ui.design.T
+import kotlin.math.roundToInt
 
 /**
  * Cuisson manuelle : nouvelle présentation, logique moteur et politique de sécurité inchangées.
@@ -51,6 +60,9 @@ class ManualScreen(
     override val chrome: ChromeStyle
         get() = ChromeStyle.Context(title, if (onApply != null) tr("Réglage de l'étape") else tr("Mode manuel"))
     private var seconds = preset?.seconds?.takeIf { it > 0 } ?: 60
+    private var displaySeconds = seconds
+    private var timeAnim: ValueAnimator? = null
+    private val timeAnimMs = 220L
     private var tempLevel = preset?.temperatureLevel ?: 0
     private var speed = preset?.speed?.coerceIn(1, 10) ?: 2
     private var reverse = preset?.reverse ?: false
@@ -131,6 +143,8 @@ class ManualScreen(
             turboPress.release()
         }, size = CONTROL.toInt())
         turboPress = TurboPress(a) { pressed -> turbo.setPressedVisual(pressed) }
+        // Le maintien n'est pas validé sur le matériel : Turbo reste tactile.
+        Knobs.ignore(turbo)
         val weigh = RoundButton(c, Icon.Kind.SCALE, tr("Peser"), size = CONTROL.toInt()) { a.push(ScaleScreen(a)) }
 
         // --- Trois cadrans resserrés, centrés : ils n'ont plus besoin d'échancrures larges,
@@ -148,6 +162,58 @@ class ManualScreen(
             dial.onSelect = { selected = index; refresh() }
             dial.onMinus = { change(index, -1) }
             dial.onPlus = { change(index, 1) }
+            val id = when (index) {
+                DIAL_TIME -> "manual.time"
+                DIAL_SPEED -> "manual.speed"
+                else -> "manual.temp"
+            }
+            Knobs.adjustable(dial.focusControl(), object : KnobAdjustable {
+                // La Durée reçoit son pas du verrou de sens : 1 min pour les cinq premiers
+                // crans, 10 min ensuite. Vitesse et température restent strictement à ±1.
+                override fun knobAdjustMinutes(direction: Int, minutes: Int): Boolean {
+                    if (index != DIAL_TIME) return false
+                    val maxSeconds = ((if (speed > 6) Limits.MAX_MS_HIGH_SPEED else Limits.MAX_MS_DEFAULT) / 1000).toInt()
+                    val from = if (timeAnim != null) displaySeconds else seconds
+                    val target = DurationStep.next(seconds, direction, maxSeconds, minutes)
+                    Log.d("TempKnob", "DURATION CHANGE old=$seconds new=$target dir=$direction minutes=$minutes")
+                    if (target != seconds) {
+                        seconds = target
+                        animateTime(from, target)
+                    }
+                    afterEdit(DIAL_TIME)
+                    return true
+                }
+
+                override fun knobAdjust(delta: Int): Boolean {
+                    change(index, delta)
+                    return true
+                }
+
+                override fun knobBeginEdit() {
+                    if (index == DIAL_TEMP) Log.d("TempKnob", "BEGIN EDIT")
+                    selected = index
+                    held = true
+                    updateSelection()
+                    Click.play(c)
+                    liftSelected(true)
+                }
+
+                override fun knobEndEdit() {
+                    if (index == DIAL_TEMP) Log.d("TempKnob", "END EDIT")
+                    held = false
+                    liftSelected(false)
+                }
+
+                override fun knobFocus(focused: Boolean) {
+                    if (focused) {
+                        selected = index
+                    } else if (selected == index) {
+                        selected = -1
+                    }
+                    updateSelection()
+                }
+            }, id)
+            Knobs.ownFocusVisual(dial.focusControl())
             dialGroup.addView(
                 dial,
                 LinearLayout.LayoutParams(Ui.u(DIAL), Ui.MATCH).apply {
@@ -281,12 +347,13 @@ class ManualScreen(
     }
 
     private fun change(card: Int, dir: Int) {
-        val snapshot = a.snapshot
+        if (card == DIAL_TIME) stopTimeAnimation()
         when (card) {
             DIAL_TIME -> seconds = nextSeconds(seconds, dir)
             DIAL_TEMP -> {
                 val index = tempSteps.indexOf(tempLevel).coerceAtLeast(0)
                 tempLevel = tempSteps[(index + dir).coerceIn(0, tempSteps.size - 1)]
+                Log.d("TempKnob", "CHANGE dir=$dir level=$tempLevel temp=${Mcc.celsiusForLevel(tempLevel)}")
                 if (tempLevel > 0 && speed > Limits.MAX_SPEED_HEATED) {
                     speed = Limits.MAX_SPEED_HEATED
                     a.toast(tr("En chauffe, vitesse %d maximum", Limits.MAX_SPEED_HEATED))
@@ -302,6 +369,12 @@ class ManualScreen(
                 if (next > max) a.toast(tr(why, max)) else speed = next
             }
         }
+        afterEdit(card)
+    }
+
+    /** Applique une modification du cadran et pousse l'édition vers la machine. */
+    private fun afterEdit(card: Int) {
+        val snapshot = a.snapshot
         val maxSeconds = ((if (speed > 6) Limits.MAX_MS_HIGH_SPEED else Limits.MAX_MS_DEFAULT) / 1000).toInt()
         if (seconds > maxSeconds) seconds = maxSeconds
         refresh()
@@ -394,6 +467,10 @@ class ManualScreen(
         seconds != initialSeconds || tempLevel != initialTemp || speed != initialSpeed ||
             reverse != initialReverse || accessory != initialAccessory
 
+    override fun onHide() {
+        stopTimeAnimation()
+    }
+
     override fun canLeave(): Boolean {
         if (onApply == null || applied || discard || !changed()) return true
         a.confirm(
@@ -467,9 +544,43 @@ class ManualScreen(
         else -> tr("Mixer")
     } + if (reverse) " · " + tr("inverse") else ""
 
+    private fun refreshTimeOnly(shown: Int) {
+        val legend = if (live) tr("restant") else if (speed > 6) "max 15 min" else "max 99 min"
+        timeDial.set(dialClock(shown), "", legend, (shown / 5940f).coerceIn(0f, 1f))
+    }
+
+    private fun animateTime(from: Int, to: Int) {
+        stopTimeAnimation()
+        displaySeconds = from
+        val anim = ValueAnimator.ofInt(from, to)
+        anim.duration = timeAnimMs
+        anim.interpolator = DecelerateInterpolator()
+        anim.addUpdateListener {
+            displaySeconds = it.animatedValue as Int
+            refreshTimeOnly(displaySeconds)
+        }
+        anim.addListener(object : AnimatorListenerAdapter() {
+            override fun onAnimationEnd(animation: Animator) {
+                if (timeAnim !== animation) return
+                timeAnim = null
+                displaySeconds = seconds
+                refreshTimeOnly(displaySeconds)
+            }
+        })
+        timeAnim = anim
+        anim.start()
+    }
+
+    private fun stopTimeAnimation() {
+        val anim = timeAnim ?: return
+        timeAnim = null
+        anim.cancel()
+        displaySeconds = seconds
+    }
+
     private fun refresh() {
-        val timeLegend = if (live) tr("restant") else if (speed > 6) "max 15 min" else "max 99 min"
-        timeDial.set(dialClock(seconds), "", timeLegend, (seconds / 5940f).coerceIn(0f, 1f))
+        if (timeAnim == null) displaySeconds = seconds
+        refreshTimeOnly(displaySeconds)
 
         tempDial.set(tempValue(), "°C", tempLegend(), tempProgress(), measuredMarker())
         speedDial.set(speed.toString(), "", speedLegend(), speed / 10f,
@@ -575,13 +686,6 @@ class ManualScreen(
         hint.visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
     }
 
-    override fun onKnob(delta: Int): Boolean {
-        // La rotation seule ne soulève pas la couronne : c'est le rôle de l'appui. En revanche
-        // elle garantit la couleur du cadran actif, même si l'appui n'a pas été vu.
-        updateSelection()
-        change(selected, delta)
-        return true
-    }
 
     /**
      * Le clic de la molette mécanique passe d'un cadran à l'autre. Le robot a son propre bouton
@@ -592,23 +696,7 @@ class ManualScreen(
     // APPUI  : l'icône passe à l'orange et le clic sonne. C'est la première chose faite, avant
     //          tout recalcul : rien ne doit retarder la couleur sous le doigt.
     // RELÂCHE : la couronne redescend.
-    override fun onKnobPress(): Boolean {
-        selected = (selected + 1) % 3
-        held = true
-        updateSelection()
-        Click.play(c)
-        // En dernier, et seulement après la couleur et le son : la couronne se lève tant que
-        // l'appui dure, et redescend au relâchement.
-        liftSelected(true)
-        return true
-    }
 
-    override fun onKnobRelease(): Boolean {
-        held = false
-        // Le relâchement ne touche ni à la couleur ni au son : seulement la couronne.
-        liftSelected(false)
-        return true
-    }
 
     /** Icône orange sur le cadran actif, grise sur les autres — sans recalculer les valeurs. */
     private fun updateSelection() {

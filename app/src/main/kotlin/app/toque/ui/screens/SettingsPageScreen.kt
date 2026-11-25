@@ -1,4 +1,5 @@
 package app.toque.ui.screens
+import app.toque.ui.Knobs
 
 import android.content.Intent
 import android.view.Gravity
@@ -94,6 +95,10 @@ class SettingsPageScreen(a: MainActivity, private val page: SettingsPage) : Scre
         twinBox = twin
         val h = w.field(c, a.prefs.twinHost, tr("Hôte"))
         val p = w.numberField(c, a.prefs.twinPort.toString(), "Port")
+        Knobs.text(h, "settings.host")
+        Knobs.text(p, "settings.port")
+        Knobs.rounded(h, 16f)
+        Knobs.rounded(p, 16f)
         host = h
         port = p
         twin.addView(h, LinearLayout.LayoutParams(0, Ui.u(58), 1f).apply { rightMargin = Ui.u(10) })
@@ -136,7 +141,7 @@ class SettingsPageScreen(a: MainActivity, private val page: SettingsPage) : Scre
     private fun buildLanguage(col: LinearLayout) {
         val card = w.section(c, col, "Langue · Language", Icon.Kind.INFO)
         val options = listOf(I18n.AUTO to tr("Automatique (langue du système)")) + I18n.languages.map { it.code to it.name }
-        card.addView(w.dropdown(c, options, a.prefs.language) { code ->
+        card.addView(w.dropdown(a, options, a.prefs.language) { code ->
             a.prefs.language = code
             a.applyLanguage()
         }, Ui.lp(Ui.MATCH, Ui.u(58), t = 4))
@@ -149,7 +154,7 @@ class SettingsPageScreen(a: MainActivity, private val page: SettingsPage) : Scre
         val zones = listOf(ZoneLookup.AUTO to tr("Automatique (d'après la connexion Internet)")) +
             (ZoneLookup.COMMON + listOf(TimeSync.current(), a.prefs.timeZone))
                 .filter { it != ZoneLookup.AUTO }.distinct().map { it to it.replace('_', ' ') }
-        card.addView(w.dropdown(c, zones, a.prefs.timeZone) { z ->
+        card.addView(w.dropdown(a, zones, a.prefs.timeZone) { z ->
             a.prefs.timeZone = z
             setClock()
         }, Ui.lp(Ui.MATCH, Ui.u(58), t = 4))
@@ -206,6 +211,7 @@ class SettingsPageScreen(a: MainActivity, private val page: SettingsPage) : Scre
             }
             val tile = FrameLayout(c)
             tile.background = Ui.round(Ui.SURFACE2, T.CORNER_SHARP, Ui.STROKE, 1f)
+            Knobs.rounded(tile, T.CORNER_SHARP)
             tile.isClickable = true
             tile.setOnClickListener { item.onClick() }
             val column = Ui.vertical(c, Gravity.CENTER)

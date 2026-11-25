@@ -1,7 +1,6 @@
 package app.toque.ui.screens
 
 import android.graphics.Outline
-import android.graphics.drawable.StateListDrawable
 import android.view.Gravity
 import android.view.View
 import android.view.ViewOutlineProvider
@@ -27,8 +26,6 @@ class HomeScreen(a: MainActivity) : Screen(a) {
     private lateinit var resumeText: TextView
     private var unsub: (() -> Unit)? = null
     // Cartes du carrousel, dans l'ordre : la molette physique passe de l'une à l'autre.
-    private val menuCards = ArrayList<LinearLayout>()
-    private var selected = 0
     private lateinit var scroller: android.widget.HorizontalScrollView
 
     /** Une carte de l'accueil : visuel, textes et destination. */
@@ -75,7 +72,7 @@ class HomeScreen(a: MainActivity) : Screen(a) {
         // Menus en carrousel horizontal, toute la largeur disponible.
         val strip = Ui.horizontal(c)
         // La marge vit dans la bande : premiere carte en retrait, mais coupure au bord ecran.
-        strip.setPadding(Ui.u(26), 0, Ui.u(20), 0)
+        strip.setPadding(Ui.u(26), 0, Ui.u(32), 0)
         // Même largeur de carte que la barre de programmes : l'accueil est le menu principal,
         // il ne doit pas être plus petit que l'écran qu'il dessert. Deux cartes et demie visibles.
         val cardWidth = Ui.u(minOf(352f, (Ui.widthUnits - 2 * 26f) / 2.6f))
@@ -88,8 +85,6 @@ class HomeScreen(a: MainActivity) : Screen(a) {
         )
         for ((i, e) in entries.withIndex()) {
             val (card, sub) = menuCard(e.asset, e.icon, e.title, e.sub, e.bleed) { e.open() }
-            menuCards += card
-            card.setOnFocusChangeListener { _, focused -> if (focused) selected = i }
             strip.addView(card, cardLp(cardWidth, last = i == entries.lastIndex))
             when {
                 e.asset == "recipes" -> recipesSub = sub
@@ -104,34 +99,6 @@ class HomeScreen(a: MainActivity) : Screen(a) {
         }
         root.addView(scroller, LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
         return root
-    }
-
-    /**
-     * Molette physique : une rotation passe à la carte suivante ou précédente, l'appui ouvre
-     * la carte sélectionnée. La carte choisie est toujours ramenée dans la vue.
-     */
-    override fun onKnob(delta: Int): Boolean {
-        if (menuCards.isEmpty()) return false
-        // Si aucune carte n'a encore le focus, la première rotation doit poser le curseur sur
-        // la première carte (ou la dernière, en tournant à gauche), pas sauter la première.
-        val focused = menuCards.indexOfFirst { it.isFocused }
-        selected = if (focused >= 0) {
-            (focused + delta).coerceIn(0, menuCards.lastIndex)
-        } else if (delta > 0) {
-            0
-        } else {
-            menuCards.lastIndex
-        }
-        val card = menuCards[selected]
-        card.requestFocus()
-        scroller.smoothScrollTo(card.left - Ui.u(26), 0)
-        return true
-    }
-
-    override fun onKnobPress(): Boolean {
-        val card = menuCards.getOrNull(selected) ?: return false
-        card.performClick()
-        return true
     }
 
     private fun cardLp(width: Int, last: Boolean = false) = LinearLayout.LayoutParams(width, Ui.MATCH).apply {
@@ -154,8 +121,8 @@ class HomeScreen(a: MainActivity) : Screen(a) {
         card.setPadding(Ui.u(inset), Ui.u(inset), Ui.u(inset), Ui.u(14))
         Ui.focusable(card, 26f, normal = app.toque.ui.design.T.CARD_WHITE, pressed = Ui.SURFACE3)
 
-        // La photo couvre toute la carte : le liseré de focus doit donc être peint en
-        // avant-plan, sinon elle le recouvre sur toute sa hauteur (même règle que les programmes).
+        // La photo couvre toute la carte : on garde l'arrondi, mais le focus est maintenant
+        // dessiné par l'overlay commun, au-dessus de la photo.
         if (fullBleed) {
             card.outlineProvider = object : ViewOutlineProvider() {
                 override fun getOutline(view: View, outline: Outline) {
@@ -163,13 +130,6 @@ class HomeScreen(a: MainActivity) : Screen(a) {
                 }
             }
             card.clipToOutline = true
-            card.foreground = StateListDrawable().apply {
-                addState(
-                    intArrayOf(android.R.attr.state_focused),
-                    Ui.round(app.toque.ui.design.T.CLEAR, 26f, Ui.BRAND, 3.2f),
-                )
-                addState(intArrayOf(), Ui.round(app.toque.ui.design.T.CLEAR, 26f))
-            }
         }
 
         // Photo détourée quand elle existe ; sinon une grande icône, cadrée dans la même zone
@@ -232,6 +192,9 @@ class HomeScreen(a: MainActivity) : Screen(a) {
                 tr("Recette en cours · %s · étape %d", title, step)
             }
         }
+        // La carte « recette en cours » peut apparaître/disparaître : la liste des commandes
+        // change, pas seulement son texte.
+        view.post { if (a.current === this@HomeScreen) a.knobTargetsChanged() }
     }
 
     override fun onShow() {

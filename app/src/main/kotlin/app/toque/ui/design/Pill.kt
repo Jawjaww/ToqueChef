@@ -4,6 +4,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorFilter
 import android.graphics.LinearGradient
+import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.RectF
@@ -32,13 +33,11 @@ class PillBackground(
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rect = RectF()
     private var pressed = false
-    private var focused = false
 
     override fun isStateful(): Boolean = true
 
     override fun onStateChange(state: IntArray): Boolean {
         pressed = state.contains(android.R.attr.state_pressed)
-        focused = state.contains(android.R.attr.state_focused)
         invalidateSelf()
         return true
     }
@@ -75,18 +74,6 @@ class PillBackground(
             rect.left + half, rect.top + half, rect.right - half, rect.bottom - half,
             radius, radius, paint,
         )
-
-        if (focused) {
-            // Le liseré est rentré de 3 unités : posé sur le bord, il tombait à moitié hors de la
-            // face et disparaissait sur le fond clair — invisible sur une pastille verte.
-            paint.strokeWidth = Ui.uf(2.4f)
-            paint.color = focusColour
-            val gap = Ui.uf(3f)
-            canvas.drawRoundRect(
-                rect.left + gap, rect.top + gap, rect.right - gap, rect.bottom - gap,
-                radius - gap, radius - gap, paint,
-            )
-        }
     }
 
     override fun setAlpha(a: Int) {
@@ -100,6 +87,11 @@ class PillBackground(
     }
 
     override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+
+    override fun getOutline(outline: Outline) {
+        val radius = if (corner >= 0f) Ui.uf(corner) else bounds.height() / 2f
+        outline.setRoundRect(bounds, radius)
+    }
 }
 
 /** Pastilles prêtes à l'emploi, une par style. Les couleurs restent dans ce paquet. */

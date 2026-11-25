@@ -28,7 +28,7 @@ La palette de référence est définie dans `core/.../design/Palette.kt` et expo
 | BRAND_PRESSED | #2C4525 | appui |
 | BOTANICAL | #7A962B | décor / arcs uniquement |
 | WASH_BRAND | #E7EDDD | fond d'icône sélectionnée |
-| OK / WARN / DANGER / COOL | #2E6B3E / #8A5A00 / #A8322A / #1F5F7A | états sémantiques |
+| OK / WARN / DANGER / COOL | #2E6B3E / #8A5A2B / #A8322A / #1F5F7A | états sémantiques |
 
 BOTANICAL n'est pas une couleur de texte. BRAND est utilisé pour les éléments interactifs et les libellés nécessitant un contraste fort. Les couleurs d'état de sécurité restent sémantiques et ne sont pas remplacées par la couleur de marque.
 
@@ -187,11 +187,26 @@ commandes existantes (Pause, Stop, `adjust`).
 
 ## Focus et navigation
 
-Les vues interactives reçoivent un anneau de focus BRAND de 3 unités ; sur fond BRAND, le focus est ivoire. Sur API 26+, le focus highlight Android blanc est désactivé après vérification de version. Sur API 23, les anneaux personnalisés fonctionnent sans appeler l'API 26.
+Le focus est une **sélection logique de commande**, pas un curseur spatial. Deux états seulement :
 
-Les flèches D-pad sont laissées au système quand un contrôle a le focus. La calibration du bouton rotatif mémorise maintenant aussi le `deviceId` Android : les touches du périphérique physique sont traitées comme des commandes de molette, tandis que celles de la télécommande D-pad restent disponibles pour le focus TV. Les anciens réglages sans identifiant gardent leur comportement historique. Les évènements AXIS_SCROLL restent pris en charge par `dispatchGenericMotionEvent`. Recalibrer la molette dans Réglages après cette mise à jour pour enregistrer son identifiant.
+- **navigation** : la rotation passe à la commande précédente/suivante ; l'appui active la commande, ou entre en édition pour un réglage continu ;
+- **édition** : la rotation modifie la valeur active ; l'appui sort de l'édition, conserve le focus et ne déclenche aucune autre action.
 
-Toute bande horizontale de cartes (accueil, programmes, recettes) **doit** répondre à la molette physique : `onKnob` passe d'une carte à la suivante ou à la précédente, `onKnobPress` ouvre la carte sélectionnée, et la carte choisie est toujours ramenée dans la vue. Une bande qui laisse la molette sans effet est un défaut de navigation, pas une option : l'accueil en particulier est le menu principal du robot.
+Tous les écrans passent par le même `KnobNav` : aucune bande, carte ou grille ne réimplémente sa propre navigation. L'ordre est stable : barre haute, contenu, barre machine, avec bouclage. Le focus initial est la première commande du contenu ; la cible précédente est restaurée au retour sur un écran. Les cibles sont les vues réellement cliquables avec écouteur, ou des exceptions explicitement marquées (`Knobs.adjustable`, `Knobs.section`, `Knobs.text`, `Knobs.ignore`). `isFocusable` seul ne crée jamais une commande.
+
+La découverte des cibles ne se fait pas à chaque snapshot. Trois mises à jour sont distinctes : valeurs (ring redessiné, index inchangé), géométrie (ring repositionné, index inchangé), commandes (rebind en conservant l'id et l'édition si possible). Une édition en cours n'est pas interrompue par une mise à jour de température, de poids ou de texte.
+
+Une seule section a une navigation interne : la grille de recettes. Elle gère le déplacement ligne par ligne et le défilement ; à la première/dernière recette, la rotation sort vers la cible précédente/suivante. La carte d'étape de la recette guidée n'est **pas** une section : ses vraies commandes (action principale, étapes, arrêt, personnalisation, Tare, barre machine) sont dans le parcours commun.
+
+Le focus visuel est un **ring unique**, dessiné par un overlay au-dessus de tout l'écran : contour BRAND qui suit la forme de la commande et halo clair animé à l'arrivée du focus, lisible sur fond clair, bouton vert, pastille sélectionnée ou photo, sans déplacement de mise en page. L'édition ajoute une pastille statique à deux chevrons. Les composants ne peignent plus leur propre focus ; `state_selected` reste réservé aux états persistants.
+
+Le ring est un indicateur d'usage de la molette : le tactile le masque, les snapshots/rafraîchissements/changements de disposition ne le réaffichent pas, et la fermeture du clavier ne le réaffiche pas. Il revient au prochain cran ou appui de molette. Quand il est masqué, une rotation révèle et déplace ; le premier appui révèle seulement, l'appui suivant agit. La cible logique est conservée pendant tout ce temps. Un écran/dialogue ouvert à la molette garde un focus visible ; ouvert au tactile, il n'affiche pas le ring.
+
+La molette de température verrouille le sens sur un cran lent confirmé (F6 monte, F7 descend), applique 1 niveau (5 °C), avale le compagnon, puis accélère dans ce sens verrouillé par paliers de 3 niveaux (15 °C) toutes les 180 ms. Une phase après un trou n'est qu'une candidate : elle ne change le sens qu'après 250 ms de calme ; si des phases rapides suivent, elle est ignorée. La première phase qui arrive après 450 ms de calme ouvre une nouvelle session dans le décodeur (pas de timer : aucune course avec le premier front) : le sens verrouillé est oublié sans toucher à l'édition ni au ring, le prochain geste choisit son sens, et les phases opposées d'un même geste restent ignorées. Le cadran Durée en édition verrouille le sens sur le premier cran, filtre chaque cran décodé (les crans opposés sont ignorés même dans la même fenêtre) et applique des paliers progressifs selon le nombre cumulé de crans : 1 minute, puis 4 (2e), 8 (3e-4e) et 12 (5e+). Seulement après 12 crans, un paquet de ≥ 8 crans ou deux paquets à < 60 ms envoie au bout du cadran ; les crans opposés restent ignorés jusqu'à 650 ms de calme, qui réarme le sens et le compteur. Une rotation rapide ne peut donc plus osciller, et un arrêt permet de changer de sens sans sortir du cadran.
+
+Le clavier système est un composant distinct : Toque ne prétend pas parcourir ses touches. Les champs Hôte, Port et Recherche sont des cibles de navigation ; l'appui ouvre le clavier existant. Pendant que le clavier est visible, Toque suspend sa navigation, masque son ring et ne déclenche aucune action derrière le clavier. Aucune fermeture automatique n'est ajoutée ; la saisie et la fermeture se font avec le clavier/tactile, et les limites réelles sont constatées sur l'émulateur.
+
+La calibration du bouton rotatif mémorise le `deviceId` et les deux phases de la molette ; les touches d'un autre périphérique restent au système. Les répétitions d'appui (`repeatCount > 0`) sont ignorées. La molette calibrée envoie deux phases par cran : `F6 → F7` = droite, `F7 → F6` = gauche, une phase isolée après 200 ms = un cran dans son sens, une phase répétée = rebond ; `F5` est l'appui ; sans calibration, `F6`/`F7`/`F5` sont reconnus par défaut. Un `F5` reçu pendant la fenêtre de rotation active est ignoré comme parasite, le clic normal reste actif. La lecture se fait dans une fenêtre de 150 ms, sans direction devinée ni cran annulé. Sur le cadran Durée, chaque cran de molette avance de 15 minutes sur la grille 15, 30, 45, 60, 75, 90, 99 ; la valeur glisse vers le palier en ~220 ms et le réglage fin reste tactile. Le maximum est 99 min (15 min à vitesse > 6). Vitesse et température restent à ±1. Une pression qui ouvre un écran ou un dialogue ne peut pas activer une commande dans la nouvelle fenêtre.
 
 ## Budget graphique
 

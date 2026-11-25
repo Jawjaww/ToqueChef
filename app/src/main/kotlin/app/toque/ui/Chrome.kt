@@ -68,10 +68,6 @@ abstract class Screen(val a: MainActivity) {
     open fun onHide() {}
     open fun onSnapshot(s: Snapshot) {}
     open fun onEvent(e: MachineEvent) {}
-    open fun onKnob(delta: Int): Boolean = false
-    open fun onKnobPress(): Boolean = false
-    /** Le bouton de la molette est relâché : les écrans annulent l'état « maintenu ». */
-    open fun onKnobRelease(): Boolean = false
     open fun canLeave(): Boolean = true
 }
 
@@ -224,6 +220,7 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
     private val clock = Ui.text(a, "", 22f, T.TEXT, Ui.LIGHT).apply { isSingleLine = true; maxLines = 1 }
     private val home = barIcon(app.toque.R.drawable.ic_home)
     private lateinit var backRow: LinearLayout
+    private lateinit var backButton: LinearLayout
     private val handler = Handler(Looper.getMainLooper())
     private val tick = object : Runnable {
         override fun run() {
@@ -248,17 +245,25 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         background = null
 
         back.setOnClickListener { a.back() }
+        // La flèche est le pictogramme du bouton-ligne : une seule commande, pas deux arrêts.
+        Knobs.notTarget(back)
 
-        // Flèche, destination et « Retour » forment un seul bouton.
+        // Flèche, destination et « Retour » forment un seul bouton. La ligne extérieure garde
+        // la place du centrage, mais seule la zone réellement cliquable est ciblée : un ring
+        // large comme tout le tiers gauche de l'écran serait disproportionné.
         val left = Ui.horizontal(a, Gravity.CENTER_VERTICAL)
         backRow = left
         left.setPadding(Ui.u(4), 0, Ui.u(14), 0)
-        left.addView(back, LayoutParams(Ui.u(ICON - 6), Ui.u(ICON - 6)))
+        backButton = Ui.horizontal(a, Gravity.CENTER_VERTICAL)
+        backButton.setPadding(Ui.u(4), Ui.u(7), Ui.u(12), Ui.u(7))
+        backButton.addView(back, LayoutParams(Ui.u(ICON - 6), Ui.u(ICON - 6)))
         val labels = Ui.horizontal(a, Gravity.CENTER_VERTICAL)
         labels.addView(parentLabel, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
-        left.addView(labels, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { leftMargin = Ui.u(8) })
-        left.isClickable = true
-        left.setOnClickListener { a.back() }
+        backButton.addView(labels, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { leftMargin = Ui.u(8) })
+        backButton.isClickable = true
+        backButton.setOnClickListener { a.back() }
+        Knobs.rounded(backButton, 18f)
+        left.addView(backButton, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
         addView(left, LayoutParams(0, Ui.MATCH, 1f))
 
         // Marque centrée, encadrée de deux filets fins.
@@ -292,6 +297,7 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
 
         // Action facultative (Sommaire…), en pastille fantôme à contour clair.
         actionRow.background = Ui.round(T.SURFACE, 999f, T.STROKE, 1f)
+        Knobs.rounded(actionRow, 999f)
         actionRow.setPadding(Ui.u(10), Ui.u(6), Ui.u(12), Ui.u(6))
         actionRow.addView(actionIcon, LayoutParams(Ui.u(24), Ui.u(24)).apply { rightMargin = Ui.u(8) })
         actionRow.addView(actionLabel)
@@ -315,6 +321,7 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         })
 
         home.setOnClickListener { a.home() }
+        Knobs.rounded(home, 8f)
         right.addView(home, LayoutParams(Ui.u(ICON), Ui.u(ICON)))
         addView(right, LayoutParams(0, Ui.MATCH, 1f))
 
@@ -329,6 +336,8 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
                 a.openAndroidSettings()
             }
         }
+        // L'horloge est un secret tactile, pas une commande de la molette.
+        Knobs.ignore(clock)
     }
 
     /**
@@ -360,7 +369,7 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         val canGoBack = !parent.isNullOrEmpty()
         parentLabel.text = parent ?: ""
         backRow.visibility = if (canGoBack) View.VISIBLE else View.INVISIBLE
-        backRow.contentDescription = parent?.let { tr("Retour à %s", it) } ?: t
+        backButton.contentDescription = parent?.let { tr("Retour à %s", it) } ?: t
         back.visibility = if (canGoBack) View.VISIBLE else View.INVISIBLE
         home.visibility = if (canGoBack) View.VISIBLE else View.GONE
         homeSep.visibility = if (canGoBack) View.VISIBLE else View.GONE
@@ -372,7 +381,6 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
      * restent en encre sombre sur le fond clair.
      */
     fun setChrome(style: ChromeStyle, onPhoto: Boolean = false) {
-        android.util.Log.d("ToqueChrome", "setChrome $style onPhoto=$onPhoto")
         val ink = if (onPhoto) T.BAR_TEXT else T.TEXT
         val muted = if (onPhoto) T.BAR_TEXT else T.TEXT2
         val faint = if (onPhoto) T.BAR_TEXT else T.TEXT3
@@ -496,10 +504,10 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
     private val end = Ui.text(a, "", 20f, T.BAR_MUTED, Ui.MEDIUM)
     private val chips = Ui.horizontal(a)
     // Sur la barre sombre, l'impulsion est bleue et la température orange, comme la maquette.
-    private val speedChip = Ui.chip(a, "", Icon.Kind.SPEED, T.COOL, T.COOL_WASH, size = 20f)
-    private val tempChip = Ui.chip(a, "", Icon.Kind.THERMO, T.TEMP_INK, T.TEMP_WASH, size = 20f)
+    private val speedChip = Ui.chip(a, "", Icon.Kind.SPEED, T.BAR_TEXT, T.BAR_CHIP_BG, size = 20f)
+    private val tempChip = Ui.chip(a, "", Icon.Kind.THERMO, T.BAR_TEXT, T.BAR_CHIP_BG, size = 20f)
     // Même pictogramme que la page, retourné : le sens inverse se lit partout de la même façon.
-    private val dirChip = Ui.chip(a, tr("Inverse"), Icon.Kind.SYNC, T.COOL, T.COOL_WASH, size = 20f, flip = true)
+    private val dirChip = Ui.chip(a, tr("Inverse"), Icon.Kind.SYNC, T.BAR_TEXT, T.BAR_CHIP_BG, size = 20f, flip = true)
     private val endFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
     private val pauseBtn: LinearLayout
     private val stopBtn: LinearLayout
@@ -550,8 +558,10 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
         jobRow.addView(stopBtn, Ui.lp(Ui.WRAP, Ui.WRAP, l = 10))
         jobRow.addView(okBtn, Ui.lp(Ui.WRAP, Ui.WRAP, l = 10))
         addView(jobRow, Ui.flp(Ui.MATCH, Ui.WRAP))
-        // Toute la zone d'information ramène au travail en cours, même depuis l'accueil.
+        // Toute la zone d'information reste tactile, mais elle n'est pas une cible de molette :
+        // seuls Pause, Stop et OK doivent recevoir le curseur sur la barre machine.
         jobRow.isClickable = true
+        Knobs.notTarget(jobRow)
         jobRow.setOnClickListener { a.returnToJob() }
         // Alerte
         faultRow.setPadding(Ui.u(22), Ui.u(14), Ui.u(18), Ui.u(14))
@@ -618,7 +628,7 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
             else -> tr("Fin à %s", endFormat.format(Date(System.currentTimeMillis() + s.remainingMs)))
         }
         end.setTextColor(when (st) {
-            JobState.PAUSED -> Ui.WARN
+            JobState.PAUSED -> T.WARN_ON_DARK
             JobState.FINISHED -> Ui.OK
             JobState.ABORTED -> Ui.DANGER
             else -> T.BAR_MUTED

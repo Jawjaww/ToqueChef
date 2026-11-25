@@ -2,18 +2,21 @@ package app.toque.ui
 
 import android.app.Activity
 import android.content.Intent
+import android.graphics.Rect
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.os.Bundle
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.util.Log
 import android.view.View
-import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -29,6 +32,12 @@ import app.toque.core.machine.PauseReason
 import app.toque.core.machine.SafetyPolicy
 import app.toque.core.machine.Snapshot
 import app.toque.core.machine.Verdict
+import app.toque.core.ui.KnobDirectionFilter
+import app.toque.core.ui.KnobGroup
+import app.toque.core.ui.DurationKnob
+import app.toque.core.ui.KnobPhaseDecoder
+import app.toque.core.ui.TemperatureLock
+import app.toque.core.ui.TemperatureTurn
 import app.toque.recipes.LidlSync
 import app.toque.recipes.SyncService
 import app.toque.ui.design.T
@@ -37,6 +46,7 @@ import app.toque.ui.screens.SettingsScreen
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.WeakHashMap
 
 /** Écran d'accueil du robot (lanceur) : une seule activité, des écrans empilés. */
 class MainActivity : Activity() {
@@ -57,8 +67,35 @@ class MainActivity : Activity() {
     private var unsubscribeEvents: (() -> Unit)? = null
     private var tone: ToneGenerator? = null
     private var toastView: TextView? = null
-    private var lastKnobMs = 0L
     var knobListener: ((KeyEvent) -> Unit)? = null
+
+    private lateinit var focusOverlay: KnobFocusOverlay
+    private lateinit var contentNav: KnobNav
+    private lateinit var overlayNav: KnobNav
+    private val focusIds = WeakHashMap<Screen, String>()
+    private var overlayReturnId: String? = null
+    private var pressEpoch = -1
+    private var pressDownSeen = false
+    private var keyboardVisible = false
+    /** Dernière entrée était la molette : le prochain écran/dialogue garde un focus visible. */
+    private var knobMode = false
+    private var scrollAccumulator = 0f
+    private val knobDirection = KnobDirectionFilter()
+
+    /**
+     * Molette calibrée : les deux phases d'un cran arrivent séparément (F6/F7). On les regroupe
+     * par paires ; une phase isolée ne compte qu'après le délai de paire.
+     */
+    private val knobPhase = KnobPhaseDecoder()
+    private var knobFlushScheduled = false
+    private var knobLastPhaseAt = 0L
+    private val tempLock = TemperatureLock()
+    private val durationKnob = DurationKnob()
+    private val tempCommit = Runnable { flushTempCommit() }
+    private val knobFlush = Runnable { flushKnobPhases() }
+
+    private var lastMachineBarVisible = false
+
 
     /** Voile fixe derrière la barre haute quand une photo plein écran est affichée. */
     private lateinit var scrim: View
@@ -75,7 +112,6 @@ class MainActivity : Activity() {
         // caractéristiques de l'écran. Sur un téléphone, le tout est mis à l'échelle et
         // centré dans une zone noire ; le reste du téléphone n'est pas modifié.
         Ui.init(1024, 600)
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         // Fond gris très clair en dégradé vertical : plus neutre que l'ivoire, il s'accorde
         // avec la face des molettes et laisse la lumière venir du haut.
         val backdrop = android.graphics.drawable.GradientDrawable(
@@ -104,6 +140,21 @@ class MainActivity : Activity() {
         overlay = FrameLayout(this)
         overlay.visibility = View.GONE
         root.addView(overlay, Ui.flp())
+
+        // Ring unique, au-dessus du contenu, du chrome et des overlays. Il ne prend ni focus ni
+        // toucher : c'est uniquement un indicateur d'usage de la molette.
+        focusOverlay = KnobFocusOverlay(this, root)
+        root.addView(focusOverlay, Ui.flp())
+        contentNav = KnobNav(this, focusOverlay)
+        overlayNav = KnobNav(this, focusOverlay)
+
+        root.viewTreeObserver.addOnGlobalLayoutListener {
+            updateKeyboardState()
+            activeNav().onLayoutChanged()
+        }
+        root.viewTreeObserver.addOnScrollChangedListener {
+            if (activeNav().ringVisible) activeNav().onLayoutChanged()
+        }
 
         // Viewport 1024 × 600 : l'appli garde exactement le rendu du robot sur n'importe quel
         // écran, sans toucher à la résolution système du téléphone.
@@ -148,6 +199,16 @@ class MainActivity : Activity() {
             machineBar.update(s)
             applyMachineBarVisibility()
             stack.lastOrNull()?.onSnapshot(s)
+            val visible = machineBar.visibility == View.VISIBLE
+            if (overlay.visibility == View.VISIBLE) {
+                lastMachineBarVisible = visible
+                overlayNav.onValuesChanged()
+            } else if (visible != lastMachineBarVisible) {
+                lastMachineBarVisible = visible
+                contentNav.onTargetsChanged()
+            } else {
+                contentNav.onValuesChanged()
+            }
         }
         unsubscribeEvents = app.machine.onEvent { e -> onMachineEvent(e) }
         topBar.startClock()
@@ -162,6 +223,9 @@ class MainActivity : Activity() {
     }
 
     override fun onStop() {
+        knobReset()
+        // Une calibration interrompue ne doit pas continuer à avaler les touches au retour.
+        knobListener = null
         unsubscribe?.invoke()
         unsubscribeEvents?.invoke()
         topBar.stopClock()
@@ -169,6 +233,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        knobReset()
         tone?.release()
         super.onDestroy()
     }
@@ -192,7 +257,10 @@ class MainActivity : Activity() {
 
     fun push(s: Screen) {
         hideKeyboard()
-        stack.lastOrNull()?.onHide()
+        stack.lastOrNull()?.let {
+            focusIds[it] = contentNav.currentId
+            it.onHide()
+        }
         stack += s
         show(s)
     }
@@ -200,7 +268,10 @@ class MainActivity : Activity() {
     /** Remplace l'écran courant (pas de retour vers lui). */
     fun replace(s: Screen) {
         hideKeyboard()
-        stack.removeLastOrNull()?.onHide()
+        stack.removeLastOrNull()?.let {
+            focusIds[it] = contentNav.currentId
+            it.onHide()
+        }
         stack += s
         show(s)
     }
@@ -210,6 +281,7 @@ class MainActivity : Activity() {
         val top = stack.last()
         if (!top.canLeave()) return
         hideKeyboard()
+        focusIds[top] = contentNav.currentId
         top.onHide()
         stack.removeAt(stack.size - 1)
         show(stack.last())
@@ -218,6 +290,7 @@ class MainActivity : Activity() {
     fun home() {
         if (stack.lastOrNull()?.canLeave() == false) return
         hideKeyboard()
+        stack.lastOrNull()?.let { focusIds[it] = contentNav.currentId }
         while (stack.size > 1) stack.removeAt(stack.size - 1).onHide()
         show(stack.first())
     }
@@ -228,6 +301,7 @@ class MainActivity : Activity() {
     }
 
     private fun show(s: Screen) {
+        knobReset()
         content.removeAllViews()
         val v = s.view
         (v.parent as? FrameLayout)?.removeView(v)
@@ -243,6 +317,21 @@ class MainActivity : Activity() {
         val st = snapshot.state
         if (st == JobState.FINISHED || st == JobState.ABORTED) app.machine.clearFinished()
         s.onSnapshot(snapshot)
+        val saved = focusIds.remove(s)
+        // Après la mise en page : les cibles ne sont visibles qu'une fois la vue attachée.
+        content.post {
+            if (current !== s) return@post
+            contentNav.attach(
+                listOf(
+                    topBar to KnobGroup.CHROME,
+                    content to KnobGroup.CONTENT,
+                    machineBar to KnobGroup.MACHINE,
+                ),
+                initialId = saved,
+                showRing = knobMode,
+                group = KnobGroup.CONTENT,
+            )
+        }
     }
 
     /**
@@ -253,6 +342,7 @@ class MainActivity : Activity() {
     fun returnToJob() {
         val owner = jobOwner ?: return
         if (stack.lastOrNull() === owner) return
+        stack.lastOrNull()?.let { focusIds[it] = contentNav.currentId }
         val index = stack.indexOf(owner)
         if (index >= 0) {
             while (stack.size - 1 > index) stack.removeAt(stack.size - 1).onHide()
@@ -295,50 +385,276 @@ class MainActivity : Activity() {
 
     // ------------------------------------------------------------------ bouton rotatif
 
+    private enum class KnobAction { PREV, NEXT, PRESS }
+
+    private fun activeNav(): KnobNav = if (overlay.visibility == View.VISIBLE) overlayNav else contentNav
+
+    /** Fenêtre d'observation demandée par la cible courante (200 ms pour la durée). */
+    private fun isKnobDevice(deviceId: Int): Boolean = prefs.knobDeviceId < 0 || prefs.knobDeviceId == deviceId
+
+    private fun knobAction(event: KeyEvent): KnobAction? {
+        if (!isKnobDevice(event.deviceId)) return null
+        val k = event.keyCode
+        // Sans calibration enregistrée, la molette du robot est reconnue par ses touches
+        // natives : F6/F7 sont les deux phases, F5 est l'appui. La calibration reste une
+        // surcharge pour un autre périphérique.
+        val left = if (prefs.knobLeft >= 0) prefs.knobLeft == k
+        else k == KeyEvent.KEYCODE_DPAD_LEFT || k == KeyEvent.KEYCODE_F7
+        val right = if (prefs.knobRight >= 0) prefs.knobRight == k
+        else k == KeyEvent.KEYCODE_DPAD_RIGHT || k == KeyEvent.KEYCODE_F6
+        val press = if (prefs.knobPress >= 0) prefs.knobPress == k
+        else k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER || k == KeyEvent.KEYCODE_F5
+        return when {
+            left -> KnobAction.PREV
+            right -> KnobAction.NEXT
+            press -> KnobAction.PRESS
+            else -> null
+        }
+    }
+
+    /**
+     * Molette mécanique calibrée : elle envoie deux phases (F6/F7) pour un même cran. On les
+     * décode par couples ; le clavier/souris non calibré garde l'ancien filtre direct.
+     */
+    private val phaseKnob: Boolean
+        get() = prefs.knobLeft >= 0 && prefs.knobRight >= 0 && prefs.knobLeft != prefs.knobRight
+
+    /** Jette toute phase en attente et retire le flush : aucun cran ne doit changer d'écran. */
+    private fun knobReset() {
+        Log.d(TEMP_LOG, "RESET")
+        main.removeCallbacks(knobFlush)
+        knobFlushScheduled = false
+        knobPhase.reset()
+        knobDirection.reset()
+        main.removeCallbacks(tempCommit)
+        tempLock.reset()
+        durationKnob.reset()
+        scrollAccumulator = 0f
+    }
+
+    private fun flushTempCommit() {
+        tempLock.flush(SystemClock.uptimeMillis())?.let { applyTempTurn(it) }
+    }
+
+    private fun applyDurationTurn(turn: app.toque.core.ui.DurationTurn) {
+        val nav = activeNav()
+        val target = nav.currentTarget()
+        if (!nav.isEditing || target?.id != "manual.time") {
+            Log.d(TEMP_LOG, "TIME DROP dir=${turn.direction} minutes=${turn.minutes}")
+            return
+        }
+        knobMode = true
+        Log.d(TEMP_LOG, "TIME APPLY dir=${turn.direction} minutes=${turn.minutes} debug=${durationKnob.debug()}")
+        target.adjustable?.knobAdjustMinutes(turn.direction, turn.minutes)
+        nav.onValuesChanged()
+    }
+
+    private fun applyTempTurn(turn: TemperatureTurn) {
+        val nav = activeNav()
+        val target = nav.currentTarget()
+        if (!nav.isEditing || target?.id != "manual.temp") {
+            Log.d(TEMP_LOG, "TEMP DROP dir=${turn.direction} levels=${turn.levels}")
+            return
+        }
+        knobMode = true
+        target.adjustable?.knobFocus(true)
+        Log.d(TEMP_LOG, "TEMP APPLY dir=${turn.direction} levels=${turn.levels}")
+        repeat(turn.levels) { target.adjustable?.knobAdjust(turn.direction) }
+        nav.onValuesChanged()
+    }
+
+    private fun flushKnobPhases() {
+        knobFlushScheduled = false
+        val at = SystemClock.uptimeMillis()
+        val turn = knobPhase.flush(at, KNOB_PHASE_WINDOW_MS)
+        if (turn != null) {
+            val nav = activeNav()
+            val target = nav.currentTarget()
+            if (nav.isEditing && target?.id == "manual.time") {
+                val dirs = knobPhase.lastNotchDirections
+                Log.d(TEMP_LOG, "TIME TURN dir=${turn.direction} steps=${turn.steps} notches=${turn.notches} dirs=$dirs debugBefore=${durationKnob.debug()}")
+                val accepted = durationKnob.accept(dirs, at)
+                if (accepted != null) {
+                    applyDurationTurn(accepted)
+                } else {
+                    Log.d(TEMP_LOG, "TIME IGNORE dirs=$dirs debugAfter=${durationKnob.debug()}")
+                }
+            } else {
+                knobMode = true
+                Log.d(TEMP_LOG, "MAIN APPLY target=${nav.currentId} dir=${turn.direction} steps=${turn.steps}")
+                nav.onRotate(turn.direction, turn.steps)
+            }
+        }
+        if (knobPhase.hasPending()) {
+            // Phase seule : elle devient un cran dès que le délai de paire est écoulé.
+            val wait = (KnobPhaseDecoder.PAIR_GAP_MS - (at - knobLastPhaseAt))
+                .coerceIn(30L, KnobPhaseDecoder.PAIR_GAP_MS)
+            knobFlushScheduled = true
+            main.postDelayed(knobFlush, wait)
+        }
+    }
+
+    private fun rotate(action: KnobAction, nav: KnobNav, event: KeyEvent) {
+        val direction = if (action == KnobAction.NEXT) 1 else -1
+        val at = if (event.eventTime > 0L) event.eventTime else SystemClock.uptimeMillis()
+        val target = nav.currentTarget()
+        val tempKey = event.keyCode == KeyEvent.KEYCODE_F6 || event.keyCode == KeyEvent.KEYCODE_F7
+        if (tempKey) {
+            Log.d(TEMP_LOG, "KEY k=${event.keyCode} at=$at target=${target?.id} editing=${nav.isEditing}")
+        }
+        if (tempKey && nav.isEditing && target?.id == "manual.temp") {
+            // Molette de température : le premier cran lent verrouille le sens. Les phases
+            // rapides ne peuvent plus l'inverser ; elles accélèrent dans ce sens.
+            val phase = if (event.keyCode == KeyEvent.KEYCODE_F6) 1 else -1
+            Log.d(TEMP_LOG, "TEMP KEY k=${event.keyCode} phase=$phase at=$at debugBefore=${tempLock.debug()}")
+            val turn = tempLock.feed(phase, at)
+            Log.d(TEMP_LOG, "TEMP LOCK turn=$turn debugAfter=${tempLock.debug()}")
+            turn?.let { applyTempTurn(it) }
+            main.removeCallbacks(tempCommit)
+            main.postDelayed(tempCommit, TEMP_COMMIT_MS)
+            return
+        }
+        if (phaseKnob || event.keyCode == KeyEvent.KEYCODE_F6 || event.keyCode == KeyEvent.KEYCODE_F7) {
+            Log.d(TEMP_LOG, "MAIN FEED dir=$direction target=${target?.id} editing=${nav.isEditing}")
+            knobLastPhaseAt = at
+            knobPhase.feed(direction, at)
+            if (!knobFlushScheduled) {
+                knobFlushScheduled = true
+                main.postDelayed(knobFlush, KNOB_PHASE_WINDOW_MS)
+            }
+        } else {
+            knobDirection.accept(direction, at)?.let {
+                knobMode = true
+                nav.onRotate(it.direction, it.steps)
+            }
+        }
+    }
+
+    /**
+     * Le clavier système reste maître de ses événements : Toque ne navigue pas derrière lui et
+     * ne ferme jamais le clavier tout seul. Le watcher est réévalué à chaque événement/layout.
+     */
+    private fun updateKeyboardState() {
+        val focus = currentFocus
+        val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+        val visible = focus is EditText && imm.isActive(focus)
+        if (visible == keyboardVisible) return
+        keyboardVisible = visible
+        if (!visible) {
+            // Le focus natif d'un EditText dessinerait son propre highlight alors que le ring
+            // Toque est masqué : on le retire à la fermeture du clavier.
+            (currentFocus as? EditText)?.clearFocus()
+        } else {
+            knobReset()
+        }
+        contentNav.setKeyboardVisible(visible)
+        overlayNav.setKeyboardVisible(visible)
+    }
+
+    fun showKeyboardFor(edit: EditText) {
+        // Le focus seul n'ouvre pas le clavier (showSoftInputOnFocus=false) ; l'appui, lui,
+        // demande explicitement le clavier existant. On remet le drapeau à false après.
+        edit.requestFocus()
+        edit.post {
+            val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+            imm.showSoftInput(edit, InputMethodManager.SHOW_IMPLICIT)
+            updateKeyboardState()
+        }
+    }
+
+    /** À appeler quand la liste réelle des commandes change (page reconstruite, bouton masqué). */
+    fun knobTargetsChanged() = activeNav().onTargetsChanged()
+
+    /** Mise à jour de valeurs : ne doit ni changer l'index ni réafficher le ring. */
+    fun knobValuesChanged() = activeNav().onValuesChanged()
+
+    /** Défilement/redimensionnement : le ring suit, l'index ne bouge pas. */
+    fun knobLayoutChanged() = activeNav().onLayoutChanged()
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // F5 est l'appui de la molette. Pendant une rotation active, un F5 parasite peut
+        // partir : on l'ignore le temps de la fenêtre, mais le clic normal reste actif.
+        if (event.keyCode == KeyEvent.KEYCODE_F5 && knobFlushScheduled) return true
         knobListener?.let { l ->
             if (event.action == KeyEvent.ACTION_DOWN) l(event)
             return true
         }
-        if (event.action == KeyEvent.ACTION_DOWN && overlay.visibility != View.VISIBLE) {
-            val k = event.keyCode
-            // Une calibration enregistre le périphérique de la molette : les touches d'un autre
-            // périphérique (télécommande TV) restent au système pour la navigation au focus.
-            // Sans calibration, on garde le comportement historique : les écrans qui gèrent la
-            // molette la consomment, les autres laissent Android naviguer (chute dans super).
-            if (prefs.knobDeviceId >= 0 && event.deviceId != prefs.knobDeviceId) return super.dispatchKeyEvent(event)
-            val left = if (prefs.knobLeft >= 0) prefs.knobLeft == k else k == KeyEvent.KEYCODE_DPAD_LEFT
-            val right = if (prefs.knobRight >= 0) prefs.knobRight == k else k == KeyEvent.KEYCODE_DPAD_RIGHT
-            val press = if (prefs.knobPress >= 0) prefs.knobPress == k
-            else k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER
-            val s = current
-            if (s != null && currentFocus !is android.widget.EditText) {
-                if (left && s.onKnob(-1)) return true
-                if (right && s.onKnob(1)) return true
-                if (press && s.onKnobPress()) return true
+        val action = knobAction(event)
+        if (action == null) return super.dispatchKeyEvent(event)
+        updateKeyboardState()
+        if (keyboardVisible) {
+            pressEpoch = -1
+            return super.dispatchKeyEvent(event)
+        }
+        if (event.action == KeyEvent.ACTION_DOWN) {
+            if (event.repeatCount > 0) return true
+            val nav = activeNav()
+            when (action) {
+                KnobAction.PREV, KnobAction.NEXT -> rotate(action, nav, event)
+                KnobAction.PRESS -> {
+                    pressDownSeen = true
+                    // La pression termine le geste de rotation : pas de cran fantôme ensuite.
+                    knobReset()
+                    knobMode = true
+                    pressEpoch = nav.epoch
+                    nav.onPress()
+                }
             }
-        } else if (event.action == KeyEvent.ACTION_UP) {
-            // Le relâchement compte autant que l'appui : certains écrans soulèvent un élément
-            // tant que la molette est tenue et doivent le reposer.
-            val s = current
-            val press = if (prefs.knobPress >= 0) prefs.knobPress == event.keyCode
-            else event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == KeyEvent.KEYCODE_ENTER
-            if (s != null && press && s.onKnobRelease()) return true
+            return true
+        }
+        if (event.action == KeyEvent.ACTION_UP) {
+            // Android peut consommer l'ACTION_DOWN qui fait sortir de « touch mode » : dans ce
+            // cas très précis, le relâchement révèle le ring sans activer de commande invisible.
+            if (action == KnobAction.PRESS && !pressDownSeen && !keyboardVisible) {
+                val nav = activeNav()
+                if (!nav.ringVisible) {
+                    knobMode = true
+                    nav.onPress()
+                }
+            }
+            // Consommé même si l'écran a changé entre-temps : une pression qui a ouvert un écran
+            // ou un dialogue ne doit rien activer dans la nouvelle fenêtre.
+            pressDownSeen = false
+            pressEpoch = -1
+            return true
         }
         return super.dispatchKeyEvent(event)
     }
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
         if (event.action == MotionEvent.ACTION_SCROLL) {
-            // Encodeur rotatif (AXIS_SCROLL) ou molette (AXIS_VSCROLL)
+            if (!isKnobDevice(event.deviceId)) return super.dispatchGenericMotionEvent(event)
+            updateKeyboardState()
+            if (keyboardVisible) return super.dispatchGenericMotionEvent(event)
+            // Encodeur rotatif (AXIS_SCROLL) ou molette (AXIS_VSCROLL). On accumule les fractions
+            // sans throttle temporel : aucun cran ne doit être perdu sur une rotation rapide.
             val v = event.getAxisValue(AXIS_SCROLL).let { if (it == 0f) -event.getAxisValue(MotionEvent.AXIS_VSCROLL) else it }
-            val now = System.currentTimeMillis()
-            if (v != 0f && now - lastKnobMs > 40) {
-                lastKnobMs = now
-                if (current?.onKnob(if (v > 0) 1 else -1) == true) return true
+            if (v == 0f) return super.dispatchGenericMotionEvent(event)
+            scrollAccumulator += v
+            if (kotlin.math.abs(scrollAccumulator) >= 0.5f) {
+                val direction = if (scrollAccumulator > 0f) 1 else -1
+                scrollAccumulator = 0f
+                knobMode = true
+                knobDirection.accept(direction, event.eventTime)
+                    ?.let { activeNav().onRotate(it.direction, it.steps) }
             }
+            return true
         }
         return super.dispatchGenericMotionEvent(event)
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
+            knobMode = false
+            pressDownSeen = false
+            knobReset()
+            val nav = activeNav()
+            nav.onTouchDown()
+            nav.onTouchAt(ev.rawX, ev.rawY)
+        }
+        val handled = super.dispatchTouchEvent(ev)
+        if (ev.actionMasked == MotionEvent.ACTION_UP) updateKeyboardState()
+        return handled
     }
 
     // ------------------------------------------------------------------ évènements machine
@@ -401,20 +717,33 @@ class MainActivity : Activity() {
      */
     fun showOverlay(card: View, width: Int = 640, dismissOnScrim: Boolean = true, height: Int = 0) {
         hideKeyboard()
+        knobReset()
+        overlayReturnId = contentNav.currentId
         overlay.removeAllViews()
         overlay.setBackgroundColor(Ui.SCRIM)
         overlay.isClickable = true
         overlay.setOnClickListener { if (dismissOnScrim) closeOverlay() }
+        Knobs.notTarget(overlay)
         card.isClickable = true
         overlay.addView(card, Ui.flp(Ui.u(width), if (height > 0) Ui.u(height) else Ui.WRAP, Gravity.CENTER))
         overlay.visibility = View.VISIBLE
         overlay.alpha = 0f
         overlay.animate().alpha(1f).setDuration(120).start()
+        overlay.post {
+            if (overlay.visibility != View.VISIBLE) return@post
+            overlayNav.attach(listOf(overlay to KnobGroup.CONTENT), initialId = null, showRing = knobMode)
+        }
     }
 
     fun closeOverlay() {
+        knobReset()
+        val returnId = overlayReturnId
+        overlayReturnId = null
         overlay.visibility = View.GONE
         overlay.removeAllViews()
+        overlayNav.detach()
+        contentNav.onTargetsChanged()
+        contentNav.restoreFocus(returnId, knobMode)
     }
 
     /** Dialogue de confirmation. */
@@ -466,6 +795,7 @@ class MainActivity : Activity() {
     fun hideKeyboard() {
         val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
         currentFocus?.let { imm.hideSoftInputFromWindow(it.windowToken, 0) }
+        main.post { updateKeyboardState() }
     }
 
     // ------------------------------------------------------------------ appli d'origine
@@ -551,6 +881,16 @@ class MainActivity : Activity() {
 
         /** MotionEvent.AXIS_SCROLL (API 26), valeur fixe pour Android 6. */
         private const val AXIS_SCROLL = 26
+
+        /** Fenêtre courte : le couple F6/F7 est reconnu sans attendre. */
+        private const val KNOB_PHASE_WINDOW_MS = 150L
+
+        private const val TEMP_LOG = "TempKnob"
+
+        /** Calme qui confirme un cran lent de température. */
+        private const val TEMP_COMMIT_MS = 280L
+
+
         private val clockFormat = SimpleDateFormat("HH:mm", Locale.FRANCE)
 
         /** Heure affichée ; le fuseau peut changer en cours de route (réglage automatique). */

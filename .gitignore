@@ -23,3 +23,6 @@ Recipes
 Recipes-journal
 recipe_images/
 diagnostic-recettes.txt
+
+# Sauvegardes locales du robot (images boot/recovery), à ne jamais committer
+/backups/

@@ -15,8 +15,8 @@ android {
         targetSdk = 28
         // Pour publier une mise à jour : augmenter les deux valeurs puis pousser sur GitHub
         // (la version est publiée automatiquement, voir .github/workflows/release.yml).
-        versionCode = 9
-        versionName = "0.6.0"
+        versionCode = 46
+        versionName = "0.6.37"
     }
 
     signingConfigs {
@@ -36,8 +36,13 @@ android {
             signingConfig = signingConfigs.getByName("toque")
         }
         release {
-            isMinifyEnabled = false
+            // R8 : shrinking et obfuscation de la release installée sur le robot.
+            isMinifyEnabled = true
             signingConfig = signingConfigs.getByName("toque")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 

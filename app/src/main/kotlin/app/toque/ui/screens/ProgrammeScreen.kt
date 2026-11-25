@@ -1,4 +1,6 @@
 package app.toque.ui.screens
+import app.toque.ui.Knobs
+import app.toque.ui.KnobAdjustable
 
 import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
@@ -8,6 +10,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import java.util.WeakHashMap
 import app.toque.core.i18n.tr
 import app.toque.core.machine.DoughKind
 import app.toque.core.machine.EggDoneness
@@ -161,6 +164,9 @@ class ProgrammeScreen(
         }
         backPill.visibility = if (page > 0) View.VISIBLE else View.GONE
         refresh()
+        // La page reconstruit ses commandes : le nav doit réindexer, sans perdre le ring s'il
+        // était visible. En construction, l'écran n'est pas encore courant : on attend le post.
+        pageHost.post { if (a.current === this@ProgrammeScreen) a.knobTargetsChanged() }
     }
 
     private fun clearTiles() {
@@ -219,6 +225,15 @@ class ProgrammeScreen(
             },
             Ui.lp(Ui.u(80), Ui.WRAP),
         )
+        // Réglage continu : la rotation change le nombre de personnes, l'appui entre/sort de
+        // l'édition. Les boutons +/− restent tactiles mais ne font pas un second parcours.
+        Knobs.adjustable(peopleRow, object : KnobAdjustable {
+            override fun knobAdjust(delta: Int): Boolean {
+                a.prefs.people = a.prefs.people + delta
+                refresh()
+                return true
+            }
+        }, "programme.people")
     }
 
     private fun steamPage() {
@@ -333,19 +348,22 @@ class ProgrammeScreen(
         eggTimeLabel?.text = Ui.duration(EggPilot.plan(eggSize, eggDone).seconds)
         aromaticsIcon?.set(if (sauteAromatics) Icon.Kind.CHECK else Icon.Kind.CHEF_HAT)
         aromaticsLabel?.text = if (sauteAromatics) tr("Oignon ou ail : oui") else tr("Faire revenir oignon ou ail")
+        // Une carte sélectionnée peut devenir/dévenir la cible courante : son propre liseré
+        // remplace alors le ring, ou inversement.
+        pageHost.post { if (a.current === this@ProgrammeScreen) a.knobValuesChanged() }
     }
 
-    /** La carte choisie se marque d'un liseré vert, dessiné au-dessus de la photo. */
+    private val selectionMarks = WeakHashMap<FrameLayout, View>()
+
+    /** La carte choisie se marque d'une coche, sans second cerclage. */
     private fun paint(tiles: List<FrameLayout>, selected: Int) {
         for ((i, box) in tiles.withIndex()) {
             val on = i == selected
+            box.isSelected = on
             box.background = Ui.round(T.CARD_WHITE, T.Radius.CARD)
-            // Le contour passe en avant-plan : sinon la photo, qui touche les bords, le recouvre.
-            box.foreground = Ui.round(
-                T.CLEAR, T.Radius.CARD,
-                strokeColor = if (on) T.ACCENT else T.STROKE,
-                strokeWidth = if (on) 3.5f else 1f,
-            )
+            // Le seul anneau est celui du focus ; la sélection est une coche.
+            box.foreground = Ui.round(T.CLEAR, T.Radius.CARD, strokeColor = T.STROKE, strokeWidth = 1f)
+            selectionMarks[box]?.visibility = if (on) View.VISIBLE else View.GONE
         }
     }
 
@@ -394,6 +412,16 @@ class ProgrammeScreen(
             )
         }
         box.isClickable = true
+        Knobs.rounded(box, T.Radius.CARD)
+        val mark = FrameLayout(c).apply {
+            background = Ui.round(T.ACCENT, 999f)
+            visibility = View.GONE
+            addView(Icon(c, Icon.Kind.CHECK, T.SURFACE), FrameLayout.LayoutParams(Ui.u(20), Ui.u(20), Gravity.CENTER))
+        }
+        selectionMarks[box] = mark
+        box.addView(mark, FrameLayout.LayoutParams(Ui.u(32), Ui.u(32), Gravity.TOP or Gravity.END).apply {
+            topMargin = Ui.u(8); rightMargin = Ui.u(8)
+        })
         box.setOnClickListener { onPick() }
         return box
     }
@@ -447,53 +475,5 @@ class ProgrammeScreen(
         action?.let { Ui.setButtonEnabled(it, !s.busy) }
     }
 
-    override fun onKnob(delta: Int): Boolean {
-        when (prog) {
-            Programme.RICE -> if (page == 0) {
-                variety = RiceVariety.values()[(variety.ordinal + delta).coerceIn(0, RiceVariety.values().size - 1)]
-                refresh()
-            } else {
-                grams = (grams + delta * RicePilot.STEP_GRAMS).coerceIn(RicePilot.MIN_GRAMS, RicePilot.MAX_GRAMS)
-                refresh()
-            }
-            Programme.EGGS -> if (page == 0) {
-                eggSize = EggSize.values()[(eggSize.ordinal + delta).coerceIn(0, EggSize.values().size - 1)]
-                refresh()
-            } else {
-                eggDone = EggDoneness.values()[(eggDone.ordinal + delta).coerceIn(0, EggDoneness.values().size - 1)]
-                refresh()
-            }
-            Programme.KNEAD -> {
-                val kinds = DoughKind.values()
-                doughKind = kinds[(doughKind.ordinal + delta).coerceIn(0, kinds.size - 1)]
-                refresh()
-            }
-            Programme.STEAM -> if (page == 0) {
-                steamFood = SteamFood.values()[(steamFood.ordinal + delta).coerceIn(0, SteamFood.values().size - 1)]
-                refresh()
-            } else {
-                steamLoad = SteamLoad.values()[(steamLoad.ordinal + delta).coerceIn(0, SteamLoad.values().size - 1)]
-                refresh()
-            }
-            Programme.SAUTE -> when (page) {
-                0 -> sauteFood = SauteFood.values()[(sauteFood.ordinal + delta).coerceIn(0, SauteFood.values().size - 1)]
-                1 -> sauteLoad = SauteLoad.values()[(sauteLoad.ordinal + delta).coerceIn(0, SauteLoad.values().size - 1)]
-                2 -> sauteStir = StirMode.values()[(sauteStir.ordinal + delta).coerceIn(0, StirMode.values().size - 1)]
-                else -> Unit
-            }
-        }
-        refresh()
-        return true
-    }
 
-    override fun onKnobPress(): Boolean {
-        if (a.snapshot.busy) return true
-        if (page < pageCount - 1) {
-            page++
-            renderPage()
-        } else {
-            action?.performClick()
-        }
-        return true
-    }
 }

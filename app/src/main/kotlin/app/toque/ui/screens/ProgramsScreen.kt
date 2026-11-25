@@ -1,4 +1,5 @@
 package app.toque.ui.screens
+import app.toque.ui.Knobs
 
 import android.view.Gravity
 import android.view.View
@@ -24,7 +25,6 @@ import app.toque.ui.design.DesignAssets
 class ProgramsScreen(a: MainActivity) : Screen(a) {
     override val title = tr("Programmes")
 
-    private var selected = 0
     private val cards = ArrayList<LinearLayout>()
     private lateinit var scroller: HorizontalScrollView
 
@@ -38,7 +38,7 @@ class ProgramsScreen(a: MainActivity) : Screen(a) {
         // Deux cartes et demie visibles, quelle que soit la largeur : la carte ne dépasse jamais.
         val cardWidth = Ui.u(minOf(352f, (Ui.widthUnits - 2 * 24f) / 2.6f))
         for ((i, prog) in Programme.values().withIndex()) {
-            val card = card(prog, i)
+            val card = card(prog)
             cards += card
             strip.addView(
                 card,
@@ -58,7 +58,7 @@ class ProgramsScreen(a: MainActivity) : Screen(a) {
         return root
     }
 
-    private fun card(prog: Programme, index: Int): LinearLayout {
+    private fun card(prog: Programme): LinearLayout {
         val card = Ui.vertical(c)
         card.setPadding(0, 0, 0, Ui.u(16))
         // Le rognage suit le contour arrondi de la carte : les coins de la photo sont arrondis.
@@ -85,40 +85,21 @@ class ProgramsScreen(a: MainActivity) : Screen(a) {
         // Pas de ressort : la photo occupe tout l'espace qui reste au-dessus du texte.
 
         card.isClickable = true
+        Knobs.rounded(card, 26f)
         card.setOnClickListener { a.push(ProgrammeScreen(a, prog)) }
-        card.setOnFocusChangeListener { _, focused -> if (focused) { selected = index; refresh() } }
         return card
     }
 
     private fun refresh() {
-        // La carte choisie se marque d'un liseré, pas d'un aplat.
-        for ((i, card) in cards.withIndex()) {
-            val on = i == selected
-            // Le contour est peint en avant-plan : sinon la photo, qui touche les bords, le
-            // recouvre sur toute sa hauteur.
+        // Le focus est dessiné par le ring unique de MainActivity ; la carte ne porte plus son
+        // propre liseré.
+        for (card in cards) {
             card.background = Ui.round(
                 app.toque.ui.design.T.CARD_WHITE, 26f,
                 strokeColor = Ui.STROKE, strokeWidth = 1.2f,
             )
-            card.foreground = if (on) {
-                Ui.round(app.toque.ui.design.T.CLEAR, 26f, strokeColor = Ui.ACCENT, strokeWidth = 3.2f)
-            } else null
-            card.isSelected = on
         }
     }
 
-    override fun onKnob(delta: Int): Boolean {
-        selected = (selected + delta).coerceIn(0, Programme.values().size - 1)
-        refresh()
-        cards.getOrNull(selected)?.let { target ->
-            scroller.smoothScrollTo(target.left - Ui.u(24), 0)
-        }
-        return true
-    }
 
-    override fun onKnobPress(): Boolean {
-        val prog = Programme.values().getOrNull(selected) ?: return false
-        a.push(ProgrammeScreen(a, prog))
-        return true
-    }
 }

@@ -1,7 +1,6 @@
 package app.toque.ui.screens
 
 import android.content.Context
-import android.graphics.drawable.ColorDrawable
 import android.text.InputType
 import android.util.TypedValue
 import android.view.Gravity
@@ -9,10 +8,11 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.PopupWindow
 import android.widget.ScrollView
 import app.toque.core.i18n.tr
 import app.toque.ui.Icon
+import app.toque.ui.Knobs
+import app.toque.ui.MainActivity
 import app.toque.ui.Ui
 
 /**
@@ -75,13 +75,20 @@ object SettingsWidgets {
         row.addView(Ui.text(c, label, 20f, Ui.TEXT), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         row.addView(Icon(c, Icon.Kind.CHEVRON, Ui.TEXT3), LinearLayout.LayoutParams(Ui.u(20), Ui.u(20)))
         Ui.focusable(row, 8f, normal = android.graphics.Color.TRANSPARENT, pressed = Ui.SURFACE3)
+        Knobs.rounded(row, 14f)
         row.isClickable = true
         row.setOnClickListener { onClick() }
         return row
     }
 
-    /** Menu déroulant : la valeur choisie, et la liste qui s'ouvre en dessous. */
-    fun dropdown(c: Context, options: List<Pair<String, String>>, selected: String, onPick: (String) -> Unit): View {
+    /**
+     * Menu déroulant : la valeur choisie, puis une liste dans l'overlay commun.
+     *
+     * Un PopupWindow a sa propre fenêtre : il ne reçoit pas les touches routées par MainActivity
+     * et ne peut pas participer au focus trap. On utilise donc le même overlay que les dialogues.
+     */
+    fun dropdown(a: MainActivity, options: List<Pair<String, String>>, selected: String, onPick: (String) -> Unit): View {
+        val c = a
         val box = Ui.horizontal(c)
         box.setPadding(Ui.u(16), 0, Ui.u(14), 0)
         Ui.focusable(box, 16f, normal = Ui.SURFACE2, pressed = Ui.SURFACE3)
@@ -90,29 +97,29 @@ object SettingsWidgets {
         box.addView(Icon(c, Icon.Kind.CHEVRON, Ui.TEXT2).apply { rotation = 90f }, LinearLayout.LayoutParams(Ui.u(22), Ui.u(22)))
         box.isClickable = true
         box.setOnClickListener {
+            val card = Ui.card(c, 22f, Ui.SURFACE)
+            card.setPadding(Ui.u(12), Ui.u(14), Ui.u(12), Ui.u(14))
             val list = Ui.vertical(c)
-            list.setPadding(0, Ui.u(6), 0, Ui.u(6))
-            val scroll = ScrollView(c).apply {
-                addView(list)
-                background = Ui.round(Ui.SURFACE3, 16f, Ui.STROKE, 1f)
-            }
-            val height = if (options.size > 7) Ui.u(400) else ViewGroup.LayoutParams.WRAP_CONTENT
-            val popup = PopupWindow(scroll, box.width, height, false)
             for ((code, name) in options) {
-                val row = Ui.text(c, name, 20f, if (code == selected) Ui.ACCENT else Ui.TEXT)
-                row.setPadding(Ui.u(16), Ui.u(14), Ui.u(16), Ui.u(14))
+                val row = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
+                row.setPadding(Ui.u(18), Ui.u(14), Ui.u(14), Ui.u(14))
+                row.addView(Ui.text(c, name, 20f, if (code == selected) Ui.ACCENT else Ui.TEXT, Ui.MEDIUM), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+                if (code == selected) row.addView(Icon(c, Icon.Kind.CHECK, Ui.ACCENT), LinearLayout.LayoutParams(Ui.u(22), Ui.u(22)))
                 row.background = Ui.pressable(Ui.round(0, 0f), 0f)
                 row.isClickable = true
                 row.setOnClickListener {
-                    popup.dismiss()
+                    a.closeOverlay()
                     if (code != selected) onPick(code)
                 }
                 list.addView(row, Ui.lp(Ui.MATCH, Ui.WRAP))
             }
-            popup.setBackgroundDrawable(ColorDrawable(0))
-            popup.isOutsideTouchable = true
-            popup.elevation = Ui.uf(8f)
-            popup.showAsDropDown(box, 0, Ui.u(6))
+            if (options.size > 7) {
+                card.addView(Ui.scrollBar(c, list), Ui.lp(Ui.MATCH, 0, 1f))
+                a.showOverlay(card, width = 600, height = 500)
+            } else {
+                card.addView(list, Ui.lp(Ui.MATCH, Ui.WRAP))
+                a.showOverlay(card, width = 600)
+            }
         }
         return box
     }

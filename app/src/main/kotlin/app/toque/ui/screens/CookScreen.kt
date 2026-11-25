@@ -1,4 +1,5 @@
 package app.toque.ui.screens
+import app.toque.ui.Knobs
 
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
@@ -188,6 +189,7 @@ class CookScreen(
             setOnClickListener { editStep() }
         }
         personnaliser = gear
+        Knobs.id(gear, "cook.customize")
         settingsRow = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
         settingsRow.addView(adjustedCheck, LinearLayout.LayoutParams(Ui.u(20), Ui.u(20)))
         content.addView(settingsRow, Ui.lp(t = 20))
@@ -217,6 +219,8 @@ class CookScreen(
             setShadowLayer(Ui.u(3).toFloat(), 0f, Ui.u(1).toFloat(), T.SHADOW)
         })
         prevButton.isClickable = true
+        Knobs.id(prevButton, "cook.previous")
+        Knobs.rounded(prevButton, 14f)
         prevButton.setOnClickListener { previous() }
         footer.addView(prevButton, Ui.lp(Ui.WRAP, Ui.WRAP))
         stopButton = Ui.text(c, tr("Arrêter la recette"), 20f, T.BAR_TEXT, Ui.MEDIUM).apply {
@@ -224,6 +228,8 @@ class CookScreen(
             setOnClickListener { stopRecipe() }
             setShadowLayer(Ui.u(3).toFloat(), 0f, Ui.u(1).toFloat(), T.SHADOW)
         }
+        Knobs.id(stopButton, "cook.stop")
+        Knobs.rounded(stopButton, 14f)
         footer.addView(stopButton, Ui.lp(Ui.WRAP, Ui.WRAP))
 
         // Voile pleine largeur en bas, même famille que celui du haut (40 %, fondu continu).
@@ -255,6 +261,8 @@ class CookScreen(
         nextMark.setShadow(Ui.u(3).toFloat(), 0f, Ui.u(1).toFloat(), T.SHADOW)
         skipButton.addView(nextMark, LinearLayout.LayoutParams(Ui.u(20), Ui.u(20)).apply { leftMargin = Ui.u(6) })
         skipButton.isClickable = true
+        Knobs.id(skipButton, "cook.next")
+        Knobs.rounded(skipButton, 14f)
         skipButton.setOnClickListener { confirmSkip() }
         root.addView(skipButton, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.END or Gravity.BOTTOM).apply {
             rightMargin = Ui.u(44)
@@ -829,6 +837,7 @@ class CookScreen(
         b.minimumHeight = Ui.u(PRIMARY_HEIGHT)
         b.layoutParams = LinearLayout.LayoutParams(Ui.MATCH, Ui.u(PRIMARY_HEIGHT))
         Ui.setButtonEnabled(b, enabled)
+        Knobs.id(b, "cook.primary")
         actionBox.addView(b)
         return b
     }
@@ -1113,6 +1122,9 @@ class CookScreen(
                 buildPanel()
                 buildAction()
                 updateNavigation()
+                // Les boutons de l'étape viennent d'être reconstruits : la liste des commandes
+                // change réellement. On rebinde sans toucher au ring ni à l'édition en cours.
+                actionBox.post { if (a.current === this@CookScreen) a.knobTargetsChanged() }
             }
         }
     }
@@ -1182,35 +1194,7 @@ class CookScreen(
         }
     }
 
-    override fun onKnob(delta: Int): Boolean {
-        if (activeJob()) {
-            a.toast(tr("Navigation verrouillée pendant le programme"), Ui.WARN)
-            return true
-        }
-        if (delta < 0) previous() else forward()
-        return true
-    }
 
-    override fun onKnobPress(): Boolean {
-        if (activeJob()) {
-            a.toast(tr("Navigation verrouillée pendant le programme"), Ui.WARN)
-            return true
-        }
-        if (index in done || index in skipped) {
-            forward()
-            return true
-        }
-        val m = machineAt(index)
-        if (m == null) {
-            completeCurrent()
-            return true
-        }
-        if (m.program == StepProgram.TURBO) return true
-        val step = recipe.steps[index]
-        val blocked = m.violations().isNotEmpty() || (step.needsReview && index !in reviewed && !adjustments.containsKey(index))
-        if (blocked) a.toast(tr("Vérifiez d'abord le réglage"), Ui.WARN) else launch()
-        return true
-    }
 
     // ------------------------------------------------------------------ sommaire
 

@@ -457,8 +457,4 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
         favIcon.color = if (f) Ui.ACCENT else Ui.SURFACE
     }
 
-    override fun onKnobPress(): Boolean {
-        startCooking()
-        return true
-    }
 }
