@@ -146,9 +146,10 @@ class ProgrammeRunScreen(
                     // l'ouverture. Les autres programmes gardent leur photo sans flèche.
                     if (prog.key == "knead") {
                         val arrow = Ui.arrowInto(c)
-                        addView(arrow, FrameLayout.LayoutParams(Ui.u(36), Ui.u(36), Gravity.TOP or Gravity.START).apply {
-                            leftMargin = Ui.u(702)
-                            topMargin = Ui.u(70)
+                        // Grande flèche centrée sur l'ouverture du bol du fond.
+                        addView(arrow, FrameLayout.LayoutParams(Ui.u(96), Ui.u(96), Gravity.TOP or Gravity.START).apply {
+                            leftMargin = Ui.u(692)
+                            topMargin = Ui.u(140)
                         })
                         ObjectAnimator.ofFloat(arrow, "translationY", 0f, Ui.u(8).toFloat()).apply {
                             duration = 620
@@ -240,8 +241,9 @@ class ProgrammeRunScreen(
             visibility = View.GONE
         }
         weighDial = dial
-        // La flèche du décor indique déjà l'ouverture du bol : on ne double pas dans le médaillon.
-        if (prog.key == "knead") dial.showArrow(false)
+        // Le bol est dans le fond : le médaillon ne garde que la Tare, et la flèche
+        // d'ingrédient (grande) vit dans le décor.
+        if (prog.key == "knead") dial.tareOnly()
         root.addView(dial, FrameLayout.LayoutParams(Ui.u(335), Ui.u(335), Gravity.END or Gravity.CENTER_VERTICAL).apply {
             rightMargin = Ui.u(104)
         })

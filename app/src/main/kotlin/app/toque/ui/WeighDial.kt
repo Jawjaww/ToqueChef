@@ -29,6 +29,8 @@ class WeighDial(c: Context) : FrameLayout(c) {
         visibility = View.GONE
     }
     private val arrow = Ui.arrowInto(c)
+    private var tareOnly = false
+    private val content = Ui.vertical(c, Gravity.CENTER)
     private val tare = Ui.button(c, tr("Tare"), Ui.Style.PRIMARY, Icon.Kind.SCALE, height = 44, textSize = 20f) {
         onTare?.invoke()
     }.apply {
@@ -57,7 +59,6 @@ class WeighDial(c: Context) : FrameLayout(c) {
             interpolator = DecelerateInterpolator()
             start()
         }
-        val content = Ui.vertical(c, Gravity.CENTER)
         // La flèche est AU-DESSUS du bol : elle tombe dedans.
         content.addView(arrow, Ui.lp(Ui.u(36), Ui.u(36)))
         content.addView(photo, Ui.lp(Ui.u(150), Ui.u(150), t = 2))
@@ -70,9 +71,26 @@ class WeighDial(c: Context) : FrameLayout(c) {
 
     /** Photo de l'outil qui reçoit la pesée (bol, panier, pétrin…). */
     fun setTool(asset: String?) {
+        if (tareOnly) return
         val bitmap = asset?.let { DesignAssets.bitmap(context, it) }
         photo.visibility = if (bitmap != null) View.VISIBLE else View.GONE
         if (bitmap != null) photo.setImageBitmap(bitmap)
+    }
+
+    /**
+     * Médaillon réduit à la seule Tare : le bol est déjà dans le fond de l'écran,
+     * et la flèche d'ingrédient est dessinée dans ce fond. Le bouton reste en bas.
+     */
+    fun tareOnly() {
+        tareOnly = true
+        photo.visibility = View.GONE
+        arrow.visibility = View.GONE
+        background = null
+        elevation = 0f
+        val lp = content.layoutParams as LayoutParams
+        lp.gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+        content.layoutParams = lp
+        content.setPadding(0, 0, 0, Ui.u(10))
     }
 
     /** Masque la flèche du médaillon quand la flèche d'ingrédient est dans le décor. */
