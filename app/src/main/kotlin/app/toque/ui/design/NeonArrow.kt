@@ -43,20 +43,23 @@ class NeonArrow(c: Context) : View(c) {
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
         val cx = w / 2f
-        val top = Ui.uf(6f) + phase * Ui.uf(3f)
+        val top = Ui.uf(6f) + phase * Ui.uf(2f)
         val bottom = h - Ui.uf(4f)
-        val headH = Ui.uf(44f)
+        val headH = Ui.uf(32f)
         val headW = Ui.uf(62f)
-        val shaft = Ui.uf(18f)
+        // Hampe effilée : large en haut, plus étroite avant la pointe. Elle ne forme
+        // pas deux parallèles.
+        val shaftTop = Ui.uf(30f)
+        val shaftBottom = Ui.uf(12f)
 
         path.reset()
-        path.moveTo(cx - shaft / 2f, top)
-        path.lineTo(cx + shaft / 2f, top)
-        path.lineTo(cx + shaft / 2f, bottom - headH)
+        path.moveTo(cx - shaftTop / 2f, top)
+        path.lineTo(cx + shaftTop / 2f, top)
+        path.lineTo(cx + shaftBottom / 2f, bottom - headH)
         path.lineTo(cx + headW / 2f, bottom - headH)
         path.lineTo(cx, bottom)
         path.lineTo(cx - headW / 2f, bottom - headH)
-        path.lineTo(cx - shaft / 2f, bottom - headH)
+        path.lineTo(cx - shaftBottom / 2f, bottom - headH)
         path.close()
 
         // Halo extérieur très doux, puis liseré plus dense : le néon reste une lumière,
@@ -87,14 +90,6 @@ class NeonArrow(c: Context) : View(c) {
         )
         canvas.drawPath(path, paint)
         paint.shader = null
-
-        // Cœur clair, fin : c'est lui qui donne l'impression de flux.
-        paint.style = Paint.Style.STROKE
-        paint.color = T.ON_BLOOM
-        paint.alpha = 210
-        paint.strokeWidth = Ui.uf(2f)
-        paint.strokeCap = Paint.Cap.ROUND
-        canvas.drawLine(cx, top + Ui.uf(5f), cx, bottom - headH - Ui.uf(2f), paint)
 
         // Éclat diffus autour de la pointe.
         paint.style = Paint.Style.FILL

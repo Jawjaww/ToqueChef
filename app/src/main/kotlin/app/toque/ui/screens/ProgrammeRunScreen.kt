@@ -148,8 +148,8 @@ class ProgrammeRunScreen(
                     if (prog.key == "knead") {
                         val arrow = NeonArrow(c)
                         // Grande flèche longue, centrée sur l'axe du bol du fond.
-                        addView(arrow, FrameLayout.LayoutParams(Ui.u(90), Ui.u(140), Gravity.TOP or Gravity.START).apply {
-                            leftMargin = Ui.u(695)
+                        addView(arrow, FrameLayout.LayoutParams(Ui.u(100), Ui.u(95), Gravity.TOP or Gravity.START).apply {
+                            leftMargin = Ui.u(690)
                             topMargin = Ui.u(120)
                         })
                         ObjectAnimator.ofFloat(arrow, "translationY", 0f, Ui.u(10).toFloat()).apply {
