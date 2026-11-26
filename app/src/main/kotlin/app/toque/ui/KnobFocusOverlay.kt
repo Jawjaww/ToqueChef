@@ -111,7 +111,7 @@ class KnobFocusOverlay(c: Context, private val root: ViewGroup) : View(c) {
         } else {
             ((now - pulseStart) / PULSE_MS.toFloat()).coerceIn(0f, 1f)
         }
-        FocusRing.draw(canvas, bounds, radius, editing, pulse, Knobs.isElliptical(view), Knobs.ellipseRatio(view))
+        FocusRing.draw(canvas, bounds, radius, editing, pulse, Knobs.isPill(view))
         if (pulse < 1f) {
             postInvalidateDelayed(16)
         } else if (pulseStart != 0L) {

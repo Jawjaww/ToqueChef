@@ -46,33 +46,27 @@ object FocusRing {
     }
 
     /**
-     * Même trait que [drawRound], mais en ellipse : le contour épouse un bouton large et court
-     * au lieu d'un rectangle arrondi qui déborde de la pastille.
+     * Même trait que [drawRound], mais en « stade » : les coins sont arrondis par un quart de
+     * cercle de rayon = moitié de la hauteur, donc les deux bouts sont des demi-cercles et le
+     * milieu reste un rectangle — la forme réelle d'un bouton large et court.
      */
     private fun drawShape(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float,
-                          radius: Float, elliptical: Boolean, ellipse: Float, paint: Paint) {
-        if (!elliptical) {
+                          radius: Float, pill: Boolean, paint: Paint) {
+        if (!pill) {
             drawRound(canvas, left, top, right, bottom, radius, paint)
             return
         }
         if (right <= left || bottom <= top) return
-        // L'ellipse garde le rapport hauteur/largeur de la pastille (celle-ci est plus
-        // large que l'ouverture du contour, qui reste sinon un rond autour du texte).
-        val boxW = right - left
-        val boxH = bottom - top
-        val ratio = if (ellipse > 0f) ellipse else minOf(1f, boxH / boxW)
-        val w = boxW
-        val h = w * ratio
-        val cx = (left + right) / 2f
-        val cy = (top + bottom) / 2f
-        shape.set(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
+        val h = bottom - top
+        val r = h / 2f
+        shape.set(left, top, right, bottom)
         shapePath.reset()
-        shapePath.addOval(shape, Path.Direction.CW)
+        shapePath.addRoundRect(shape, r, r, Path.Direction.CW)
         canvas.drawPath(shapePath, paint)
     }
 
     fun draw(canvas: Canvas, bounds: RectF, radius: Float, editing: Boolean, pulse: Float,
-             elliptical: Boolean = false, ellipse: Float = 0f) {
+             pill: Boolean = false) {
         val p = pulse.coerceIn(0f, 1f)
         val fade = 1f - p
         // Halos permanents, très doux : le vert se voit sur les fonds clairs, le clair se voit
@@ -81,12 +75,12 @@ object FocusRing {
         ring.alpha = 42
         ring.strokeWidth = Ui.uf(7f)
         drawShape(canvas, bounds.left - Ui.uf(5f), bounds.top - Ui.uf(5f),
-            bounds.right + Ui.uf(5f), bounds.bottom + Ui.uf(5f), radius + Ui.uf(5f), elliptical, ellipse, ring)
+            bounds.right + Ui.uf(5f), bounds.bottom + Ui.uf(5f), radius + Ui.uf(5f), pill, ring)
         ring.color = T.SURFACE
         ring.alpha = 50
         ring.strokeWidth = Ui.uf(4f)
         drawShape(canvas, bounds.left - Ui.uf(3f), bounds.top - Ui.uf(3f),
-            bounds.right + Ui.uf(3f), bounds.bottom + Ui.uf(3f), radius + Ui.uf(3f), elliptical, ellipse, ring)
+            bounds.right + Ui.uf(3f), bounds.bottom + Ui.uf(3f), radius + Ui.uf(3f), pill, ring)
         ring.alpha = 255
         // Halo d'arrivée : un souffle clair qui s'élargit et s'efface, jamais une seconde
         // bordure dure. Il se voit sur un fond vert, sombre ou photographique.
@@ -96,7 +90,7 @@ object FocusRing {
             ring.strokeWidth = Ui.uf(3f + 8f * p)
             val grow = Ui.uf(3f + 8f * p)
             drawShape(canvas, bounds.left - grow, bounds.top - grow,
-                bounds.right + grow, bounds.bottom + grow, radius + grow, elliptical, ellipse, ring)
+                bounds.right + grow, bounds.bottom + grow, radius + grow, pill, ring)
         }
         // Un seul contour, à l'extérieur de l'élément : sa forme suit la vue, et il ne crée
         // pas de double bordure blanche sur les cartes. Son épaisseur pulse légèrement à
@@ -106,7 +100,7 @@ object FocusRing {
         ring.strokeWidth = Ui.uf(2.5f + 3f * fade)
         val outset = Ui.uf(2f)
         drawShape(canvas, bounds.left - outset, bounds.top - outset,
-            bounds.right + outset, bounds.bottom + outset, radius + outset, elliptical, ellipse, ring)
+            bounds.right + outset, bounds.bottom + outset, radius + outset, pill, ring)
         ring.alpha = 255
         if (!editing) return
         // Pastille d'édition, visible sur le contour et son halo. Aucune animation.
