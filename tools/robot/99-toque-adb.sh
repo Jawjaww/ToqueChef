@@ -32,6 +32,22 @@ setprop service.adb.tcp.port 5555
 setprop ctl.restart adbd
 log_msg "adbd TCP 5555 demandé (ip=$(getprop dhcp.wlan0.ipaddress))"
 
+# Deuxième départ une fois la Wi-Fi réellement levée : sur cette tablette, un adbd
+# relancé avant l'IP peut écouter sans répondre au protocole ADB. Ce délai évite
+# de devoir rebrancher l'USB après chaque démarrage.
+(
+  trap '' HUP
+  i=0
+  while [ -z "$(getprop dhcp.wlan0.ipaddress)" ] && [ "$i" -lt 60 ]; do
+    sleep 2
+    i=$((i + 1))
+  done
+  sleep 3
+  setprop service.adb.tcp.port 5555
+  setprop ctl.restart adbd
+  log_msg "adbd relancé après IP Wi-Fi ($(getprop dhcp.wlan0.ipaddress))"
+) </dev/null >/dev/null 2>&1 &
+
 # Watchdog : port 5555 ou adbd perdu -> on relance. Une boucle toutes les 30 s,
 # sans redémarrer adbd si le port écoute déjà.
 (

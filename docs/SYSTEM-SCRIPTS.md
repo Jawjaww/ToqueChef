@@ -67,6 +67,20 @@ adb shell su -c 'mv /data/adb/service.d/99-toque-adb.sh /data/adb/service.d/99-t
 
 `chmod -x` fonctionne aussi, mais le renommage est plus explicite.
 
+### Reconnexion automatique du Mac
+
+Le port ADB du robot peut écouter alors que le serveur `adb` du Mac garde un transport
+`offline` après un reboot. Un lanceur utilisateur macOS reconnecte automatiquement
+(scan DHCP, `adb kill-server` si nécessaire) :
+
+```sh
+tools/install-adb-watcher.sh          # installe le LaunchAgent
+tools/install-adb-watcher.sh --uninstall
+```
+
+Il ne demande pas de droits administrateur et ne lit pas le dépôt (copie dans
+`~/Library/Application Support/Toque/`). Il se relance au login et après chaque arrêt.
+
 ### Suppression
 
 ```sh
@@ -111,13 +125,10 @@ adb shell su -c 'cat /data/local/tmp/toque-serial.log'
 
 ### Contrôle du pont
 
-Au démarrage, le script lance un **superviseur root persistant** (PID dans
-`/data/local/tmp/toque-serial-supervisor.pid`). L'application lui envoie ses demandes
-`start`/`stop` en écrivant `/data/data/app.toque/files/serial.request` : pas de `su`,
-pas de popup. Le superviseur peut ainsi rendre le port à l'appli d'origine puis le
-reprendre au retour dans Toque.
-
-Le script accepte aussi `start`, `stop` et `status` :
+Le script n'a **pas** de superviseur permanent : il démarre le pont puis se termine.
+Un processus root qui tourne indéfiniment dans `service.d` retarde le boot et l'ADB
+Wi-Fi. L'application appelle directement `stop` avant l'appli d'origine et `start` au
+retour ; les deux commandes sont aussi disponibles à la main :
 
 ```sh
 adb shell su -c 'sh /data/adb/service.d/97-toque-serial.sh stop'

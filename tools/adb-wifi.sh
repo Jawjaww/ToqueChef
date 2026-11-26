@@ -16,7 +16,9 @@ SERIAL=""
 ONLY_IP=""
 SCAN=1
 WATCH=0
+QUIET=0
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/toque/robot-ip"
+LOCKDIR="${TMPDIR:-/tmp}/toque-adb-wifi.lock"
 
 usage() {
   cat <<EOF
@@ -26,10 +28,13 @@ Usage: $PROG [--serial <serial>] [--ip <adresse>] [--port <port>] [--no-scan] [-
   --port     port ADB (défaut : 5555)
   --no-scan  n'essaie que le cache et l'USB
   --watch    surveille la connexion et reconnecte
+  --quiet    n'affiche rien (pour le lanceur automatique)
 EOF
 }
 
-die() { echo "ERROR: $*" >&2; exit 1; }
+die() { [ "$QUIET" = 1 ] || echo "ERROR: $*" >&2; exit 1; }
+say() { [ "$QUIET" = 1 ] || echo "$@"; }
+say_err() { [ "$QUIET" = 1 ] || echo "$@" >&2; }
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -38,6 +43,7 @@ while [ $# -gt 0 ]; do
     --port) [ $# -ge 2 ] && [ -n "$2" ] || die "--port needs a value"; PORT=$2; shift 2 ;;
     --no-scan) SCAN=0; shift ;;
     --watch) WATCH=1; shift ;;
+    --quiet) QUIET=1; shift ;;
     -h | --help) usage; exit 0 ;;
     *) usage >&2; exit 1 ;;
   esac
@@ -74,6 +80,13 @@ connect_ip() {
   local ip=$1 was=0
   [ -n "$ip" ] || return 1
   connected "$ip" && was=1
+  # Un transport TCP "offline" reste collé dans le serveur adb : disconnect/reconnect ne
+  # suffit pas. Il faut tuer le serveur, sinon la reconnexion après reboot ne repart jamais.
+  if "$ADB" devices 2>/dev/null | awk -v t="$ip:$PORT" '$1 == t && $2 == "offline" { found = 1 } END { exit !found }'; then
+    "$ADB" kill-server >/dev/null 2>&1
+    "$ADB" start-server >/dev/null 2>&1
+  fi
+  "$ADB" disconnect "$ip:$PORT" >/dev/null 2>&1
   "$ADB" connect "$ip:$PORT" >/dev/null 2>&1
   if connected "$ip" && is_robot "$ip"; then
     remember "$ip"
@@ -125,7 +138,7 @@ host_prefix() {
 scan_lan() {
   local prefix=$1 found
   command -v nc >/dev/null 2>&1 || die "nc introuvable : impossible de scanner le réseau."
-  echo "Scan de $prefix.0/24 sur le port ${PORT}…" >&2
+  say_err "Scan de $prefix.0/24 sur le port ${PORT}…"
   local ncflags="-z -w 1"
   [ "$(uname -s)" = "Darwin" ] && ncflags="-z -G 1 -w 1"
   # shellcheck disable=SC2086
@@ -185,16 +198,35 @@ if [ -n "$ONLY_IP" ]; then
   exit 0
 fi
 
-target=$(discover) || die "Robot Toque introuvable sur le réseau. Vérifiez que le robot et le Mac sont sur le même Wi-Fi."
-echo "Robot : $target"
-
 if [ "$WATCH" = 1 ]; then
+  # Un seul watcher : mkdir est atomique, contrairement à une lecture/écriture de PID.
+  # Le lanceur automatique peut ainsi être relancé sans doublon.
+  if ! mkdir "$LOCKDIR" 2>/dev/null; then
+    old=$(cat "$LOCKDIR/pid" 2>/dev/null || true)
+    if [ -n "$old" ] && [ "$old" != "$$" ] && kill -0 "$old" 2>/dev/null; then
+      exit 0
+    fi
+    rm -rf "$LOCKDIR"
+    mkdir "$LOCKDIR" 2>/dev/null || exit 0
+  fi
+  echo $$ > "$LOCKDIR/pid"
+  trap 'rm -rf "$LOCKDIR"' EXIT INT TERM HUP
+
+  target=$(discover) || target=""
+  [ -n "$target" ] && say "Robot : $target"
   while true; do
     sleep 30
-    if ! connected "${target%:*}"; then
-      echo "Connexion perdue, recherche du robot…" >&2
-      target=$(discover) || { echo "Robot toujours introuvable." >&2; sleep 30; continue; }
-      echo "Robot : $target"
+    if [ -z "$target" ] || ! connected "${target%:*}"; then
+      say_err "Connexion perdue, recherche du robot…"
+      target=$(discover) || target=""
+      if [ -n "$target" ]; then
+        say "Robot : $target"
+      else
+        say_err "Robot toujours introuvable."
+      fi
     fi
   done
+else
+  target=$(discover) || die "Robot Toque introuvable sur le réseau. Vérifiez que le robot et le Mac sont sur le même Wi-Fi."
+  say "Robot : $target"
 fi

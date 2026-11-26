@@ -18,8 +18,6 @@ LOG=/data/local/tmp/toque-serial.log
 RX_PID=/data/local/tmp/toque-serial-rx.pid
 TX_PID=/data/local/tmp/toque-serial-tx.pid
 DISABLED=/data/adb/toque-serial.disabled
-SUPERVISOR_PID=/data/local/tmp/toque-serial-supervisor.pid
-REQUEST="$DIR/serial.request"
 
 log_msg() {
   log -t ToqueSerial "$1" 2>/dev/null
@@ -100,27 +98,6 @@ start_bridge() {
   return 0
 }
 
-# Superviseur root persistant : contrairement à un démarrage depuis un shell `su`,
-# il survit et peut relancer le pont quand Toque revient de l'appli d'origine.
-supervise() {
-  echo $$ > "$SUPERVISOR_PID"
-  if [ ! -f "$DISABLED" ]; then
-    start_bridge
-  else
-    log_msg "superviseur démarré, pont désactivé"
-  fi
-  while true; do
-    if [ -f "$REQUEST" ]; then
-      cmd=$(cat "$REQUEST" 2>/dev/null)
-      rm -f "$REQUEST"
-      case "$cmd" in
-        stop) stop_bridge ;;
-        start) start_bridge ;;
-      esac
-    fi
-    sleep 0.5
-  done
-}
 
 case "${1:-}" in
   stop)
@@ -139,7 +116,11 @@ case "${1:-}" in
     fi
     ;;
   "")
-    supervise
+    if [ -f "$DISABLED" ]; then
+      log_msg "pont série désactivé (retour à l'appli d'origine)"
+      exit 0
+    fi
+    start_bridge || exit 1
     ;;
   *)
     echo "Usage: $0 [start|stop|status]" >&2

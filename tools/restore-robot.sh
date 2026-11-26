@@ -80,9 +80,6 @@ for f in /data/local/tmp/toque-serial-rx.pid /data/local/tmp/toque-serial-tx.pid
 done
 [ -n "$BB" ] && "$BB" pkill -f "/data/data/app.toque/files/serial.in" 2>/dev/null
 rm -f /data/data/app.toque/files/serial.in /data/data/app.toque/files/serial.out
-if [ -f /data/local/tmp/toque-serial-supervisor.pid ]; then
-  kill "$(cat /data/local/tmp/toque-serial-supervisor.pid)" 2>/dev/null
-fi
 rm -f /data/local/tmp/toque-serial-supervisor.pid /data/data/app.toque/files/serial.request
 rm -f /data/adb/service.d/97-toque-serial.sh /data/adb/toque-serial.disabled
 

@@ -412,6 +412,10 @@ APK to compare it with.
 
 Once the `wifi` step has run, the robot listens on port 5555 after every restart
 (`persist.adb.tcp.port 5555`). **The IP is assigned by DHCP and changes**: do not hard-code it.
+On macOS, `tools/install-adb-watcher.sh` installs a user LaunchAgent that runs the watcher at
+login, scans the DHCP address and resets a stale `adb` server after a robot reboot. It needs no
+administrator rights and is the reliable way to have ADB Wi-Fi back after every start.
+
 Use the discovery script, which reads the IP over USB when the cable is in, otherwise scans the
 Mac/PC subnet for port 5555 and checks the robot model and package:
 
@@ -419,6 +423,7 @@ Mac/PC subnet for port 5555 and checks the robot model and package:
 tools/adb-wifi.sh                 # macOS/Linux, after the cable is removed
 tools/adb-wifi.sh --watch         # reconnect automatically
 # Windows: powershell -ExecutionPolicy Bypass -File tools\adb-wifi.ps1
+# macOS, install once: tools/install-adb-watcher.sh
 ```
 
 The script prints the `adb` target. Then:
