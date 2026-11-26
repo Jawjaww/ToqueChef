@@ -182,14 +182,20 @@ class CookScreen(
             contentDescription = tr("Ajusté")
             visibility = View.GONE
         }
-        val gear = Ui.horizontal(c, Gravity.CENTER_VERTICAL).apply {
-            addView(Icon(c, Icon.Kind.SETTINGS, Ui.TEXT2), LinearLayout.LayoutParams(Ui.u(20), Ui.u(20)))
+        val gear = FrameLayout(c).apply {
+            // Pastille cerclée : l'icône seule se perdait dans la ligne des réglages.
+            background = Ui.round(T.SURFACE, 999f, Ui.BLOOM_BORDER, 1.5f)
             isClickable = true
             contentDescription = tr("Personnaliser")
             setOnClickListener { editStep() }
+            addView(
+                Icon(c, Icon.Kind.SETTINGS, Ui.BLOOM_DEEP),
+                FrameLayout.LayoutParams(Ui.u(19), Ui.u(19), Gravity.CENTER),
+            )
         }
         personnaliser = gear
         Knobs.id(gear, "cook.customize")
+        Knobs.rounded(gear, 999f)
         settingsRow = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
         settingsRow.addView(adjustedCheck, LinearLayout.LayoutParams(Ui.u(20), Ui.u(20)))
         content.addView(settingsRow, Ui.lp(t = 20))
@@ -603,10 +609,10 @@ class CookScreen(
                 row.addView(setting(Icon.Kind.SPEED, tr("Vitesse %d", m.speed), Ui.COOL, Ui.COOL))
             }
         }
-        // L'icône de personnalisation suit directement les réglages : pas de ressort
-        // qui la repousse à l'extrême droite de la carte.
+        // L'icône de personnalisation suit directement les réglages, avec l'espacement
+        // minimal d'une commande distincte (pas de ressort vers l'extrême droite).
         (personnaliser.parent as? android.view.ViewGroup)?.removeView(personnaliser)
-        row.addView(personnaliser, LinearLayout.LayoutParams(Ui.u(22), Ui.u(22)).apply { leftMargin = Ui.u(4) })
+        row.addView(personnaliser, LinearLayout.LayoutParams(Ui.u(30), Ui.u(30)).apply { leftMargin = Ui.u(12) })
         panel.addView(row)
 
         if (m.reverse) details.addView(detailLine(Icon.Kind.REVERSE, tr("Sens") + " " + tr("Inverse"), Ui.COOL))
