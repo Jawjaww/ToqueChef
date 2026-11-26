@@ -89,6 +89,9 @@ object Knobs {
         val action: (() -> Unit)? = null,
         val skipChildren: Boolean = false,
         val radius: Float? = null,
+        /** Contour de focus en ellipse : [ellipse] = hauteur / largeur de la forme (0 = automatique). */
+        val elliptical: Boolean = false,
+        val ellipse: Float = 0f,
         val ownSelectionRing: Boolean = false,
         val ownFocusVisual: Boolean = false,
         val ringScale: Float = 1f,
@@ -144,6 +147,20 @@ object Knobs {
         put(view, (specs[view] ?: Spec()).copy(radius = radius))
         return view
     }
+
+    /**
+     * Contour de focus en ellipse : pour un bouton large et court (Tare), l'anneau suit
+     * exactement la forme de la pastille au lieu d'un rectangle arrondi.
+     */
+    fun elliptical(view: View, ratio: Float = 0f): View {
+        put(view, (specs[view] ?: Spec()).copy(elliptical = true, ellipse = ratio))
+        return view
+    }
+
+    internal fun isElliptical(view: View): Boolean = specs[view]?.elliptical == true
+
+    /** Hauteur / largeur de l'ellipse, ou 0 pour laisser le dessin calculer d'après la vue. */
+    internal fun ellipseRatio(view: View): Float = specs[view]?.ellipse ?: 0f
 
     /** La vue possède déjà son propre anneau de sélection : on ne double pas le focus dessus. */
     fun ownSelectionRing(view: View): View {

@@ -33,6 +33,9 @@ class WeighDial(c: Context) : FrameLayout(c) {
         onTare?.invoke()
     }.apply {
         Knobs.id(this, "weigh.tare")
+        // Le bouton est arrondi par son fond, mais sa vue reste un rectangle : on borne sa
+        // largeur au contenu pour que le contour de focus, elliptique, reste collé à la pastille.
+        layoutParams = LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, Ui.u(44))
         background = Ui.round(T.BLOOM_DEEP, 999f, T.BLOOM_BORDER, 1f)
         elevation = Ui.uf(8f)
     }
@@ -56,6 +59,12 @@ class WeighDial(c: Context) : FrameLayout(c) {
         content.addView(arrow, Ui.lp(Ui.u(36), Ui.u(36)))
         content.addView(photo, Ui.lp(Ui.u(150), Ui.u(150), t = 2))
         content.addView(tare, Ui.lp(Ui.WRAP, Ui.u(44), t = 12))
+        // Une largeur elliptique valable dès le premier dessin : profondeur / largeur de la pastille.
+        tare.post {
+            if (tare.width > 0 && tare.height > 0) {
+                Knobs.elliptical(tare, tare.height.toFloat() / tare.width.toFloat())
+            }
+        }
         addView(content, LayoutParams(Ui.MATCH, Ui.WRAP, Gravity.CENTER).apply {
             leftMargin = Ui.u(40)
             rightMargin = Ui.u(40)
