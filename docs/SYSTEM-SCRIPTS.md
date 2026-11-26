@@ -109,8 +109,30 @@ adb shell su -c 'ls -lZ /data/data/app.toque/files/serial.*'
 adb shell su -c 'cat /data/local/tmp/toque-serial.log'
 ```
 
-Après suppression/restauration, `restore.sh` tue les pompes et retire les FIFO pour
-rendre `/dev/ttyMT0` à l'appli d'origine.
+### Contrôle du pont
+
+Au démarrage, le script lance un **superviseur root persistant** (PID dans
+`/data/local/tmp/toque-serial-supervisor.pid`). L'application lui envoie ses demandes
+`start`/`stop` en écrivant `/data/data/app.toque/files/serial.request` : pas de `su`,
+pas de popup. Le superviseur peut ainsi rendre le port à l'appli d'origine puis le
+reprendre au retour dans Toque.
+
+Le script accepte aussi `start`, `stop` et `status` :
+
+```sh
+adb shell su -c 'sh /data/adb/service.d/97-toque-serial.sh stop'
+adb shell su -c 'sh /data/adb/service.d/97-toque-serial.sh start'
+adb shell su -c 'sh /data/adb/service.d/97-toque-serial.sh status'
+```
+
+`stop` tue les pompes, retire les FIFO et pose `/data/adb/toque-serial.disabled` : au
+prochain boot, le pont ne reprend pas le port, ce qui laisse le moteur à l'appli
+d'origine. `start` efface ce drapeau et remet le pont. L'application Toque utilise ce
+contrôle avant d'ouvrir l'appli d'origine et au retour.
+
+Après suppression/restauration, `restore.sh` appelle `stop`, tue les pompes, retire les
+FIFO **et supprime `97-toque-serial.sh`** pour une restauration permanente. Une
+réinstallation par `tools/install-robot.sh` réinstalle le pont et le démarre.
 
 ## Anciens scripts root retirés
 

@@ -21,8 +21,9 @@ Write-Host "Installing Toque..."
 & $adb push tools\robot\restore.sh /data/local/tmp/toque-restore.sh | Out-Null
 & $adb push tools\robot\setup-root.sh /data/local/tmp/toque-setup-root.sh | Out-Null
 & $adb shell "su -c 'sh /data/local/tmp/toque-setup-root.sh'" | Out-Host
+& $adb shell "am force-stop app.toque" | Out-Null
 & $adb push tools\robot\97-toque-serial.sh /data/local/tmp/97-toque-serial.sh | Out-Null
-& $adb shell "su -c 'mkdir -p /data/adb/service.d && cp /data/local/tmp/97-toque-serial.sh /data/adb/service.d/97-toque-serial.sh && chmod 755 /data/adb/service.d/97-toque-serial.sh && chown 0:0 /data/adb/service.d/97-toque-serial.sh; rm -f /data/local/tmp/97-toque-serial.sh; /data/adb/magisk/busybox setsid sh /data/adb/service.d/97-toque-serial.sh >/dev/null 2>&1 </dev/null &'" | Out-Host
+& $adb shell "su -c 'mkdir -p /data/adb/service.d && cp /data/local/tmp/97-toque-serial.sh /data/adb/service.d/97-toque-serial.sh && chmod 755 /data/adb/service.d/97-toque-serial.sh && chown 0:0 /data/adb/service.d/97-toque-serial.sh; rm -f /data/local/tmp/97-toque-serial.sh; /data/adb/magisk/busybox setsid sh /data/adb/service.d/97-toque-serial.sh start >/dev/null 2>&1 </dev/null &'" | Out-Host
 & $adb push tools\robot\99-toque-adb.sh /data/local/tmp/99-toque-adb.sh | Out-Null
 & $adb shell "su -c 'mkdir -p /data/adb/service.d && cp /data/local/tmp/99-toque-adb.sh /data/adb/service.d/99-toque-adb.sh && chmod 755 /data/adb/service.d/99-toque-adb.sh && chown 0:0 /data/adb/service.d/99-toque-adb.sh; rm -f /data/local/tmp/99-toque-adb.sh'" | Out-Host
 & $adb shell am start -n app.toque/.ui.MainActivity | Out-Null

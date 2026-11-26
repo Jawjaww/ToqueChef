@@ -106,8 +106,11 @@ adb_ shell "rm -f /data/local/tmp/mc-connect-prepare.sh" > /dev/null 2>&1
 BRIDGE="$DIR/robot/97-toque-serial.sh"
 if [ "$prep" = 0 ] && [ -f "$BRIDGE" ]; then
   echo "Installing the root serial bridge..."
+  # L'ancienne application peut recréer serial.in en boucle pendant que le pont
+  # remplace les FIFO : on la coupe avant de démarrer le pont.
+  adb_ shell "am force-stop $PKG" > /dev/null 2>&1 || true
   adb_ push "$BRIDGE" /data/local/tmp/97-toque-serial.sh > /dev/null || die "Could not push the serial bridge."
-  if adb_ shell "su -c 'mkdir -p /data/adb/service.d && cp /data/local/tmp/97-toque-serial.sh /data/adb/service.d/97-toque-serial.sh && chmod 755 /data/adb/service.d/97-toque-serial.sh && chown 0:0 /data/adb/service.d/97-toque-serial.sh; rm -f /data/local/tmp/97-toque-serial.sh; /data/adb/magisk/busybox setsid sh /data/adb/service.d/97-toque-serial.sh >/dev/null 2>&1 </dev/null &'" > /dev/null 2>&1; then
+  if adb_ shell "su -c 'mkdir -p /data/adb/service.d && cp /data/local/tmp/97-toque-serial.sh /data/adb/service.d/97-toque-serial.sh && chmod 755 /data/adb/service.d/97-toque-serial.sh && chown 0:0 /data/adb/service.d/97-toque-serial.sh; rm -f /data/local/tmp/97-toque-serial.sh; /data/adb/magisk/busybox setsid sh /data/adb/service.d/97-toque-serial.sh start >/dev/null 2>&1 </dev/null &'" > /dev/null 2>&1; then
     echo "Serial bridge installed and started."
   else
     echo "WARNING: could not install/start the serial bridge; motor falls back to su."

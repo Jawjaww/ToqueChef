@@ -16,6 +16,7 @@ import app.toque.core.machine.RootShell
 import app.toque.core.machine.Snapshot
 import app.toque.core.time.ZoneLookup
 import app.toque.core.update.Release
+import app.toque.machine.SerialBridge
 import app.toque.recipes.LidlSync
 import app.toque.recipes.OnlineSync
 import app.toque.ui.Icon
@@ -320,22 +321,45 @@ class SettingsPageScreen(a: MainActivity, private val page: SettingsPage) : Scre
     }
 
     private fun restoreVendor() {
+        if (a.snapshot.busy) {
+            a.toast(tr("Arrêtez d'abord le programme en cours"), Ui.WARN)
+            return
+        }
         a.confirm(
             tr("Revenir à l'appli d'origine"),
             tr("Toque libère le moteur, rend l'accès à l'appli Monsieur Cuisine d'origine et passe en mode Démo. " +
                 "Toque ne s'ouvrira plus au démarrage du robot."),
             tr("Revenir"),
         ) {
-            a.prefs.mode = Prefs.Mode.DEMO
-            a.prefs.bootLaunch = false
-            a.machine.reconfigure {
+            a.machine.suspendPort { v ->
+                if (!v.ok) {
+                    a.refusal(v)
+                    return@suspendPort
+                }
                 Thread {
+                    // Le pont root doit rendre /dev/ttyMT0 avant l'appli stock.
+                    if (!SerialBridge.stop(a)) {
+                        view.post {
+                            a.toast(tr("Impossible de libérer le port série : le moteur reste sur Toque."), Ui.WARN)
+                            a.machine.resumePort()
+                        }
+                        return@Thread
+                    }
                     val sync = LidlSync(a, a.prefs, a.app.recipes, a.app.log)
-                    sync.setVendorHardware(true)
+                    val enabled = sync.setVendorHardware(true)
                     val launch = sync.components().launch
+                    val failed = !enabled || launch == null
+                    if (failed) SerialBridge.start(a)
                     view.post {
-                        if (launch != null) a.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                        else a.toast(tr("Appli d'origine introuvable"), Ui.WARN)
+                        if (failed) {
+                            a.toast(tr("Appli d'origine indisponible (root ?)"), Ui.WARN)
+                            a.machine.resumePort()
+                        } else {
+                            a.prefs.mode = Prefs.Mode.DEMO
+                            a.prefs.bootLaunch = false
+                            a.machine.reconfigure { }
+                            a.startActivity(launch!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }
                     }
                 }.start()
             }

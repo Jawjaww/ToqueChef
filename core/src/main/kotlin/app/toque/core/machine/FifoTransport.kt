@@ -21,6 +21,11 @@ class FifoTransport(
     private var output: FileOutputStream? = null
 
     override fun open() {
+        // Ne jamais créer un fichiers ordinaire à la place d'un FIFO disparu : cela
+        // masquerait un pont arrêté et l'application écrirait dans le vide.
+        if (!appToSerial.exists() || !serialToApp.exists()) {
+            throw IOException(tr("pont série absent"))
+        }
         val out = FileOutputStream(appToSerial)
         val inp = FileInputStream(serialToApp)
         output = out

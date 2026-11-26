@@ -38,6 +38,7 @@ import app.toque.core.ui.DurationKnob
 import app.toque.core.ui.ImeVisibility
 import app.toque.core.ui.KnobPhaseDecoder
 import app.toque.core.ui.TemperatureLock
+import app.toque.machine.SerialBridge
 import app.toque.core.ui.TemperatureTurn
 import app.toque.recipes.LidlSync
 import app.toque.recipes.SyncService
@@ -868,7 +869,15 @@ class MainActivity : Activity() {
             val sync = LidlSync(this, prefs, app.recipes, app.log)
             sync.forceStop()
             sync.setVendorHardware(false)
-            main.post { machine.resumePort() }
+            val bridge = SerialBridge.start(this)
+            main.post {
+                if (bridge) {
+                    machine.resumePort()
+                } else {
+                    toast(tr("Pont série indisponible : reconnexion à la base…"), Ui.WARN)
+                    machine.reconfigure { }
+                }
+            }
             val r = sync.importNow()
             main.post { toast(r.message, if (r.ok) Ui.OK else Ui.WARN) }
         }.start()
@@ -896,11 +905,22 @@ class MainActivity : Activity() {
                         }
                         return@Thread
                     }
+                    // Le pont root garde sinon /dev/ttyMT0 : le moteur de l'appli
+                    // d'origine ne pourrait pas s'ouvrir.
+                    if (!SerialBridge.stop(this)) {
+                        main.post {
+                            toast(tr("Impossible de libérer le port série : le moteur reste sur Toque."), Ui.WARN)
+                            machine.resumePort()
+                        }
+                        return@Thread
+                    }
                     val sync = LidlSync(this, prefs, app.recipes, app.log)
                     val enabled = sync.setVendorHardware(true)
                     val launch = sync.components().launch
+                    val failed = !enabled || launch == null
+                    if (failed) SerialBridge.start(this)
                     main.post {
-                        if (!enabled || launch == null) {
+                        if (failed) {
                             toast(tr("Appli d'origine indisponible (root ?)"), Ui.WARN)
                             machine.resumePort()
                         } else {

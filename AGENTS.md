@@ -370,14 +370,17 @@ APK to compare it with.
 
 ### Use the stock app again (without uninstalling Toque)
 
-- From Toque: **Settings › Tools › Appli d'origine › Revenir**. Toque releases the motor, opens the
-  stock Monsieur Cuisine app and stops opening at boot (it switches to Demo mode). Toque stays
-  installed: launch it again to come back, then set *Settings › Machine › Real machine › Apply*.
+- From Toque: **Settings › Tools › Appli d'origine › Revenir**. Toque sends the serial-bridge
+  `stop`, releases the motor, opens the stock Monsieur Cuisine app and stops opening at boot (it
+  switches to Demo mode). Toque stays installed: launch it again to come back; the bridge `start`
+  is requested automatically, then set *Settings › Machine › Real machine › Apply*.
 - From the computer, keeping root: Windows
   `powershell -ExecutionPolicy Bypass -File tools\restore-robot.ps1`; macOS
-  `bash tools/restore-robot.sh --package app.toque`. This gives the motor back to `de.silpion.mc2`
-  and disables Toque. To re-enable Toque: `adb shell pm enable app.toque`.
-  To remove Toque as well, add `-Uninstall` (Windows) or `--uninstall` (macOS): its data is erased.
+  `bash tools/restore-robot.sh --package app.toque`. This calls the serial bridge `stop`, removes
+  `97-toque-serial.sh`, gives the motor back to `de.silpion.mc2` and disables Toque. To re-enable
+  Toque: `adb shell pm enable app.toque` then run `tools/install-robot.sh` (it reinstalls and
+  starts the bridge). To remove Toque as well, add `-Uninstall` (Windows) or `--uninstall` (macOS):
+  its data is erased.
 - Do this **before** `unroot`: the stock app needs root to take the motor back.
 
 ### Windows
