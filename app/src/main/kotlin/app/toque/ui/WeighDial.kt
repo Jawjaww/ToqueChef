@@ -39,7 +39,8 @@ class WeighDial(c: Context) : FrameLayout(c) {
         // Même forme que le fond : rectangle dont les bouts sont deux demi-cercles.
         Knobs.pill(this)
         background = Ui.round(T.BLOOM_DEEP, 999f, T.BLOOM_BORDER, 1f)
-        elevation = Ui.uf(8f)
+        // Pas d'ombre portée : le bouton Tare doit rester à plat dans le médaillon.
+        elevation = 0f
     }
 
     init {

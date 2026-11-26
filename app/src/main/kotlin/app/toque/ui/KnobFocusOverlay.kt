@@ -89,12 +89,16 @@ class KnobFocusOverlay(c: Context, private val root: ViewGroup) : View(c) {
     override fun onDraw(canvas: Canvas) {
         val view = target ?: return
         if (!view.isShown || view.width <= 0 || view.height <= 0) return
-        rect.set(0, 0, view.width, view.height)
-        try {
-            root.offsetDescendantRectToMyCoords(view, rect)
-        } catch (e: IllegalArgumentException) {
-            return
-        }
+        // Coordonnées écran, pas coordonnées de layout : le médaillon de pesée est
+        // déplacé par translationY, et offsetDescendantRectToMyCoords ignore cette
+        // translation. Le contour se retrouvait alors sous le bouton Tare.
+        val viewLoc = IntArray(2)
+        val selfLoc = IntArray(2)
+        view.getLocationOnScreen(viewLoc)
+        getLocationOnScreen(selfLoc)
+        val left = viewLoc[0] - selfLoc[0]
+        val top = viewLoc[1] - selfLoc[1]
+        rect.set(left, top, left + view.width, top + view.height)
         if (rect.width() <= 0 || rect.height() <= 0) return
         val now = SystemClock.uptimeMillis()
         bounds.set(rect)
