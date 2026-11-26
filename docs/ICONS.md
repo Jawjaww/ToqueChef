@@ -38,7 +38,7 @@ Une planche **unique**, découpée ensuite automatiquement.
 | Case | **112 × 112 px**, gouttière **16 px**, marge **8 px** |
 | Zone de dessin | **96 × 96 px** centrée dans la case (8 px de chaque côté) |
 | Fond | blanc ou transparent |
-| Couleur | une seule, sombre ou l'accent `#2FA95E` (teinte appliquée à l'exécution de toute façon) |
+| Couleur | une seule, sombre ou l'accent `#00A651` (teinte appliquée à l'exécution de toute façon) |
 | Style | formes pleines, pas de trait fin : c'est ce qui reste net à 30 px |
 
 **Ordre des cases** (gauche → droite, haut → bas), un fichier par case :

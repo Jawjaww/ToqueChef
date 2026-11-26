@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RadialGradient
 import android.graphics.BlurMaskFilter
 import android.graphics.Shader
 import android.graphics.Typeface
@@ -39,10 +40,18 @@ object Ui {
     val TEXT = T.TEXT
     val TEXT2 = T.TEXT2
     val TEXT3 = T.TEXT3
-    /** Accent visible : le vert vif. Palette.BRAND reste plus sombre pour les anneaux de focus,
-     *  qui doivent tenir 3:1 sur tous les fonds. */
+    /** Accent lisible : l'encre verte des icônes et des liens. */
     val ACCENT = T.ACCENT
     val ACCENT_DIM = T.WASH_BRAND
+    /** Aplats vert vif : boutons principaux, pastilles sélectionnées, maison. */
+    val BLOOM = T.BLOOM
+    val BLOOM_PRESSED = T.BLOOM_PRESSED
+    val BLOOM_DEEP = T.BLOOM_DEEP
+    val BLOOM_DEEP_PRESSED = T.BLOOM_DEEP_PRESSED
+    val BLOOM_BORDER = T.BLOOM_BORDER
+    /** Encre posée sur un aplat [BLOOM] : jamais de blanc sur ce vert clair. */
+    val ON_BLOOM = T.ON_BLOOM
+    /** Encre/focus : le vert profond qui reste lisible sur blanc. */
     val BRAND = T.BRAND
     val WASH_BRAND = T.WASH_BRAND
     val COOL = T.COOL
@@ -98,18 +107,33 @@ object Ui {
     fun u(v: Float): Int = Math.round(v * scale)
     fun u(v: Int): Int = Math.round(v * scale)
 
-    /** Flèche verte pleine, simple et lisible : pointe vers le bas. */
+    /**
+     * Flèche de pesée / d'outil, pointe vers le bas : un néon vert dont le halo est **clippé à
+     * l'intérieur de la flèche**. Le centre est clair, les bords portent un liseré lumineux ;
+     * aucun glow ne déborde de la silhouette.
+     */
     fun arrowInto(c: Context): View = object : View(c) {
-        private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = T.ACCENT
-            style = Paint.Style.FILL
-        }
+        private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+        private val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+        private val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+        private var arrowPath: Path? = null
+        private var w = 0f
+        private var h = 0f
 
-        override fun onDraw(canvas: Canvas) {
-            val w = width.toFloat()
-            val h = height.toFloat()
+        /** Même couleur, avec un alpha explicite : le halo reste dans la palette du projet. */
+        private fun tone(color: Int, alpha: Int): Int =
+            Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color))
+
+        override fun onSizeChanged(width: Int, height: Int, oldw: Int, oldh: Int) {
+            super.onSizeChanged(width, height, oldw, oldh)
+            w = width.toFloat()
+            h = height.toFloat()
+            if (w <= 0f || h <= 0f) {
+                arrowPath = null
+                return
+            }
             val cx = w / 2f
-            val arrow = Path().apply {
+            val path = Path().apply {
                 moveTo(cx - w * 0.34f, h * 0.38f)
                 lineTo(cx, h * 0.92f)
                 lineTo(cx + w * 0.34f, h * 0.38f)
@@ -119,7 +143,40 @@ object Ui {
                 lineTo(cx - w * 0.16f, h * 0.38f)
                 close()
             }
-            canvas.drawPath(arrow, fill)
+            arrowPath = path
+            fill.shader = LinearGradient(
+                0f, 0f, 0f, h,
+                intArrayOf(T.BLOOM, T.ACCENT, T.BLOOM_DEEP_PRESSED),
+                floatArrayOf(0f, 0.55f, 1f),
+                Shader.TileMode.CLAMP,
+            )
+            glow.shader = RadialGradient(
+                cx, h * 0.60f, w * 0.74f,
+                intArrayOf(
+                    tone(T.ACCENT_HI, 110),
+                    tone(T.BLOOM, 55),
+                    tone(T.ACCENT, 0),
+                ),
+                floatArrayOf(0f, 0.45f, 1f),
+                Shader.TileMode.CLAMP,
+            )
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            val path = arrowPath ?: return
+            val save = canvas.save()
+            // Tout le néon reste strictement à l'intérieur de la flèche.
+            canvas.clipPath(path)
+            canvas.drawPath(path, fill)
+            canvas.drawRect(0f, 0f, w, h, glow)
+            // Liseré lumineux intérieur : le stroke est clippé, seule la moitié interne reste.
+            rim.strokeWidth = maxOf(2f, w * 0.085f)
+            rim.color = tone(T.ACCENT_HI, 180)
+            canvas.drawPath(path, rim)
+            rim.strokeWidth = maxOf(1f, w * 0.03f)
+            rim.color = tone(T.BLOOM, 120)
+            canvas.drawPath(path, rim)
+            canvas.restoreToCount(save)
         }
     }
     fun uf(v: Float): Float = v * scale
@@ -341,8 +398,8 @@ object Ui {
     fun button(c: Context, label: String, style: Style = Style.SECONDARY, icon: Icon.Kind? = null,
                height: Int = 64, textSize: Float = 20f, onClick: (View) -> Unit): LinearLayout {
         val (bg, fg) = when (style) {
-            // La pastille principale est devenue un gris chaud : une encre blanche y disparaissait.
-            Style.PRIMARY -> T.ACCENT to T.SURFACE
+            // Aplat vert vif : l'encre blanche est volontairement plus claire que le vert.
+            Style.PRIMARY -> BLOOM_DEEP to ON_BLOOM
             Style.SECONDARY -> SURFACE3 to TEXT
             Style.DANGER -> DANGER to SURFACE
             Style.GHOST -> Color.TRANSPARENT to TEXT2
@@ -405,9 +462,13 @@ object Ui {
         onClick: () -> Unit,
     ): FrameLayout {
         val ring = FrameLayout(c)
-        ring.background = round(if (enabled) ACCENT else SURFACE3, 999f)
+        ring.background = if (enabled) {
+            round(BLOOM, 999f, BLOOM_BORDER, 1.5f)
+        } else {
+            round(SURFACE3, 999f)
+        }
         ring.alpha = if (enabled) 1f else T.DISABLED_ALPHA
-        val mark = Icon(c, glyph, if (enabled) SURFACE else TEXT3).apply { flipX = flip }
+        val mark = Icon(c, glyph, if (enabled) ON_BLOOM else TEXT3).apply { flipX = flip }
         ring.addView(mark, FrameLayout.LayoutParams(u(size * 0.42f), u(size * 0.42f), Gravity.CENTER))
         // Inactive, la pastille reste cliquable : le clic explique ce qui manque au lieu de ne rien faire.
         ring.isClickable = true
@@ -454,9 +515,9 @@ object Ui {
 
     /** Puce sélectionnable (filtres, choix). */
     fun toggleChip(c: Context, label: String, selected: Boolean, onClick: () -> Unit): TextView {
-        val t = text(c, label, 17f, if (selected) SURFACE else TEXT, MEDIUM)
+        val t = text(c, label, 17f, if (selected) ON_BLOOM else TEXT, MEDIUM)
         t.setPadding(u(18), u(10), u(18), u(10))
-        Focusable.states(t, 40f, normal = if (selected) BRAND else SURFACE2, pressed = SURFACE3, selected = BRAND)
+        Focusable.states(t, 40f, normal = if (selected) BLOOM_DEEP else SURFACE2, pressed = SURFACE3, selected = BLOOM_DEEP)
         t.isSelected = selected
         t.isClickable = true
         t.setOnClickListener { onClick() }

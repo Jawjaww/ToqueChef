@@ -1,4 +1,4 @@
-# Design system Toque — Ivoire & Vert botanique
+# Design system Toque — Clair & Vert vif
 
 ## Périmètre
 
@@ -15,22 +15,38 @@ La palette de référence est définie dans `core/.../design/Palette.kt` et expo
 
 | Token | Valeur | Usage |
 |---|---|---|
-| BG | #F8F1EA | fond ivoire |
-| SURFACE | #FBF6F1 | cartes et cadrans |
-| SURFACE2 | #F3EADF | champs et surfaces secondaires |
-| SURFACE3 | #EAE0D3 | appui et pistes |
-| STROKE | #E3D9CB | filet décoratif |
+| BG | #FFFFFF | fond clair |
+| SURFACE | #FFFFFF | cartes et cadrans |
+| SURFACE2 | #F3F6F2 | champs et surfaces secondaires |
+| SURFACE3 | #F2F5F1 | appui et pistes |
+| STROKE | #DCE4DA | filet décoratif |
 | STROKE_STRONG | #8A7C66 | bordure de champ |
-| TEXT | #252F2C | texte principal |
-| TEXT2 | #566056 | texte secondaire |
-| TEXT3 | #5A6359 | mentions |
-| BRAND | #37562E | action, sélection, focus |
-| BRAND_PRESSED | #2C4525 | appui |
-| BOTANICAL | #7A962B | décor / arcs uniquement |
-| WASH_BRAND | #E7EDDD | fond d'icône sélectionnée |
+| TEXT | #3F4844 | texte principal |
+| TEXT2 | #636D68 | texte secondaire |
+| TEXT3 | #5C6661 | mentions |
+| BRAND | #00B85C | encre unique : cerclage, icônes, polices, contours |
+| BRAND_PRESSED | #00A651 | appui de l'encre |
+| BLOOM | #00C853 | aplats d'icônes (maison, lecture, chevrons, coches) |
+| BLOOM_PRESSED | #00B85C | appui d'un aplat d'icône |
+| BLOOM_DEEP | #00B85C | aplats qui portent du texte (boutons, filtres, interrupteurs) |
+| BLOOM_DEEP_PRESSED | #00A651 | appui d'un aplat avec texte |
+| BLOOM_BORDER | #00A651 | contour des aplats, un cran plus dense que l'encre |
+| ON_BLOOM | #FFFFFF | encre blanche posée sur un aplat |
+| START_TOP / START_BOTTOM | #00C853 / #00B85C | dégradé des pastilles d'icônes |
+| CTA_TOP / CTA_BOTTOM | #00B85C / #00A651 | dégradé des boutons avec libellé |
+| WASH_BRAND | #E6FFF0 | fond d'icône sélectionnée, filigrane |
+| ACCENT | #00B85C | icônes et libellés d'accent, même encre que BRAND |
 | OK / WARN / DANGER / COOL | #2E6B3E / #8A5A2B / #A8322A / #1F5F7A | états sémantiques |
 
-BOTANICAL n'est pas une couleur de texte. BRAND est utilisé pour les éléments interactifs et les libellés nécessitant un contraste fort. Les couleurs d'état de sécurité restent sémantiques et ne sont pas remplacées par la couleur de marque.
+Le vert du milieu #00B85C est l'**encre unique** : `BRAND` = `ACCENT` = #00B85C, pour le cerclage
+du curseur, les icônes, les polices d'accent et l'essentiel des contours. C'est le juste milieu
+entre l'ancien contour sombre et la flèche claire ; le halo clair de l'overlay garde le focus
+visible. L'icône Toque prend l'aplat plus lumineux #00C853. Les aplats vifs portent une encre
+**blanche** (`ON_BLOOM`) : `BLOOM` (#00C853) pour les aplats d'icônes et `BLOOM_DEEP` (#00B85C)
+pour ceux qui portent un libellé (boutons, filtres, interrupteurs). Le blanc y tient 2,6:1, le
+choix de marque pour garder l'éclat du vert ; les textes courants restent sur les fonds clairs et
+respectent le seuil AA. Les couleurs d'état de sécurité restent sémantiques et ne sont pas
+remplacées par la couleur de marque.
 
 ## Typographie et géométrie
 
@@ -46,7 +62,7 @@ Polices système Android uniquement. Grille de référence : 1024×600, mise à 
 - `SurfaceCard` : surface opaque, filet fin, aucune ombre dynamique.
 - `Dial` : cercle 216, arc 270°, 46 graduations espacées de 6°, valeur 64, légende 15. Canvas invalide uniquement si les valeurs changent.
 - `RoundButton` : cercle 72, icône 28, libellé 15 sous le cercle.
-- `PrimaryButton` : hauteur 68, pilule BRAND, focus ivoire.
+- `PrimaryButton` : hauteur 68, dégradé START_TOP → START_BOTTOM, libellé blanc, focus vert profond.
 - `HoldRoundButton` : action Turbo maintenue, relâchement transmis à la commande existante.
 - `WeightBadge` : valeur de poids et état de connexion.
 - `Focusable.states` : fond et anneau focus/selection explicites, sans highlight blanc système.
@@ -101,13 +117,16 @@ La fiche recette suit le pattern de cuisson : photo plein écran, barre haute tr
 
 Une seule barre **sans fond** pour toute l'application : la bande sombre a disparu et seuls
 les contrôles se posent sur le contenu (photo ou fond clair). Les textes passent en encre
-sombre, l'action en pastille claire ; la maison reste un bouton vert.
+sombre, l'action en pastille claire ; la maison reste un carré vert vif à icône blanche.
 
 - à gauche, le chevron, la destination et un « Retour » discret sur une deuxième ligne ;
 - au centre, la marque « Toque » sur les écrans ordinaires, ou le contexte en cours
   (titre + (titre + sous-titre) sur une cuisson ;
 - à droite, une action facultative (le Sommaire d'une recette), l'état de la base, l'heure,
   un filet et un peu d'air, puis la maison. L'heure ne touche plus le bouton d'accueil ;
+- la maison garde son **carré vert vif dessiné de 36 px**, à icône blanche ; seule son
+  aire tactile est étendue à environ 64 × 68 par un `TouchDelegate` (16 px autour, bord droit
+  rogné par l'écran). Le dessin, la position et l'anneau de molette ne bougent pas ;
 - sur une **photo plein écran**, un **voile fixe de 70 px (35 %)**, complété par une
   **ombre portée sur les textes blancs**, assure le contraste ; les contrôles passent alors en blanc. C'est un simple quad dégradé statique :
   ni flou, ni couche plein écran, ni bitmap — coût négligeable, même sur le MT6580 ;
@@ -198,9 +217,9 @@ La découverte des cibles ne se fait pas à chaque snapshot. Trois mises à jour
 
 Une seule section a une navigation interne : la grille de recettes. Elle gère le déplacement ligne par ligne et le défilement ; à la première/dernière recette, la rotation sort vers la cible précédente/suivante. La carte d'étape de la recette guidée n'est **pas** une section : ses vraies commandes (action principale, étapes, arrêt, personnalisation, Tare, barre machine) sont dans le parcours commun.
 
-Le focus visuel est un **ring unique**, dessiné par un overlay au-dessus de tout l'écran : contour BRAND qui suit la forme de la commande et halo clair animé à l'arrivée du focus, lisible sur fond clair, bouton vert, pastille sélectionnée ou photo, sans déplacement de mise en page. L'édition ajoute une pastille statique à deux chevrons. Les composants ne peignent plus leur propre focus ; `state_selected` reste réservé aux états persistants.
+Le focus visuel est un **ring unique**, dessiné par un overlay au-dessus de tout l'écran : contour BRAND statique qui suit la forme de la commande, lisible sur fond clair, bouton vert, pastille sélectionnée ou photo, sans déplacement de mise en page. Aucune animation à l'arrivée du focus : un unique halo clair ne part qu'après **5 s sans mouvement ni appui**, puis le contour redevient statique. L'édition ajoute une pastille statique à deux chevrons. Les composants ne peignent plus leur propre focus ; `state_selected` reste réservé aux états persistants.
 
-Le ring est un indicateur d'usage de la molette : le tactile le masque, les snapshots/rafraîchissements/changements de disposition ne le réaffichent pas, et la fermeture du clavier ne le réaffiche pas. Il revient au prochain cran ou appui de molette. Quand il est masqué, une rotation révèle et déplace ; le premier appui révèle seulement, l'appui suivant agit. La cible logique est conservée pendant tout ce temps. Un écran/dialogue ouvert à la molette garde un focus visible ; ouvert au tactile, il n'affiche pas le ring.
+Le ring est un indicateur d'usage de la molette : le tactile le masque, les snapshots/rafraîchissements/changements de disposition ne le réaffichent pas, et la fermeture du clavier ne le réaffiche pas. Il revient au prochain cran ou appui de molette ; son halo d'inactivité ne part qu'après 5 s sans mouvement. Quand il est masqué, une rotation révèle et déplace ; le premier appui révèle seulement, l'appui suivant agit. La cible logique est conservée pendant tout ce temps. Un écran/dialogue ouvert à la molette garde un focus visible ; ouvert au tactile, il n'affiche pas le ring.
 
 La molette de température verrouille le sens sur un cran lent confirmé (F6 monte, F7 descend), applique 1 niveau (5 °C), avale le compagnon, puis accélère dans ce sens verrouillé par paliers de 3 niveaux (15 °C) toutes les 180 ms. Une phase après un trou n'est qu'une candidate : elle ne change le sens qu'après 250 ms de calme ; si des phases rapides suivent, elle est ignorée. La première phase qui arrive après 450 ms de calme ouvre une nouvelle session dans le décodeur (pas de timer : aucune course avec le premier front) : le sens verrouillé est oublié sans toucher à l'édition ni au ring, le prochain geste choisit son sens, et les phases opposées d'un même geste restent ignorées. Le cadran Durée en édition verrouille le sens sur le premier cran, filtre chaque cran décodé (les crans opposés sont ignorés même dans la même fenêtre) et applique des paliers progressifs selon le nombre cumulé de crans : 1 minute, puis 4 (2e), 8 (3e-4e) et 12 (5e+). Seulement après 12 crans, un paquet de ≥ 8 crans ou deux paquets à < 60 ms envoie au bout du cadran ; les crans opposés restent ignorés jusqu'à 650 ms de calme, qui réarme le sens et le compteur. Une rotation rapide ne peut donc plus osciller, et un arrêt permet de changer de sens sans sortir du cadran.
 

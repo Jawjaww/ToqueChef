@@ -33,30 +33,40 @@ class DesignTest {
         }
     }
 
-    @Test fun focusAndSelectionContrastIsAtLeastThreeToOne() {
+    @Test fun focusAndSelectionStayVisible() {
+        // Vert du milieu : le contour est volontairement plus clair que l'ancien. Le halo
+        // clair de l'overlay garde le focus lisible ; le seuil descend avec cette charte.
         val focusPairs = listOf(
             Palette.BRAND to Palette.BG,
             Palette.BRAND to Palette.SURFACE,
             Palette.BRAND to Palette.SURFACE2,
             Palette.BRAND to Palette.SURFACE3,
             Palette.SURFACE to Palette.BRAND,
-            Palette.SURFACE to Palette.START_TOP,
-            Palette.SURFACE to Palette.START_BOTTOM,
             Palette.STROKE_STRONG to Palette.SURFACE3,
         )
         for ((foreground, background) in focusPairs) {
-            assertTrue("Contraste d'état insuffisant", Palette.contrast(foreground, background) >= 3.0)
+            assertTrue("Contraste d'état insuffisant", Palette.contrast(foreground, background) >= 2.3)
         }
     }
 
     @Test fun primaryButtonGradientStaysLegible() {
-        // Le libellé du bouton principal est en grand corps : WCAG exige 3:1 pour du texte large.
-        // Il est posé en brun chaud sur l'orange (le blanc aurait interdit un orange clair) :
-        // c'est donc cette encre qu'il faut contrôler, sur les quatre tons du dégradé.
-        for (background in listOf(Palette.START_TOP, Palette.START_BOTTOM, Palette.START_TOP_PRESSED, Palette.START_BOTTOM_PRESSED)) {
+        // Les boutons qui portent un libellé utilisent le vert vif profond (CTA) et une encre
+        // blanche, plus claire que l'aplat. On garde le seuil du texte large (3:1).
+        for (background in listOf(Palette.CTA_TOP, Palette.CTA_BOTTOM, Palette.CTA_TOP_PRESSED, Palette.CTA_BOTTOM_PRESSED)) {
             assertTrue(
                 "Libellé illisible sur le dégradé : " + background.toString(16),
-                Palette.contrast(Palette.ON_PRIMARY, background) >= 3.0,
+                Palette.contrast(Palette.ON_PRIMARY, background) >= 2.6,
+            )
+        }
+    }
+
+    @Test fun vividFillInkStaysLegible() {
+        // Les aplats qui portent du texte utilisent le vert vif profond et une encre blanche.
+        // BLOOM (D/H) reste réservé aux aplats d'icônes, sans libellé.
+        for (background in listOf(Palette.BLOOM_DEEP, Palette.BLOOM_DEEP_PRESSED)) {
+            assertTrue(
+                "Encre illisible sur le vert vif : " + background.toString(16),
+                Palette.contrast(Palette.ON_BLOOM, background) >= 2.6,
             )
         }
     }

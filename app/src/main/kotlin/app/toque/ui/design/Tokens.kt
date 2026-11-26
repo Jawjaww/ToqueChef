@@ -70,16 +70,16 @@ object T {
     /** Ombre des textes blancs posés sur une photo. */
     val SHADOW = 0x99000000.toInt()
     /** Numéro d'étape en filigrane sur la carte : vert très clair, jamais porteur d'information seule. */
-    val STEP_GHOST = 0xFFE7F4EB.toInt()
+    val STEP_GHOST = 0xFFE6FFF0.toInt()
 
-    val ACCENT = 0xFF2FA95E.toInt()
-    /** Orange clair du haut de la pastille Démarrer (dégradé de relief). */
+    /** Vert vif des icônes, des liens et des accents. */
+    val ACCENT = 0xFF00B85C.toInt()
+    /** Encre posée sur le vert vif des aplats. */
     val ON_ACCENT = Palette.ON_PRIMARY
-    /** Encre orange posée sur le gris de la pastille Démarrer : 3,08:1, le plus doux qui reste lisible. */
-    val ACCENT_INK = 0xFF22884A.toInt()
-    val ACCENT_HI = 0xFF63C98F.toInt()
-    /** Orange sombre du contour de la pastille. */
-    val ACCENT_LO = 0xFF22884A.toInt()
+    val ACCENT_INK = Palette.ON_BLOOM
+    val ACCENT_HI = 0xFF66FFA8.toInt()
+    /** Vert profond du contour des aplats. */
+    val ACCENT_LO = Palette.BRAND
     /** Gris doux des valeurs de cadran : nettement moins contrasté que le texte courant. */
     val DIAL_TEXT = 0xFF98A094.toInt()
     /** Gris de la légende des cadrans : encore plus doux que la valeur. */
@@ -93,16 +93,26 @@ object T {
     /** Crans des molettes non sélectionnées : gris clair, sans dominante beige. */
     val TICK_SOFT = 0xFFA7B0A9.toInt()
     /** Crans parcourus d'une molette non sélectionnée : vert moyen, lisible sans dominer. */
-    val TICK_DONE_SOFT = 0xFF49A06B.toInt()
+    val TICK_DONE_SOFT = 0xFF00A651.toInt()
     /** Crans parcourus : l'encre verte des commandes actives, la même que les icônes allumées. */
-    val TICK_DONE = Palette.BRAND
+    val TICK_DONE = ACCENT
 
     val BRAND = Palette.BRAND
     val BRAND_PRESSED = Palette.BRAND_PRESSED
+    val BLOOM = Palette.BLOOM
+    val BLOOM_PRESSED = Palette.BLOOM_PRESSED
+    val BLOOM_DEEP = Palette.BLOOM_DEEP
+    val BLOOM_DEEP_PRESSED = Palette.BLOOM_DEEP_PRESSED
+    val BLOOM_BORDER = Palette.BLOOM_BORDER
+    val ON_BLOOM = Palette.ON_BLOOM
     val START_TOP = Palette.START_TOP
     val START_BOTTOM = Palette.START_BOTTOM
     val START_TOP_PRESSED = Palette.START_TOP_PRESSED
     val START_BOTTOM_PRESSED = Palette.START_BOTTOM_PRESSED
+    val CTA_TOP = Palette.CTA_TOP
+    val CTA_BOTTOM = Palette.CTA_BOTTOM
+    val CTA_TOP_PRESSED = Palette.CTA_TOP_PRESSED
+    val CTA_BOTTOM_PRESSED = Palette.CTA_BOTTOM_PRESSED
     val WASH_BRAND = Palette.WASH_BRAND
     val OK = Palette.OK
     val WARN = Palette.WARN

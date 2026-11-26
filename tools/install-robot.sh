@@ -1,18 +1,21 @@
 #!/usr/bin/env bash
 # Installs your Android application on the Monsieur Cuisine Connect (rooted, ADB enabled).
-# Usage: tools/install-robot.sh --apk path.apk --package com.example.app [--ip 192.168.1.x] [--no-start]
+# Usage: tools/install-robot.sh --apk path.apk --package com.example.app [--serial <adb-serial>] [--ip 192.168.1.x] [--no-start]
 # APP_APK and APP_PACKAGE are read from the environment when the options are not given.
 # adb: $ADB if set, else the Android SDK's, else the one on the PATH.
 set -u
 PROG="tools/install-robot.sh"
+DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 APK="${APP_APK:-}"
 PKG="${APP_PACKAGE:-}"
 IP=""
+SERIAL=""
 START=1
 
 usage() {
-  echo "Usage: $PROG --apk path.apk --package com.example.app [--ip 192.168.1.x] [--no-start]"
+  echo "Usage: $PROG --apk path.apk --package com.example.app [--serial <adb-serial>] [--ip 192.168.1.x] [--no-start]"
   echo "  APP_APK / APP_PACKAGE are used when --apk / --package are not given."
+  echo "  --serial: target the USB robot (adb -s); use this when several devices are connected."
   echo "  --no-start: do not launch the application after installing it."
 }
 die() { echo "ERROR: $*" >&2; exit 1; }
@@ -21,6 +24,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --apk) [ $# -ge 2 ] && [ -n "$2" ] || die "--apk needs a file"; APK=$2; shift 2 ;;
     --package) [ $# -ge 2 ] && [ -n "$2" ] || die "--package needs a name"; PKG=$2; shift 2 ;;
+    --serial) [ $# -ge 2 ] && [ -n "$2" ] || die "--serial needs a value"; SERIAL=$2; shift 2 ;;
     --ip) [ $# -ge 2 ] && [ -n "$2" ] || die "--ip needs an address"; IP=$2; shift 2 ;;
     --no-start) START=0; shift ;;
     -h | --help) usage; exit 0 ;;
@@ -33,6 +37,8 @@ done
 [ -n "$PKG" ] || die "No package name: set APP_PACKAGE=com.example.app or pass --package <name>."
 printf '%s\n' "$PKG" | grep -Eq '^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+$' ||
   die "APP_PACKAGE must look like com.example.app (got: $PKG)."
+
+[ -n "$SERIAL" ] && export ANDROID_SERIAL="$SERIAL"
 
 ADB=${ADB:-}
 if [ -z "$ADB" ]; then
@@ -94,6 +100,31 @@ adb_ push "$tmp" /data/local/tmp/mc-connect-prepare.sh > /dev/null || die "Could
 prep=0
 adb_ shell "su -c 'sh /data/local/tmp/mc-connect-prepare.sh $PKG'" || prep=1
 adb_ shell "rm -f /data/local/tmp/mc-connect-prepare.sh" > /dev/null 2>&1
+
+# Serial bridge: root opens /dev/ttyMT0 once and exposes it as two FIFO in Toque's data.
+# The app then needs no `su` for the motor (no Magisk prompt, no 60 s wait).
+BRIDGE="$DIR/robot/97-toque-serial.sh"
+if [ "$prep" = 0 ] && [ -f "$BRIDGE" ]; then
+  echo "Installing the root serial bridge..."
+  adb_ push "$BRIDGE" /data/local/tmp/97-toque-serial.sh > /dev/null || die "Could not push the serial bridge."
+  if adb_ shell "su -c 'mkdir -p /data/adb/service.d && cp /data/local/tmp/97-toque-serial.sh /data/adb/service.d/97-toque-serial.sh && chmod 755 /data/adb/service.d/97-toque-serial.sh && chown 0:0 /data/adb/service.d/97-toque-serial.sh; rm -f /data/local/tmp/97-toque-serial.sh; /data/adb/magisk/busybox setsid sh /data/adb/service.d/97-toque-serial.sh >/dev/null 2>&1 </dev/null &'" > /dev/null 2>&1; then
+    echo "Serial bridge installed and started."
+  else
+    echo "WARNING: could not install/start the serial bridge; motor falls back to su."
+  fi
+fi
+
+# ADB Wi-Fi watchdog: keep port 5555 listening after the robot boots.
+WATCHDOG="$DIR/robot/99-toque-adb.sh"
+if [ "$prep" = 0 ] && [ -f "$WATCHDOG" ]; then
+  echo "Installing the ADB Wi-Fi watchdog..."
+  adb_ push "$WATCHDOG" /data/local/tmp/99-toque-adb.sh > /dev/null || die "Could not push the ADB watchdog."
+  if adb_ shell "su -c 'mkdir -p /data/adb/service.d && cp /data/local/tmp/99-toque-adb.sh /data/adb/service.d/99-toque-adb.sh && chmod 755 /data/adb/service.d/99-toque-adb.sh && chown 0:0 /data/adb/service.d/99-toque-adb.sh && test -x /data/adb/service.d/99-toque-adb.sh; rm -f /data/local/tmp/99-toque-adb.sh'" > /dev/null 2>&1; then
+    echo "ADB Wi-Fi watchdog installed."
+  else
+    echo "WARNING: could not install the ADB Wi-Fi watchdog (root refused?)."
+  fi
+fi
 
 if [ "$START" = 1 ]; then
   if adb_ shell "monkey -p $PKG -c android.intent.category.LAUNCHER 1" > /dev/null 2>&1; then

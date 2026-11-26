@@ -20,6 +20,7 @@ import app.toque.core.i18n.I18n
 import app.toque.core.i18n.tr
 import app.toque.core.machine.Accessory
 import app.toque.core.machine.ControllerConfig
+import app.toque.core.machine.FifoTransport
 import app.toque.core.machine.JobState
 import app.toque.core.machine.MachineEvent
 import app.toque.core.machine.MachineLoop
@@ -31,6 +32,7 @@ import app.toque.core.machine.Snapshot
 import app.toque.core.machine.TcpTransport
 import app.toque.core.machine.Transport
 import app.toque.core.machine.Verdict
+import java.io.File
 import app.toque.core.protocol.Direction
 import app.toque.ui.MainActivity
 
@@ -102,9 +104,15 @@ class MachineService : Service() {
                 ({ TcpTransport(host, port) })
             }
             Prefs.Mode.HARDWARE -> {
-                val dev = prefs.serialDevice
-                val vendor = prefs.vendorPackage
-                ({ RootSerialTransport(dev, 4800, vendor) })
+                val appToSerial = File(filesDir, "serial.in")
+                val serialToApp = File(filesDir, "serial.out")
+                if (appToSerial.exists() && serialToApp.exists()) {
+                    ({ FifoTransport(appToSerial, serialToApp) })
+                } else {
+                    val dev = prefs.serialDevice
+                    val vendor = prefs.vendorPackage
+                    ({ RootSerialTransport(dev, 4800, vendor) })
+                }
             }
         }
         val l = MachineLoop(
@@ -119,7 +127,8 @@ class MachineService : Service() {
         log.write("machine", "boucle démarrée en mode ${mode.label}")
     }
 
-    private fun publish(s: Snapshot) {
+    private fun publish(raw: Snapshot) {
+        val s = raw.copy(linkError = loop?.lastOpenError.orEmpty())
         val now = System.currentTimeMillis()
         val prev = lastSent
         val changed = prev == null || prev.copy(sampleAgeMs = 0, txFrames = 0, rxFrames = 0, txHex = "") !=

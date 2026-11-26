@@ -345,13 +345,15 @@ APK to compare it with.
 | Both | `adb` shows nothing in TWRP | Cable plugged before TWRP was up, or driver missing | Unplug/replug; `status` |
 | Both | `root` fails during the Magisk patch | Not the original boot, or a corrupt backup | Nothing was flashed. Check the backup folder (`C:\Toque\backup` or `~/mc-connect/backup`), redo `backup` |
 | Both | `android`: `su` returns nothing | The Magisk prompt was missed (it closes after 10 s and then refuses) | Person taps **Grant** quickly; if refused for good: Magisk app › Superuser › Shell › allow |
-| Both | Toque shows "Base absente" / no motor link | Magisk busybox missing | `install` again (it runs the Magisk/busybox preparation) |
+| Both | Toque shows "Base absente" / no motor link, toast « droits de super-utilisateur refusés » | Magisk policy refusée (souvent après un `adb install` direct) ou busybox manquante | `tools/install-robot.sh` (ou `tools/robot/repair-root.sh`) : policy Magisk + busybox |
+| Both | Base absente au démarrage / popup Magisk | Le moteur passait par `su` au boot, avant la policy Magisk | `tools/install-robot.sh` installe le pont série root `97-toque-serial.sh` ; le moteur n'utilise plus `su`, la base est prête dès l'ouverture de l'app |
 | Both | Stuck in the stock app (no Home/Back buttons on this robot) | Normal | Floating **Back to Toque** button, or `adb shell am start -n app.toque/.ui.MainActivity` |
 | Both | `Toque s'est vu refuser les droits` toasts | Magisk policy | `install` again (it allows Toque in Magisk's database) |
 | Both | `install`: `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | An older version is signed differently | With the person's agreement, uninstall the old version (its data is erased), then `install` again |
 | Both | `install`: package absent from `pm list packages` | `APP_PACKAGE` does not match the APK | Correct `APP_PACKAGE` (`app.toque` for this repository), run `install` again |
 | Both | No APK to install | Neither `-Apk` nor a local build | Build `:app:assembleRelease` or ask the person for the APK; nothing is downloaded |
 | Both | After `wifi`, adb lists the robot twice | Cable still in and `IP:5555` also connected | `adb disconnect <ip>:5555`, or unplug the cable for commands without `--ip` |
+| Both | ADB Wi-Fi cannot be reached after a reboot or an IP change | DHCP gave another address; a fixed IP in a script is stale | `tools/adb-wifi.sh` (macOS/Linux) or `tools\adb-wifi.ps1` (Windows) : lit l'IP par USB, sinon scanne le /24 et vérifie `spm188a`/`app.toque` |
 | macOS | mtkclient waits forever (*Waiting for device*) | A↔C cable, wrong port, USB-C port without adapter, or the robot was already on | A↔A cable, right-hand "Android USB" port, USB-C → USB-A adapter; robot off, then on while the step waits |
 | macOS | *Handshake failed, retrying...* every 10 s | Normal while mtkclient waits for the robot (serial driver) | Have the person switch the robot on, once |
 | macOS | mtkclient sees the robot, then *Sync error* or *Failed to upload da* | mtkclient without its macOS serial fixes, or the robot was already in download mode | `prepare`; robot off; run the step again; else the Windows fallback above |
@@ -406,13 +408,28 @@ APK to compare it with.
 ### Update over ADB
 
 Once the `wifi` step has run, the robot listens on port 5555 after every restart
-(`persist.adb.tcp.port 5555`). After a reboot or an IP change, reconnect:
+(`persist.adb.tcp.port 5555`). **The IP is assigned by DHCP and changes**: do not hard-code it.
+Use the discovery script, which reads the IP over USB when the cable is in, otherwise scans the
+Mac/PC subnet for port 5555 and checks the robot model and package:
 
 ```bash
-adb connect <robot IP>:5555
-adb -s <robot IP>:5555 install -r app/build/outputs/apk/release/app-release.apk
-adb -s <robot IP>:5555 shell am start -n app.toque/.ui.MainActivity
+tools/adb-wifi.sh                 # macOS/Linux, after the cable is removed
+tools/adb-wifi.sh --watch         # reconnect automatically
+# Windows: powershell -ExecutionPolicy Bypass -File tools\adb-wifi.ps1
 ```
+
+The script prints the `adb` target. Then:
+
+```bash
+adb -s <ip>:5555 install -r app/build/outputs/apk/release/app-release.apk
+adb -s <ip>:5555 shell am start -n app.toque/.ui.MainActivity
+```
+
+`tools/install-robot.sh` also installs two robot-side helpers: `97-toque-serial.sh` (root opens
+`/dev/ttyMT0` and exposes two FIFO in Toque's data; the motor no longer calls `su`, so no Magisk
+prompt and no 60 s wait) and `99-toque-adb.sh` (ADB port 5555 + watchdog). If you install the APK
+with plain `adb install`, the Magisk policy is not refreshed: run `tools/robot/repair-root.sh`
+afterwards (one Shell grant in Magisk, then Toque is allowed for its remaining root features).
 
 Use `-s <ip>:5555` whenever adb lists two devices (cable still in). The APK must be signed with the
 project key; otherwise `INSTALL_FAILED_UPDATE_INCOMPATIBLE`: rebuild correctly, or uninstall the

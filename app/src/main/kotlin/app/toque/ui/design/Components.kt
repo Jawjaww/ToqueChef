@@ -162,7 +162,7 @@ class DiscBackground(
     private val alpha: Int,
     private val cast: Boolean = false,
     face: Int = T.BUTTON_FACE,
-    private val selectedFace: Int = T.BRAND,
+    private val selectedFace: Int = T.BLOOM,
     private val plain: Boolean = false,
 ) : Drawable() {
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -249,7 +249,7 @@ class SoftCircle(
     cast: Boolean = false,
     face: Int = T.BUTTON_FACE,
     flat: Boolean = false,
-    selectedFace: Int = T.BRAND,
+    selectedFace: Int = T.BLOOM,
     /** Afficheur et non commande : ni ombre portée, ni chanfrein — juste une pastille nette. */
     plain: Boolean = false,
 ) : FrameLayout(context) {
@@ -322,7 +322,7 @@ class RoundButton(
 
     fun select(selected: Boolean) {
         circle.isSelected = selected
-        icon.color = if (selected) T.SURFACE else T.ACCENT
+        icon.color = if (selected) T.ON_BLOOM else T.ACCENT
         invalidate()
         caption?.setTextColor(if (selected) T.BRAND else T.TEXT2)
     }
@@ -347,7 +347,7 @@ class ToggleRoundButton(
     private val action: () -> Unit = {},
 ) : LinearLayout(context) {
     private val spread = 13
-    private val circle = SoftCircle(context, spread = spread, alpha = 52, flat = flat, face = T.DIAL_FACE, selectedFace = T.ACCENT)
+    private val circle = SoftCircle(context, spread = spread, alpha = 52, flat = flat, face = T.DIAL_FACE, selectedFace = T.BLOOM)
     private val icon = Icon(context, Icon.Kind.SYNC, T.ACCENT)
     private val caption = Ui.text(context, "", T.Type.SMALL, T.TEXT, Ui.MEDIUM)
     private var on = false
@@ -416,8 +416,8 @@ class ToggleRoundButton(
         icon.flipX = if (on) flipOn else flipOff
         caption.text = if (on) onLabel else offLabel
         circle.isSelected = on
-        icon.color = if (on) T.SURFACE else T.ACCENT
-        caption.setTextColor(if (on) T.ACCENT else T.TEXT2)
+        icon.color = if (on) T.ON_BLOOM else T.ACCENT
+        caption.setTextColor(if (on) T.BRAND else T.TEXT2)
         circle.contentDescription = caption.text
     }
 }
@@ -784,7 +784,7 @@ class Dial(
  * d'accessibilité, et la pastille ne prend plus la largeur d'un mot sous les molettes.
  */
 class PlayButton(context: Context, private val action: () -> Unit) : LinearLayout(context) {
-    private val icon = Icon(context, Icon.Kind.PLAY, T.SURFACE)
+    private val icon = Icon(context, Icon.Kind.PLAY, T.ON_BLOOM)
     private var label = tr("Démarrer")
 
     init {
@@ -838,7 +838,7 @@ class PrimaryButton(
         addView(icon, Ui.lp(Ui.u(30), Ui.u(30), r = 12))
         addView(title)
         Focusable.gradientButton(
-            this, T.Radius.PILL, T.START_TOP, T.START_BOTTOM, T.START_TOP_PRESSED, T.START_BOTTOM_PRESSED,
+            this, T.Radius.PILL, T.CTA_TOP, T.CTA_BOTTOM, T.CTA_TOP_PRESSED, T.CTA_BOTTOM_PRESSED,
         )
         isClickable = true
         setOnClickListener { if (isEnabled) action() }

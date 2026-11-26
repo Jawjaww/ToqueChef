@@ -603,9 +603,10 @@ class CookScreen(
                 row.addView(setting(Icon.Kind.SPEED, tr("Vitesse %d", m.speed), Ui.COOL, Ui.COOL))
             }
         }
-        row.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 1, 1f))
+        // L'icône de personnalisation suit directement les réglages : pas de ressort
+        // qui la repousse à l'extrême droite de la carte.
         (personnaliser.parent as? android.view.ViewGroup)?.removeView(personnaliser)
-        row.addView(personnaliser, LinearLayout.LayoutParams(Ui.u(22), Ui.u(22)).apply { leftMargin = Ui.u(12) })
+        row.addView(personnaliser, LinearLayout.LayoutParams(Ui.u(22), Ui.u(22)).apply { leftMargin = Ui.u(4) })
         panel.addView(row)
 
         if (m.reverse) details.addView(detailLine(Icon.Kind.REVERSE, tr("Sens") + " " + tr("Inverse"), Ui.COOL))
@@ -731,12 +732,12 @@ class CookScreen(
             host.background = null
             host.elevation = 0f
             host.setPadding(0, 0, 0, 0)
-            val counter = Ui.text(c, "", 21f, T.SURFACE, Ui.MEDIUM).apply { gravity = Gravity.CENTER }
+            val counter = Ui.text(c, "", 21f, T.ON_BLOOM, Ui.MEDIUM).apply { gravity = Gravity.CENTER }
             turboCounter = counter
             val button = LinearLayout(c).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                background = Ui.round(Ui.ACCENT, 999f)
+                background = Ui.round(Ui.BLOOM_DEEP, 999f, Ui.BLOOM_BORDER, 1f)
                 // Ombre unique : celle du TurboShadow, directionnelle. L'élévation système
                 // ajoutait un halo sur la gauche.
                 elevation = 0f
@@ -750,7 +751,7 @@ class CookScreen(
                     LinearLayout.LayoutParams(Ui.u(108), Ui.u(108)),
                 )
                 addView(
-                    Ui.text(c, tr("Impulsion"), 24f, T.SURFACE, Ui.MEDIUM),
+                    Ui.text(c, tr("Impulsion"), 24f, T.ON_BLOOM, Ui.MEDIUM),
                     LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { topMargin = Ui.u(4) },
                 )
                 addView(counter, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { topMargin = Ui.u(8) })
@@ -821,9 +822,9 @@ class CookScreen(
         row.isBaselineAligned = false
         row.setPadding(Ui.u(22), 0, Ui.u(16), 0)
         row.minimumHeight = Ui.u(PRIMARY_HEIGHT)
-        Ui.focusable(row, 999f, normal = Ui.ACCENT, pressed = Ui.OK)
-        row.addView(Ui.text(c, label, 20f, Ui.SURFACE, Ui.MEDIUM), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        row.addView(Icon(c, Icon.Kind.CHEVRON, Ui.SURFACE), LinearLayout.LayoutParams(Ui.u(22), Ui.u(22)))
+        Ui.focusable(row, 999f, normal = Ui.BLOOM_DEEP, pressed = Ui.BLOOM_DEEP_PRESSED)
+        row.addView(Ui.text(c, label, 20f, Ui.ON_BLOOM, Ui.MEDIUM), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        row.addView(Icon(c, Icon.Kind.CHEVRON, Ui.ON_BLOOM), LinearLayout.LayoutParams(Ui.u(22), Ui.u(22)))
         row.contentDescription = label
         row.setOnClickListener { forward() }
         actionBox.addView(row, LinearLayout.LayoutParams(Ui.MATCH, Ui.u(PRIMARY_HEIGHT)))
@@ -832,7 +833,7 @@ class CookScreen(
     private fun primary(label: String, icon: Icon.Kind, enabled: Boolean, textSize: Float = 22f,
                         onClick: () -> Unit): View {
         val b = Ui.button(c, label, Ui.Style.PRIMARY, icon, height = PRIMARY_HEIGHT, textSize = textSize) { onClick() }
-        Ui.focusable(b, 999f, normal = Ui.ACCENT, pressed = Ui.OK)
+        Ui.focusable(b, 999f, normal = Ui.BLOOM_DEEP, pressed = Ui.BLOOM_DEEP_PRESSED)
         b.setPadding(Ui.u(22), 0, Ui.u(22), 0)
         b.minimumHeight = Ui.u(PRIMARY_HEIGHT)
         b.layoutParams = LinearLayout.LayoutParams(Ui.MATCH, Ui.u(PRIMARY_HEIGHT))

@@ -57,9 +57,9 @@ object SettingsWidgets {
         val sw = Ui.text(c, "", 20f, Ui.TEXT, Ui.MEDIUM).apply { gravity = Gravity.CENTER }
         fun paint() {
             sw.text = if (state) tr("Oui") else tr("Non")
-            sw.setTextColor(if (state) Ui.SURFACE else Ui.TEXT2)
+            sw.setTextColor(if (state) Ui.ON_BLOOM else Ui.TEXT2)
             sw.isSelected = state
-            Ui.focusable(sw, 24f, normal = if (state) Ui.ACCENT else Ui.SURFACE3, pressed = Ui.SURFACE2, selected = Ui.ACCENT)
+            Ui.focusable(sw, 24f, normal = if (state) Ui.BLOOM_DEEP else Ui.SURFACE3, pressed = Ui.SURFACE2, selected = Ui.BLOOM_DEEP)
         }
         paint()
         sw.setOnFocusChangeListener { _, _ -> paint() }

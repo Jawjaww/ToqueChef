@@ -414,9 +414,9 @@ class ProgrammeScreen(
         box.isClickable = true
         Knobs.rounded(box, T.Radius.CARD)
         val mark = FrameLayout(c).apply {
-            background = Ui.round(T.ACCENT, 999f)
+            background = Ui.round(T.BLOOM, 999f, T.BLOOM_BORDER, 1f)
             visibility = View.GONE
-            addView(Icon(c, Icon.Kind.CHECK, T.SURFACE), FrameLayout.LayoutParams(Ui.u(20), Ui.u(20), Gravity.CENTER))
+            addView(Icon(c, Icon.Kind.CHECK, T.ON_BLOOM), FrameLayout.LayoutParams(Ui.u(20), Ui.u(20), Gravity.CENTER))
         }
         selectionMarks[box] = mark
         box.addView(mark, FrameLayout.LayoutParams(Ui.u(32), Ui.u(32), Gravity.TOP or Gravity.END).apply {

@@ -230,10 +230,18 @@ Ensuite, le câble n'est plus nécessaire : remettez le couvercle de maintenance
 ### 5.10 Mettre à jour l'application par ADB
 
 Une fois `wifi` passé, le robot écoute sur le port 5555 après chaque redémarrage
-(`persist.adb.tcp.port 5555`). Après un reboot ou un changement d'adresse IP, reconnectez-vous :
+(`persist.adb.tcp.port 5555`). **L'adresse IP est donnée par le DHCP et change** : ne la codez
+pas en dur. Utilisez le script de découverte, qui lit l'IP par USB si le câble est branché, sinon
+scanne le /24 du Mac et vérifie le modèle `spm188a` et le paquet `app.toque` :
 
 ```bash
-adb connect <ip>:5555
+tools/adb-wifi.sh            # macOS/Linux
+tools/adb-wifi.sh --watch    # reconnexion automatique
+```
+
+Il affiche la cible `adb`. Ensuite :
+
+```bash
 adb -s <ip>:5555 install -r app/build/outputs/apk/release/app-release.apk
 adb -s <ip>:5555 shell am start -n app.toque/.ui.MainActivity
 ```

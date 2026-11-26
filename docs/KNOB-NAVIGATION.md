@@ -50,10 +50,14 @@ changements de disposition.
 
 ## Visibilité du ring
 
-Le ring indique l'usage de la molette ; il n'est pas permanent. C'est un contour BRAND qui suit
-la forme de la commande, doublé d'un halo clair qui s'élargit puis s'efface à l'arrivée du focus :
-assez visible sur un bouton vert, sans ajouter une seconde bordure statique aux cartes.
+Le ring indique l'usage de la molette ; il n'est pas permanent. C'est un contour BRAND statique
+qui suit la forme de la commande, assez visible sur un bouton vert, sans ajouter une seconde
+bordure statique aux cartes. **Aucune animation ne part à l'arrivée du focus** : le contour
+apparaît net après un cran ou un appui.
 
+- après **5 s sans aucun mouvement ni appui**, un unique halo clair s'élargit puis s'efface ;
+  tout cran, appui ou changement de cible annule ce halo et reporte le délai ;
+- l'animation ne se répète pas tant qu'aucun mouvement ne l'a réarmée ;
 - le tactile le masque ;
 - la fermeture du clavier ne le réaffiche pas ;
 - snapshots, rafraîchissements et changements de disposition ne le réaffichent pas ;
@@ -73,6 +77,15 @@ aucune action derrière le clavier. Aucun geste de fermeture automatique n'est a
 prétend pas parcourir un clavier système distinct. Si ses touches/commande de fermeture sont
 accessibles aux événements de la molette, elles sont utilisées telles quelles ; sinon la saisie et
 la fermeture se font au tactile. Aucun clavier personnalisé.
+
+La **visibilité réelle** du clavier se mesure sur la zone visible de la fenêtre
+(`getWindowVisibleDisplayFrame` + `ImeVisibility`) : un IME masque une part importante du bas de
+l'écran. `InputMethodManager.isActive()` ne sert plus de signal, car il reste vrai tant qu'un
+`EditText` a le focus, même clavier fermé — c'était la cause de la molette inerte sur la page
+Recettes. Un champ texte ne prend plus le focus à l'ouverture d'une page : le focus va au
+conteneur, qui ne dessine rien, si bien que la molette fonctionne dès l'arrivée. Le champ ne prend
+le focus qu'à l'appui ou au toucher ; à la fermeture du clavier, le focus natif est rendu au
+conteneur et le cran suivant navigue de nouveau.
 
 ## Événements
 
@@ -170,10 +183,15 @@ Quand le cadran Durée est en édition, le même principe s'applique aux **crans
 ## Vérification
 
 Tests unitaires : `KnobModelTest`, `KnobPhaseDecoderTest` (couples, témoin, crans lents, rampe),
-`KnobDirectionFilterTest` (chemin legacy), `DesignTest` (contraste focus/sélection). Vérifications
-émulateur API 23 : parcours complet, sortie de grille, accès aux commandes après une grille, Pause/
-Stop en recette guidée, stabilité focus/édition pendant snapshots, absence de double action,
-champs texte et clavier.
+`KnobDirectionFilterTest` (chemin legacy), `ImeVisibilityTest` (clavier réel contre petits insets),
+`DesignTest` (contraste focus/sélection). Vérifications émulateur API 23 : parcours complet, sortie
+de grille, accès aux commandes après une grille, Pause/Stop en recette guidée, stabilité
+focus/édition pendant snapshots, absence de double action, champs texte et clavier.
+
+Parcours Recettes à contrôler à chaque changement de navigation ou de clavier : arriver sur la page
+sans toucher (pas de curseur dans la recherche, ring sur la barre), tourner jusqu'aux filtres puis
+à la grille, ouvrir un poster, revenir, ouvrir la recherche, taper, fermer le clavier, puis vérifier
+qu'un cran de molette navigue de nouveau. Même contrôle sur Réglages › Hôte/Port.
 
 Les tests émulateur ne valident pas les événements physiques du robot. La molette réelle se vérifie
 sur le robot : geste lent, geste rapide dans les deux sens, puis 60 min sur le cadran durée. Aucun

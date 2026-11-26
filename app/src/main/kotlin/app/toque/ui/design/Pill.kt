@@ -106,32 +106,31 @@ object Pills {
         border = 0xFFDCE4DA.toInt(),
     )
 
-    /** Action principale : fond vert, encre blanche. */
+    /** Action principale avec libellé : vert vif profond, encre blanche. */
     fun accent(): PillBackground = PillBackground(
-        // Le couple validé par le test de contraste : blanc sur ce dégradé tient 3,5:1.
-        faceTop = app.toque.core.design.Palette.START_TOP,
-        faceBottom = app.toque.core.design.Palette.START_BOTTOM,
-        border = app.toque.core.design.Palette.START_BOTTOM,
+        faceTop = app.toque.core.design.Palette.CTA_TOP,
+        faceBottom = app.toque.core.design.Palette.CTA_BOTTOM,
+        border = app.toque.core.design.Palette.BLOOM_BORDER,
         corner = T.CORNER_SHARP,
     )
 
     /** Même action principale, mais en capsule : coins entièrement arrondis. */
     fun accentPill(): PillBackground = PillBackground(
-        faceTop = app.toque.core.design.Palette.START_TOP,
-        faceBottom = app.toque.core.design.Palette.START_BOTTOM,
-        border = app.toque.core.design.Palette.START_BOTTOM,
+        faceTop = app.toque.core.design.Palette.CTA_TOP,
+        faceBottom = app.toque.core.design.Palette.CTA_BOTTOM,
+        border = app.toque.core.design.Palette.BLOOM_BORDER,
         corner = -1f,
     )
 
     /**
-     * Action principale ronde : même face verte, mais anneau de focus **clair**. Sur le vert, le
-     * liseré vert par défaut disparaîtrait ; le blanc garde le focus lisible au pourtour du disque.
+     * Pastille de lecture (icône seule) : vert vif D/H, plus lumineux que les boutons qui
+     * portent un texte. Le liseré de focus est l'encre profonde.
      */
     fun accentCircle(): PillBackground = PillBackground(
         faceTop = app.toque.core.design.Palette.START_TOP,
         faceBottom = app.toque.core.design.Palette.START_BOTTOM,
-        border = app.toque.core.design.Palette.START_BOTTOM,
-        focusColour = T.SURFACE,
+        border = app.toque.core.design.Palette.BLOOM_BORDER,
+        focusColour = T.ON_BLOOM,
         corner = -1f,
     )
 

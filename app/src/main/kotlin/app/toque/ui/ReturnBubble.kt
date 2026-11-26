@@ -46,10 +46,10 @@ class ReturnBubble : Service() {
         v.orientation = LinearLayout.HORIZONTAL
         v.setGravity(Gravity.CENTER_VERTICAL)
         v.setPadding(Ui.u(18), Ui.u(12), Ui.u(22), Ui.u(12))
-        v.background = Ui.round(Ui.ACCENT, 32f, Ui.STROKE_STRONG, 1f)
+        v.background = Ui.round(Ui.BLOOM_DEEP, 32f, Ui.BLOOM_BORDER, 1f)
         v.elevation = Ui.uf(8f)
-        v.addView(Icon(this, Icon.Kind.BACK, Ui.SURFACE), LinearLayout.LayoutParams(Ui.u(26), Ui.u(26)).apply { rightMargin = Ui.u(8) })
-        v.addView(Ui.text(this, tr("Retour à Toque"), 19f, Ui.SURFACE, Ui.MEDIUM))
+        v.addView(Icon(this, Icon.Kind.BACK, Ui.ON_BLOOM), LinearLayout.LayoutParams(Ui.u(26), Ui.u(26)).apply { rightMargin = Ui.u(8) })
+        v.addView(Ui.text(this, tr("Retour à Toque"), 19f, Ui.ON_BLOOM, Ui.MEDIUM))
 
         @Suppress("DEPRECATION")
         val type = if (Build.VERSION.SDK_INT >= 26) TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE

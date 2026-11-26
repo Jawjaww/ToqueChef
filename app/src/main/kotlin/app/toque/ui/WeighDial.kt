@@ -33,7 +33,7 @@ class WeighDial(c: Context) : FrameLayout(c) {
         onTare?.invoke()
     }.apply {
         Knobs.id(this, "weigh.tare")
-        background = Ui.round(T.ACCENT, 999f)
+        background = Ui.round(T.BLOOM_DEEP, 999f, T.BLOOM_BORDER, 1f)
         elevation = Ui.uf(8f)
     }
 

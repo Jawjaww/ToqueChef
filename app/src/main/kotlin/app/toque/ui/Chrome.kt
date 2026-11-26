@@ -3,6 +3,7 @@ package app.toque.ui
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.os.Handler
@@ -10,6 +11,7 @@ import android.view.Choreographer
 import android.os.Looper
 import android.text.TextUtils
 import android.view.Gravity
+import android.view.TouchDelegate
 import android.view.View
 import android.view.View.MeasureSpec
 import android.widget.FrameLayout
@@ -233,6 +235,11 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         const val ICON = 36
         /** Largeur du contexte central : un titre un peu long y défile au lieu d'être coupé. */
         const val CENTER_WIDTH = 330
+        /**
+         * Marge tactile ajoutée autour de la maison : le carré vert reste 36, l'aire cliquable
+         * devient environ 64 × 68 (le bord droit est rogné par l'écran).
+         */
+        const val HOME_TOUCH_PAD = 16
     }
 
     private var adminTaps = 0
@@ -267,7 +274,7 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         addView(left, LayoutParams(0, Ui.MATCH, 1f))
 
         // Marque centrée, encadrée de deux filets fins.
-        brand.addView(Icon(a, Icon.Kind.CHEF_HAT, Ui.ACCENT), LayoutParams(Ui.u(30), Ui.u(30)).apply { rightMargin = Ui.u(10) })
+        brand.addView(Icon(a, Icon.Kind.CHEF_HAT, Ui.BLOOM), LayoutParams(Ui.u(30), Ui.u(30)).apply { rightMargin = Ui.u(10) })
         brand.addView(Ui.text(a, "Toque", 24f, T.TEXT, Ui.MEDIUM))
         brandRow = Ui.horizontal(a, Gravity.CENTER)
         brandRow.addView(brand)
@@ -321,6 +328,7 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         })
 
         home.setOnClickListener { a.home() }
+        home.contentDescription = tr("Accueil")
         Knobs.rounded(home, 8f)
         right.addView(home, LayoutParams(Ui.u(ICON), Ui.u(ICON)))
         addView(right, LayoutParams(0, Ui.MATCH, 1f))
@@ -350,8 +358,30 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         setImageResource(res)
         scaleType = ImageView.ScaleType.FIT_CENTER
         @Suppress("DEPRECATION")
-        setColorFilter(T.BAR_TEXT, android.graphics.PorterDuff.Mode.SRC_IN)
+        setColorFilter(T.ON_BLOOM, android.graphics.PorterDuff.Mode.SRC_IN)
         contentDescription = null
+    }
+
+    /**
+     * Le carré de la maison reste dessiné à 36 : c'est seulement son aire tactile qui grandit,
+     * par un [TouchDelegate] posé sur la barre (le parent commun). Le dessin, le fond vert et
+     * l'anneau de la molette ne bougent donc pas d'un pixel.
+     */
+    private fun updateHomeTouchTarget() {
+        if (home.visibility != View.VISIBLE || home.width <= 0 || home.height <= 0) {
+            touchDelegate = null
+            return
+        }
+        val rect = Rect(0, 0, home.width, home.height)
+        offsetDescendantRectToMyCoords(home, rect)
+        val pad = Ui.u(HOME_TOUCH_PAD)
+        rect.inset(-pad, -pad)
+        touchDelegate = TouchDelegate(rect, home)
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        super.onLayout(changed, l, t, r, b)
+        updateHomeTouchTarget()
     }
 
     fun startClock() {
@@ -373,6 +403,9 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         back.visibility = if (canGoBack) View.VISIBLE else View.INVISIBLE
         home.visibility = if (canGoBack) View.VISIBLE else View.GONE
         homeSep.visibility = if (canGoBack) View.VISIBLE else View.GONE
+        // La visibilité change la géométrie : l'aire tactile doit être recalculée même si la
+        // barre est déjà posée (Visibility.VISIBLE ne déclenche pas toujours un layout).
+        post { updateHomeTouchTarget() }
     }
 
     /**
@@ -392,8 +425,8 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         clock.setTextColor(ink)
         sep.setBackgroundColor(line)
         homeSep.setBackgroundColor(line)
-        home.setColorFilter(T.BAR_TEXT, android.graphics.PorterDuff.Mode.SRC_IN)
-        home.background = Ui.round(T.BRAND, 8f)
+        home.setColorFilter(T.ON_BLOOM, android.graphics.PorterDuff.Mode.SRC_IN)
+        home.background = Ui.round(T.BLOOM, 8f, T.BLOOM_BORDER, 1f)
         link.background = Ui.round(T.SURFACE2, 40f)
         linkInk(T.TEXT2)
         actionRow.background = if (onPhoto) {
@@ -454,14 +487,17 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         val label = when {
             s.hasFault -> tr("Alerte")
             s.link == LinkState.READY -> if (demo) tr("Démo") else tr("Prête")
-            s.link == LinkState.ARMING -> tr("Connexion…")
-            s.link == LinkState.LOST -> tr("Liaison perdue")
-            else -> tr("Base absente")
+            s.link == LinkState.ARMING -> tr("Connexion base…")
+            s.link == LinkState.LOST -> tr("Base perdue")
+            else -> tr("Démarrage base…")
         }
+        val warn = s.hasFault || s.link == LinkState.LOST
         Ui.chipText(link).text = label
-        linkInk(T.BAR_TEXT)
+        linkInk(if (warn) T.WARN else T.TEXT2)
+        link.background = Ui.round(if (warn) T.WARN_WASH else T.SURFACE2, 40f)
+        link.contentDescription = label
         // En mode démo ou sur un robot prêt, « Démo »/« Prête » n'apporte rien : on libère la
-        // place du Sommaire. Les alertes (liaison perdue, base absente, alerte) restent visibles.
+        // place du Sommaire. Les connexions en cours et les alertes restent visibles.
         link.visibility = if (s.link == LinkState.READY && !s.hasFault) View.GONE else View.VISIBLE
     }
 }
@@ -485,6 +521,58 @@ class ProgressLine(c: Context) : View(c) {
         paint.color = color
         r.set(0f, 0f, maxOf(h, width * progress), h)
         if (progress > 0f) canvas.drawRoundRect(r, h / 2, h / 2, paint)
+    }
+}
+
+/**
+ * Bannière de connexion à la base, affichée par-dessus le contenu au démarrage.
+ * Elle explique l'attente au lieu de laisser une petite pastille « base absente ».
+ */
+class BaseBanner(c: Context) : LinearLayout(c) {
+    private val icon = Icon(c, Icon.Kind.LINK, T.ACCENT)
+    private val label = Ui.text(c, "", 20f, T.TEXT, Ui.MEDIUM).apply { isSingleLine = true }
+    private val retry = Ui.text(c, tr("Réessayer"), 20f, T.WARN, Ui.BOLD).apply {
+        setPadding(Ui.u(12), Ui.u(4), Ui.u(12), Ui.u(4))
+        isClickable = true
+        isFocusable = true
+        visibility = View.GONE
+    }
+    private var onRetry: (() -> Unit)? = null
+
+    init {
+        orientation = HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(Ui.u(14), Ui.u(7), Ui.u(8), Ui.u(7))
+        background = Ui.round(T.SURFACE, 999f, T.STROKE, 1f)
+        addView(icon, LayoutParams(Ui.u(22), Ui.u(22)).apply { rightMargin = Ui.u(8) })
+        addView(label, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+        addView(retry, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { leftMargin = Ui.u(4) })
+        retry.setOnClickListener { onRetry?.invoke() }
+        visibility = View.GONE
+    }
+
+    fun update(s: Snapshot, waitedMs: Long, onRetry: () -> Unit) {
+        this.onRetry = onRetry
+        if (s.ready || s.hasFault) {
+            visibility = View.GONE
+            return
+        }
+        val rootIssue = s.linkError.contains("root", ignoreCase = true) ||
+            s.linkError.contains("busybox", ignoreCase = true) ||
+            s.linkError.contains("accès root", ignoreCase = true)
+        val lost = s.link == LinkState.LOST
+        val showRetry = rootIssue || lost || waitedMs >= 8_000
+        label.text = when {
+            lost -> tr("Base perdue — reconnexion…")
+            rootIssue -> tr("Base indisponible — vérifier Magisk")
+            waitedMs < 8_000 -> tr("Connexion à la base moteur…")
+            else -> tr("Base non connectée — vérifier Magisk")
+        }
+        label.setTextColor(if (rootIssue || lost) T.WARN else T.TEXT)
+        icon.color = if (rootIssue || lost) T.WARN else T.ACCENT
+        background = Ui.round(if (rootIssue || lost) T.WARN_WASH else T.SURFACE, 999f, if (rootIssue || lost) T.WARN else T.STROKE, 1f)
+        retry.visibility = if (showRetry) View.VISIBLE else View.GONE
+        visibility = View.VISIBLE
     }
 }
 

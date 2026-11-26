@@ -133,6 +133,8 @@ class KnobNav(
     fun onRotate(delta: Int, steps: Int = 1): Boolean {
         if (keyboardVisible || delta == 0) return false
         if (!ringVisible) ringVisible = true
+        // Chaque cran est une activité : il reporte l'impulsion d'inactivité du contour.
+        ring.onKnobActivity()
         if (model.isEditing) {
             val target = currentTarget() ?: return false
             if (target.adjustable?.knobAdjustBurst(delta, steps) == true) {
@@ -163,6 +165,8 @@ class KnobNav(
     /** L'appui, quand le ring est masqué, ne fait que le révéler. */
     fun onPress(): Boolean {
         if (keyboardVisible) return false
+        // Un appui compte comme une activité : l'impulsion d'inactivité repart à zéro.
+        ring.onKnobActivity()
         if (!ringVisible) {
             ringVisible = true
             focusCurrent()

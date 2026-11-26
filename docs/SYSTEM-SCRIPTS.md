@@ -4,55 +4,41 @@ Ce document décrit les scripts réellement présents sur le robot, leur effet, 
 désactivation et leur suppression. Il distingue les outils **manuels de développement**
 des scripts que Toque installait auparavant.
 
-## État après le nettoyage 0.6.2
+## État actuel
 
-Toque **n'installe plus aucun script** dans `/data/adb`.
-
-Le seul script Toque restant est un outil de développement installé manuellement :
+L'application Toque **n'installe pas de service système**. `tools/install-robot.sh`
+installe deux outils de développement dans `/data/adb/service.d/` :
 
 ```text
-/data/adb/service.d/99-toque-adb.sh
+/data/adb/service.d/97-toque-serial.sh   # pont série root, moteur sans su
+/data/adb/service.d/99-toque-adb.sh      # ADB Wi-Fi + watchdog
 ```
 
-Il n'est pas créé, modifié ni supprimé par l'application.
+Ils ne sont pas créés, modifiés ni supprimés par l'application elle-même.
 
 ## 99-toque-adb.sh — ADB TCP 5555
 
-Contenu exact :
+Le script source est [tools/robot/99-toque-adb.sh](../tools/robot/99-toque-adb.sh). Il :
 
-```sh
-#!/system/bin/sh
-# ADB Wi-Fi au démarrage — outil de développement, hors Toque.
-# Installé manuellement dans /data/adb/service.d/ ; Toque ne le gère pas.
-setprop persist.adb.tcp.port 5555
+- force `persist.adb.tcp.port=5555` ;
+- attend `sys.boot_completed=1`, puis applique `service.adb.tcp.port=5555` et
+  redémarre `adbd` ;
+- applique `wifi_sleep_policy=2` (la Wi-Fi ne s'endort pas sur secteur) ;
+- lance un **watchdog** qui vérifie toutes les 30 s que le port 5555 écoute et
+  redémarre `adbd` sinon (PID dans `/data/local/tmp/toque-adb-watchdog.pid`,
+  journal dans `/data/local/tmp/toque-adb.log`).
 
-i=0
-while [ "$(getprop sys.boot_completed)" != "1" ] && [ "$i" -lt 120 ]; do
-  sleep 2
-  i=$((i + 1))
-done
+Il s'exécute en **root** au démarrage, via Magisk. Il ouvre un accès ADB sur le réseau
+local : réseau de confiance uniquement.
 
-sleep 3
-setprop service.adb.tcp.port 5555
-setprop ctl.restart adbd
-```
+### Installation
 
-Effet :
-
-- `persist.adb.tcp.port=5555` : le port est demandé pour les démarrages suivants ;
-- le script attend `sys.boot_completed=1` au lieu d'un délai fixe ;
-- après 3 secondes de marge, il applique `service.adb.tcp.port=5555` et redémarre
-  `adbd` pour que le port soit réellement en écoute.
-
-Ce script s'exécute en **root** au démarrage, via Magisk. Il ouvre un accès ADB sur le
-réseau local. À utiliser uniquement sur un réseau de confiance.
-
-### Installation manuelle
+Le chemin normal est `tools/install-robot.sh` : il pousse et installe le watchdog en
+même temps que l'APK. Manuellement :
 
 ```sh
 adb push tools/robot/99-toque-adb.sh /data/local/tmp/99-toque-adb.sh
-adb shell su -c 'mkdir -p /data/adb/service.d'
-adb shell su -c 'cp /data/local/tmp/99-toque-adb.sh /data/adb/service.d/99-toque-adb.sh'
+adb shell su -c 'mkdir -p /data/adb/service.d && cp /data/local/tmp/99-toque-adb.sh /data/adb/service.d/99-toque-adb.sh'
 adb shell su -c 'chmod 755 /data/adb/service.d/99-toque-adb.sh'
 ```
 
@@ -67,7 +53,8 @@ adb shell su -c 'sh /data/adb/service.d/99-toque-adb.sh'
 ```sh
 adb shell su -c 'ls -l /data/adb/service.d/99-toque-adb.sh'
 adb shell getprop persist.adb.tcp.port
-adb connect <ip-du-robot>:5555
+tools/adb-wifi.sh        # trouve l'IP courante (DHCP) et se connecte
+adb shell su -c 'cat /data/local/tmp/toque-adb-watchdog.pid'
 ```
 
 ### Désactivation temporaire
@@ -90,6 +77,40 @@ adb shell su -c 'setprop service.adb.tcp.port ""'
 
 Après suppression, ADB Wi-Fi n'est plus disponible au démarrage. On peut le réactiver
 ponctuellement par USB avec `adb tcpip 5555`, ou réinstaller le script.
+
+## 97-toque-serial.sh — pont série root
+
+Le script source est [tools/robot/97-toque-serial.sh](../tools/robot/97-toque-serial.sh).
+Il s'exécute en root au démarrage (sans `su`, donc sans popup Magisk), force l'arrêt de
+l'appli d'origine, configure `/dev/ttyMT0` à 4800 bauds, puis crée deux FIFO dans
+`/data/data/app.toque/files/` :
+
+- `serial.in` : Toque écrit vers la base ;
+- `serial.out` : la base écrit vers Toque.
+
+Les FIFO reçoivent le contexte SELinux des fichiers de Toque (`app_data_file` avec les
+catégories de l'UID), sinon l'application reçoit `EACCES`. Deux `busybox cat` root font
+les pompes. L'application ouvre ses propres FIFO : **le moteur ne passe plus par `su`**,
+donc la base est disponible dès que l'application est active.
+
+Installation : `tools/install-robot.sh` pousse et démarre le pont. Manuellement :
+
+```sh
+adb push tools/robot/97-toque-serial.sh /data/local/tmp/97-toque-serial.sh
+adb shell su -c 'cp /data/local/tmp/97-toque-serial.sh /data/adb/service.d/97-toque-serial.sh'
+adb shell su -c 'chmod 755 /data/adb/service.d/97-toque-serial.sh'
+adb shell su -c '/data/adb/magisk/busybox setsid sh /data/adb/service.d/97-toque-serial.sh >/dev/null 2>&1 </dev/null &'
+```
+
+Vérification :
+
+```sh
+adb shell su -c 'ls -lZ /data/data/app.toque/files/serial.*'
+adb shell su -c 'cat /data/local/tmp/toque-serial.log'
+```
+
+Après suppression/restauration, `restore.sh` tue les pompes et retire les FIFO pour
+rendre `/dev/ttyMT0` à l'appli d'origine.
 
 ## Anciens scripts root retirés
 

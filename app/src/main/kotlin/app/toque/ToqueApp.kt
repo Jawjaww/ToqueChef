@@ -47,7 +47,10 @@ class ToqueApp : Application() {
             }
         }
         log.write("interface", "démarrage")
-        TimeSync.start(this, prefs, log)
+        // Pas de synchronisation root automatique au lancement : sur ce robot, Magisk
+        // affiche un prompt au boot et le refuse. L'heure réseau Android suffit ; le
+        // réglage manuel reste dans Réglages › Date et heure.
+        // TimeSync.start(this, prefs, log)
     }
 
     private fun isMainProcess(): Boolean {

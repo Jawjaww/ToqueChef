@@ -8,6 +8,8 @@ data class Snapshot(
     val link: LinkState = LinkState.OFFLINE,
     val transportName: String = "",
     val transportUp: Boolean = false,
+    /** Dernière erreur d'ouverture de la liaison (root refusé, busybox, port occupé…). */
+    val linkError: String = "",
     val faultCode: String = "",
     val faultMessage: String = "",
     val hasSample: Boolean = false,
@@ -64,6 +66,7 @@ data class Snapshot(
 
     fun toMap(): Map<String, Any> = linkedMapOf(
         "link" to link.name, "transportName" to transportName, "transportUp" to transportUp,
+        "linkError" to linkError,
         "faultCode" to faultCode, "faultMessage" to faultMessage, "hasSample" to hasSample,
         "sampleAgeMs" to sampleAgeMs, "actualTempC" to actualTempC, "targetTempC" to targetTempC,
         "rpm" to rpm, "speedLevel" to speedLevel, "weightG" to weightG, "scaleStable" to scaleStable,
@@ -88,7 +91,7 @@ data class Snapshot(
             fun b(k: String) = m[k] as? Boolean ?: false
             return Snapshot(
                 link = runCatching { LinkState.valueOf(s("link")) }.getOrDefault(LinkState.OFFLINE),
-                transportName = s("transportName"), transportUp = b("transportUp"),
+                transportName = s("transportName"), transportUp = b("transportUp"), linkError = s("linkError"),
                 faultCode = s("faultCode"), faultMessage = s("faultMessage"), hasSample = b("hasSample"),
                 sampleAgeMs = l("sampleAgeMs"), actualTempC = i("actualTempC"), targetTempC = i("targetTempC"),
                 rpm = i("rpm"), speedLevel = i("speedLevel"), weightG = i("weightG"), scaleStable = b("scaleStable"),

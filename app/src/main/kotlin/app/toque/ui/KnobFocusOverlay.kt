@@ -19,10 +19,20 @@ class KnobFocusOverlay(c: Context, private val root: ViewGroup) : View(c) {
     private var target: View? = null
     private var editing = false
     private var pulseStart = 0L
-    private var lastPulseAt = 0L
     private var ringScale = 1f
+    /** L'animation d'inactivité est armée : elle peut partir après [IDLE_MS] sans mouvement. */
+    private var idleArmed = false
+    private var idleScheduled = false
     private val rect = Rect()
     private val bounds = RectF()
+
+    private val idlePulse = Runnable {
+        idleScheduled = false
+        if (!idleArmed || target == null) return@Runnable
+        idleArmed = false
+        pulseStart = SystemClock.uptimeMillis()
+        invalidate()
+    }
 
     init {
         isClickable = false
@@ -30,15 +40,29 @@ class KnobFocusOverlay(c: Context, private val root: ViewGroup) : View(c) {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
     }
 
+    /**
+     * Le contour s'affiche immédiatement, mais **sans animation** : aucun halo au changement de
+     * cible. Une seule impulsion part après [IDLE_MS] sans mouvement de molette ni appui.
+     */
     fun show(view: View, edit: Boolean, scale: Float = 1f) {
-        val now = SystemClock.uptimeMillis()
         if (target !== view) {
-            pulseStart = now
-            lastPulseAt = now
+            target = view
+            pulseStart = 0L
+            idleArmed = true
+            cancelIdle()
+            scheduleIdle()
         }
         if (ringScale != scale) ringScale = scale
-        target = view
         editing = edit
+        invalidate()
+    }
+
+    /** Un cran ou un appui de molette : reporte l'impulsion d'inactivité de [IDLE_MS]. */
+    fun onKnobActivity() {
+        idleArmed = true
+        pulseStart = 0L
+        cancelIdle()
+        scheduleIdle()
         invalidate()
     }
 
@@ -49,6 +73,9 @@ class KnobFocusOverlay(c: Context, private val root: ViewGroup) : View(c) {
     }
 
     fun hide() {
+        cancelIdle()
+        idleArmed = false
+        pulseStart = 0L
         if (target == null && !editing) return
         target = null
         editing = false
@@ -70,10 +97,6 @@ class KnobFocusOverlay(c: Context, private val root: ViewGroup) : View(c) {
         }
         if (rect.width() <= 0 || rect.height() <= 0) return
         val now = SystemClock.uptimeMillis()
-        if (now - lastPulseAt >= REPEAT_MS) {
-            pulseStart = now
-            lastPulseAt = now
-        }
         bounds.set(rect)
         if (ringScale != 1f) {
             val cx = bounds.centerX()
@@ -83,19 +106,42 @@ class KnobFocusOverlay(c: Context, private val root: ViewGroup) : View(c) {
             bounds.set(cx - halfW, cy - halfH, cx + halfW, cy + halfH)
         }
         val radius = FocusRing.radiusOf(view, bounds)
-        val pulse = ((now - pulseStart) / PULSE_MS.toFloat()).coerceIn(0f, 1f)
+        val pulse = if (pulseStart == 0L) {
+            1f
+        } else {
+            ((now - pulseStart) / PULSE_MS.toFloat()).coerceIn(0f, 1f)
+        }
         FocusRing.draw(canvas, bounds, radius, editing, pulse)
         if (pulse < 1f) {
             postInvalidateDelayed(16)
-        } else {
-            // Une impulsion toutes les sept secondes : assez pour être vue, assez calme pour
-            // ne pas distraire. Une seule invalidation différée, pas de boucle à 60 fps.
-            postInvalidateDelayed((REPEAT_MS - (now - lastPulseAt)).coerceAtLeast(16))
+        } else if (pulseStart != 0L) {
+            // Une seule impulsion, puis le contour reste statique : aucun rappel automatique.
+            pulseStart = 0L
         }
     }
 
+    private fun scheduleIdle() {
+        if (!idleArmed || idleScheduled || target == null) return
+        idleScheduled = true
+        postDelayed(idlePulse, IDLE_MS)
+    }
+
+    private fun cancelIdle() {
+        if (!idleScheduled) return
+        removeCallbacks(idlePulse)
+        idleScheduled = false
+    }
+
+    override fun onDetachedFromWindow() {
+        cancelIdle()
+        idleArmed = false
+        pulseStart = 0L
+        super.onDetachedFromWindow()
+    }
+
     private companion object {
+        /** Immobilité nécessaire avant la seule impulsion. */
+        const val IDLE_MS = 5_000L
         const val PULSE_MS = 550L
-        const val REPEAT_MS = 7_000L
     }
 }

@@ -107,6 +107,13 @@ class TimeSync(private val context: Context, private val prefs: Prefs, private v
             if (started) return
             started = true
             val t = Thread {
+                // Laisser la base moteur s'ouvrir d'abord : au boot, un `su` de TimeSync
+                // au même moment faisait apparaître la notification Magisk avant le moteur.
+                try {
+                    Thread.sleep(15_000)
+                } catch (_: InterruptedException) {
+                    return@Thread
+                }
                 val retries = longArrayOf(5_000, 30_000, 60_000, 120_000, 300_000, 600_000, 1_800_000)
                 var i = 0
                 while (true) {

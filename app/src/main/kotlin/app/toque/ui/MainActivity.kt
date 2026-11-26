@@ -35,6 +35,7 @@ import app.toque.core.machine.Verdict
 import app.toque.core.ui.KnobDirectionFilter
 import app.toque.core.ui.KnobGroup
 import app.toque.core.ui.DurationKnob
+import app.toque.core.ui.ImeVisibility
 import app.toque.core.ui.KnobPhaseDecoder
 import app.toque.core.ui.TemperatureLock
 import app.toque.core.ui.TemperatureTurn
@@ -57,6 +58,8 @@ class MainActivity : Activity() {
     private lateinit var overlay: FrameLayout
     private lateinit var topBar: TopBar
     private lateinit var machineBar: MachineBar
+    private lateinit var baseBanner: BaseBanner
+    private var baseWaitStart = 0L
     private val stack = ArrayList<Screen>()
     /** Écran qui a lancé le travail en cours : la barre machine y ramène d'un clic. */
     private var jobOwner: Screen? = null
@@ -133,10 +136,23 @@ class MainActivity : Activity() {
         topBar = TopBar(this)
         column.addView(topBar, Ui.lp(Ui.MATCH, Ui.u(70)))
         content = FrameLayout(this)
+        // Le conteneur peut prendre le focus natif : c'est lui, et non le premier EditText de
+        // la page, qui accueille le focus à l'ouverture. Un champ texte ne doit pas voler le
+        // focus (ni afficher son curseur) tant que l'utilisateur ne l'a pas demandé.
+        content.isFocusable = true
+        content.isFocusableInTouchMode = true
+        // API 26+ : le conteneur ne peint pas le halo de focus natif, réservé aux anneaux Toque.
+        if (Build.VERSION.SDK_INT >= 26) content.defaultFocusHighlightEnabled = false
         column.addView(content, Ui.lp(Ui.MATCH, 0, 1f))
         machineBar = MachineBar(this)
         column.addView(machineBar, Ui.lp(Ui.MATCH, Ui.WRAP))
         root.addView(column, Ui.flp())
+        baseBanner = BaseBanner(this)
+        root.addView(baseBanner, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.TOP or Gravity.CENTER_HORIZONTAL,
+        ).apply { topMargin = Ui.u(76) })
         overlay = FrameLayout(this)
         overlay.visibility = View.GONE
         root.addView(overlay, Ui.flp())
@@ -196,6 +212,7 @@ class MainActivity : Activity() {
         super.onStart()
         unsubscribe = app.machine.onSnapshot { s ->
             topBar.update(s)
+            updateBaseBanner(s)
             machineBar.update(s)
             applyMachineBarVisibility()
             stack.lastOrNull()?.onSnapshot(s)
@@ -296,16 +313,35 @@ class MainActivity : Activity() {
     }
 
     /** L'écran du dessus décide : une fiche de recette n'hérite jamais de la barre « Terminé ». */
+    /** Explique la connexion à la base au lieu de laisser une pastille « base absente ». */
+    private fun updateBaseBanner(s: Snapshot) {
+        val demo = prefs.mode == Prefs.Mode.DEMO
+        if (demo || s.ready || s.hasFault) {
+            baseBanner.visibility = View.GONE
+            baseWaitStart = 0L
+            return
+        }
+        val now = SystemClock.elapsedRealtime()
+        if (baseWaitStart == 0L) baseWaitStart = now
+        baseBanner.update(s, now - baseWaitStart) {
+            app.machine.reconfigure { v -> if (!v.ok) toast(v.message, Ui.WARN) }
+        }
+    }
+
     private fun applyMachineBarVisibility() {
         if (stack.lastOrNull()?.hideMachineBar != false) machineBar.visibility = View.GONE
     }
 
     private fun show(s: Screen) {
         knobReset()
+        (currentFocus as? EditText)?.clearFocus()
         content.removeAllViews()
         val v = s.view
         (v.parent as? FrameLayout)?.removeView(v)
         content.addView(v, Ui.flp())
+        // Le focus reste au conteneur : aucun champ texte de la page ne s'ouvre avec le curseur
+        // ni ne bloque la molette avant que l'utilisateur l'ait choisi.
+        content.requestFocus()
         val bg = s.background()
         installBackground(bg)
         chromeOnPhoto = bg != null
@@ -533,19 +569,29 @@ class MainActivity : Activity() {
     /**
      * Le clavier système reste maître de ses événements : Toque ne navigue pas derrière lui et
      * ne ferme jamais le clavier tout seul. Le watcher est réévalué à chaque événement/layout.
+     *
+     * La visibilité se mesure sur la zone réellement visible de la fenêtre, pas avec
+     * [InputMethodManager.isActive] : ce dernier reste vrai tant qu'un `EditText` a le focus,
+     * même sans clavier, et rendait la molette inerte sur la page Recettes.
      */
     private fun updateKeyboardState() {
-        val focus = currentFocus
-        val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
-        val visible = focus is EditText && imm.isActive(focus)
+        val frame = Rect()
+        root.getWindowVisibleDisplayFrame(frame)
+        val imeShown = ImeVisibility.isShown(root.rootView.height, frame.bottom)
+        setKeyboardState(currentFocus is EditText && imeShown)
+    }
+
+    /** Un seul point de bascule pour l'état clavier des deux parcours (contenu et overlay). */
+    private fun setKeyboardState(visible: Boolean) {
         if (visible == keyboardVisible) return
         keyboardVisible = visible
-        if (!visible) {
-            // Le focus natif d'un EditText dessinerait son propre highlight alors que le ring
-            // Toque est masqué : on le retire à la fermeture du clavier.
-            (currentFocus as? EditText)?.clearFocus()
-        } else {
+        if (visible) {
             knobReset()
+        } else {
+            // Le focus natif d'un EditText dessinerait son propre highlight alors que le ring
+            // Toque est masqué : on rend le focus au conteneur, qui ne dessine rien.
+            (currentFocus as? EditText)?.clearFocus()
+            content.requestFocus()
         }
         contentNav.setKeyboardVisible(visible)
         overlayNav.setKeyboardVisible(visible)
@@ -558,7 +604,10 @@ class MainActivity : Activity() {
         edit.post {
             val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
             imm.showSoftInput(edit, InputMethodManager.SHOW_IMPLICIT)
-            updateKeyboardState()
+            // L'IME s'affiche de façon asynchrone : on suspend la navigation dès maintenant,
+            // puis on re-vérifie une fois le clavier posé (ou son échec éventuel).
+            setKeyboardState(true)
+            main.postDelayed({ updateKeyboardState() }, 350)
         }
     }
 
@@ -653,7 +702,12 @@ class MainActivity : Activity() {
             nav.onTouchAt(ev.rawX, ev.rawY)
         }
         val handled = super.dispatchTouchEvent(ev)
-        if (ev.actionMasked == MotionEvent.ACTION_UP) updateKeyboardState()
+        if (ev.actionMasked == MotionEvent.ACTION_UP) {
+            updateKeyboardState()
+            // Un tap peut ouvrir le clavier après le relâchement : on re-vérifie une fois l'IME
+            // posé, sinon le premier cran suivant passerait derrière un clavier déjà visible.
+            main.postDelayed({ updateKeyboardState() }, 250)
+        }
         return handled
     }
 
@@ -794,8 +848,14 @@ class MainActivity : Activity() {
 
     fun hideKeyboard() {
         val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
-        currentFocus?.let { imm.hideSoftInputFromWindow(it.windowToken, 0) }
-        main.post { updateKeyboardState() }
+        val focus = currentFocus
+        focus?.let { imm.hideSoftInputFromWindow(it.windowToken, 0) }
+        // On rend tout de suite le focus au conteneur : même si l'IME termine son animation de
+        // fermeture, l'état clavier est déjà faux et la molette repart au cran suivant.
+        (focus as? EditText)?.clearFocus()
+        content.requestFocus()
+        setKeyboardState(false)
+        main.postDelayed({ updateKeyboardState() }, 300)
     }
 
     // ------------------------------------------------------------------ appli d'origine
