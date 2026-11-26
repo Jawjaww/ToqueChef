@@ -31,6 +31,7 @@ import app.toque.ui.Screen
 import app.toque.ui.Ui
 import app.toque.ui.design.CookingCard
 import app.toque.ui.design.DesignAssets
+import app.toque.ui.design.NeonArrow
 import app.toque.ui.design.T
 
 /** Gestes d'avant-machine, puis le programme machine. */
@@ -145,14 +146,11 @@ class ProgrammeRunScreen(
                     // La photo du bol est le décor du pétrissage : une flèche tombe dans
                     // l'ouverture. Les autres programmes gardent leur photo sans flèche.
                     if (prog.key == "knead") {
-                        // Flèche néon fournie par le propriétaire : forme galbée,
-                        // pointe arrondie, halo déjà cuit dans l'image.
-                        val arrow = ImageView(c).apply {
-                            scaleType = ImageView.ScaleType.FIT_CENTER
-                            DesignAssets.bitmap(c, "accessories/arrow_neon.webp")?.let { setImageBitmap(it) }
-                        }
-                        addView(arrow, FrameLayout.LayoutParams(Ui.u(150), Ui.u(150), Gravity.TOP or Gravity.START).apply {
-                            leftMargin = Ui.u(665)
+                        // Même silhouette que l'illustration fournie, mais entièrement
+                        // verte : aucun liseré blanc.
+                        val arrow = NeonArrow(c)
+                        addView(arrow, FrameLayout.LayoutParams(Ui.u(100), Ui.u(150), Gravity.TOP or Gravity.START).apply {
+                            leftMargin = Ui.u(690)
                             topMargin = Ui.u(90)
                         })
                         ObjectAnimator.ofFloat(arrow, "translationY", 0f, Ui.u(10).toFloat()).apply {
