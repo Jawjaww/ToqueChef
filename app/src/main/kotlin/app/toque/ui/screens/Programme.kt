@@ -41,7 +41,7 @@ enum class Programme(
             tr("Ne pas dépasser 2 minutes : au-delà, la pâte se réchauffe et perd son réseau."),
         ),
         pipelinePhoto = "programs/knead-pipeline.webp",
-        backgroundPhoto = "backgrounds/kneading_1024x600.webp",
+        backgroundPhoto = "backgrounds/mixing_bowl_1024x600.webp",
         icon = Icon.Kind.KNEAD,
     ),
     STEAM(

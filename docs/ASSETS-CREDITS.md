@@ -92,6 +92,7 @@ Photo plein écran derrière la carte de cuisson, 1024 × 600.
 | `backgrounds/browning.webp` | Rissolage (fond) | Fournie par le propriétaire du projet | — |
 | `backgrounds/browning_1024x600.webp` | Rissolage (fond 1024 × 600) | Fournie par le propriétaire du projet | — |
 | `backgrounds/kneading_1024x600.webp` | Pétrir (fond) | Fournie par le propriétaire du projet | — |
+| `backgrounds/mixing_bowl_1024x600.webp` | Pétrir : bol et ingrédients (fond) | Fournie par le propriétaire du projet | — |
 | `backgrounds/rice_1024x600.webp` | Riz (fond) | Fournie par le propriétaire du projet | — |
 | `backgrounds/eggs_1024x600.webp` | Œufs (fond) | Fournie par le propriétaire du projet | — |
 

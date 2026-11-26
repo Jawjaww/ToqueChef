@@ -2,11 +2,14 @@ package app.toque.ui.screens
 import app.toque.ui.Knobs
 import app.toque.ui.KnobAdjustable
 
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.view.animation.DecelerateInterpolator
 import android.widget.TextView
 import app.toque.core.i18n.tr
 import app.toque.core.machine.EventType
@@ -133,10 +136,28 @@ class ProgrammeRunScreen(
             if (prog.backgroundPhoto.isEmpty()) {
                 View(c).apply { setBackgroundColor(T.BAR_SOLID) }
             } else {
-                ImageView(c).apply {
-                    scaleType = ImageView.ScaleType.CENTER_CROP
-                    setBackgroundColor(T.BAR_DARK)
-                    DesignAssets.bitmap(c, prog.backgroundPhoto)?.let { setImageBitmap(it) }
+                FrameLayout(c).apply {
+                    addView(ImageView(c).apply {
+                        scaleType = ImageView.ScaleType.CENTER_CROP
+                        setBackgroundColor(T.BAR_DARK)
+                        DesignAssets.bitmap(c, prog.backgroundPhoto)?.let { setImageBitmap(it) }
+                    }, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+                    // La photo du bol est le décor du pétrissage : une flèche tombe dans
+                    // l'ouverture. Les autres programmes gardent leur photo sans flèche.
+                    if (prog.key == "knead") {
+                        val arrow = Ui.arrowInto(c)
+                        addView(arrow, FrameLayout.LayoutParams(Ui.u(36), Ui.u(36), Gravity.TOP or Gravity.START).apply {
+                            leftMargin = Ui.u(702)
+                            topMargin = Ui.u(70)
+                        })
+                        ObjectAnimator.ofFloat(arrow, "translationY", 0f, Ui.u(8).toFloat()).apply {
+                            duration = 620
+                            repeatMode = ValueAnimator.REVERSE
+                            repeatCount = ValueAnimator.INFINITE
+                            interpolator = DecelerateInterpolator()
+                            start()
+                        }
+                    }
                 }
             }
         }.also { bgView = it }
@@ -219,6 +240,8 @@ class ProgrammeRunScreen(
             visibility = View.GONE
         }
         weighDial = dial
+        // La flèche du décor indique déjà l'ouverture du bol : on ne double pas dans le médaillon.
+        if (prog.key == "knead") dial.showArrow(false)
         root.addView(dial, FrameLayout.LayoutParams(Ui.u(335), Ui.u(335), Gravity.END or Gravity.CENTER_VERTICAL).apply {
             rightMargin = Ui.u(104)
         })
