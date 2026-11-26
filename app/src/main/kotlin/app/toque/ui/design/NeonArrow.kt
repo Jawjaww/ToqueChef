@@ -43,11 +43,11 @@ class NeonArrow(c: Context) : View(c) {
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
         val cx = w / 2f
-        val top = Ui.uf(8f) + phase * Ui.uf(4f)
-        val bottom = h - Ui.uf(10f)
-        val headH = Ui.uf(42f)
-        val headW = Ui.uf(34f)
-        val shaft = Ui.uf(8f)
+        val top = Ui.uf(6f) + phase * Ui.uf(3f)
+        val bottom = h - Ui.uf(4f)
+        val headH = Ui.uf(44f)
+        val headW = Ui.uf(62f)
+        val shaft = Ui.uf(18f)
 
         path.reset()
         path.moveTo(cx - shaft / 2f, top)
@@ -66,10 +66,10 @@ class NeonArrow(c: Context) : View(c) {
         paint.strokeCap = Paint.Cap.ROUND
         paint.color = T.ACCENT_HI
         paint.alpha = (22 + 12 * phase).toInt()
-        paint.strokeWidth = Ui.uf(17f)
+        paint.strokeWidth = Ui.uf(14f)
         canvas.drawPath(path, paint)
         paint.alpha = (45 + 20 * phase).toInt()
-        paint.strokeWidth = Ui.uf(8f)
+        paint.strokeWidth = Ui.uf(6f)
         canvas.drawPath(path, paint)
         paint.color = T.ACCENT
         paint.alpha = (150 + 45 * phase).toInt()
@@ -92,9 +92,9 @@ class NeonArrow(c: Context) : View(c) {
         paint.style = Paint.Style.STROKE
         paint.color = T.ON_BLOOM
         paint.alpha = 210
-        paint.strokeWidth = Ui.uf(1.5f)
+        paint.strokeWidth = Ui.uf(2f)
         paint.strokeCap = Paint.Cap.ROUND
-        canvas.drawLine(cx, top + Ui.uf(6f), cx, bottom - headH - Ui.uf(3f), paint)
+        canvas.drawLine(cx, top + Ui.uf(5f), cx, bottom - headH - Ui.uf(2f), paint)
 
         // Éclat diffus autour de la pointe.
         paint.style = Paint.Style.FILL
