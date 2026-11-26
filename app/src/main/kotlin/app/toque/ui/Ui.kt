@@ -420,7 +420,7 @@ object Ui {
                     ColorStateList.valueOf(T.RIPPLE), row.background, round(SURFACE, height / 2f),
                 )
             }
-            Style.PRIMARY -> Pills.accent()
+            Style.PRIMARY -> Pills.accentPill()
             Style.DANGER -> Pills.danger()
             Style.COOL -> Pills.cool()
             Style.SECONDARY -> Pills.secondary()
@@ -435,10 +435,9 @@ object Ui {
         row.isFocusable = true
         // Le ring doit épouser le fond réel : les styles pleins utilisent le coin court,
         // les capsules et les fantômes sont entièrement arrondis.
-        val ringRadius = when (style) {
-            Style.PRIMARY -> T.CORNER_SHARP
-            else -> height / 2f
-        }
+        // Tous les boutons sont des pastilles : deux demi-cercles, jamais un rectangle
+        // arrondi à côté d'une capsule.
+        val ringRadius = height / 2f
         Knobs.rounded(row, ringRadius)
         row.setOnClickListener { onClick(it) }
         return row

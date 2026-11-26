@@ -31,6 +31,7 @@ import app.toque.ui.Screen
 import app.toque.ui.Ui
 import app.toque.ui.design.CookingCard
 import app.toque.ui.design.DesignAssets
+import app.toque.ui.design.NeonArrow
 import app.toque.ui.design.T
 
 /** Gestes d'avant-machine, puis le programme machine. */
@@ -145,13 +146,13 @@ class ProgrammeRunScreen(
                     // La photo du bol est le décor du pétrissage : une flèche tombe dans
                     // l'ouverture. Les autres programmes gardent leur photo sans flèche.
                     if (prog.key == "knead") {
-                        val arrow = Ui.arrowInto(c)
-                        // Grande flèche centrée sur l'ouverture du bol du fond.
-                        addView(arrow, FrameLayout.LayoutParams(Ui.u(96), Ui.u(96), Gravity.TOP or Gravity.START).apply {
-                            leftMargin = Ui.u(692)
-                            topMargin = Ui.u(140)
+                        val arrow = NeonArrow(c)
+                        // Grande flèche longue, centrée sur l'axe du bol du fond.
+                        addView(arrow, FrameLayout.LayoutParams(Ui.u(72), Ui.u(200), Gravity.TOP or Gravity.START).apply {
+                            leftMargin = Ui.u(704)
+                            topMargin = Ui.u(82)
                         })
-                        ObjectAnimator.ofFloat(arrow, "translationY", 0f, Ui.u(8).toFloat()).apply {
+                        ObjectAnimator.ofFloat(arrow, "translationY", 0f, Ui.u(10).toFloat()).apply {
                             duration = 620
                             repeatMode = ValueAnimator.REVERSE
                             repeatCount = ValueAnimator.INFINITE

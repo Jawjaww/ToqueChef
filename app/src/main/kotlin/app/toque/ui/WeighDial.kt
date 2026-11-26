@@ -13,6 +13,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import app.toque.core.i18n.tr
 import app.toque.ui.design.DesignAssets
+import app.toque.ui.design.Pills
 import app.toque.ui.design.T
 
 /**
@@ -87,10 +88,15 @@ class WeighDial(c: Context) : FrameLayout(c) {
         arrow.visibility = View.GONE
         background = null
         elevation = 0f
+        tare.background = Pills.accentPill()
         val lp = content.layoutParams as LayoutParams
         lp.gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
         content.layoutParams = lp
-        content.setPadding(0, 0, 0, Ui.u(10))
+        // Juste sous la flèche gravée dans l'inox, et centrée sur l'axe du bol.
+        content.setPadding(0, 0, 0, Ui.u(58))
+        content.translationX = -Ui.u(12).toFloat()
+        // Remonter la Tare juste sous la flèche gravée dans l'inox.
+        content.translationY = -Ui.u(36).toFloat()
     }
 
     /** Masque la flèche du médaillon quand la flèche d'ingrédient est dans le décor. */
