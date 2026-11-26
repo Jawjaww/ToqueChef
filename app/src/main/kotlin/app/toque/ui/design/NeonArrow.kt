@@ -43,23 +43,50 @@ class NeonArrow(c: Context) : View(c) {
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
         val cx = w / 2f
-        val top = Ui.uf(6f) + phase * Ui.uf(2f)
-        val bottom = h - Ui.uf(4f)
-        val headH = Ui.uf(32f)
-        val headW = Ui.uf(62f)
-        // Hampe effilée : large en haut, plus étroite avant la pointe. Elle ne forme
-        // pas deux parallèles.
-        val shaftTop = Ui.uf(30f)
-        val shaftBottom = Ui.uf(12f)
+        val top = Ui.uf(7f) + phase * Ui.uf(2f)
+        val tip = h - Ui.uf(6f)
+        val headH = Ui.uf(34f)
+        val headBase = tip - headH
+        val headW = Ui.uf(66f)
+        // Hampe effilée et incurvée : large en haut, plus étroite avant la pointe.
+        val shaftTop = Ui.uf(32f)
+        val shaftBottom = Ui.uf(14f)
+        val leftTop = cx - shaftTop / 2f
+        val rightTop = cx + shaftTop / 2f
+        val leftBottom = cx - shaftBottom / 2f
+        val rightBottom = cx + shaftBottom / 2f
+        val leftHead = cx - headW / 2f
+        val rightHead = cx + headW / 2f
 
         path.reset()
-        path.moveTo(cx - shaftTop / 2f, top)
-        path.lineTo(cx + shaftTop / 2f, top)
-        path.lineTo(cx + shaftBottom / 2f, bottom - headH)
-        path.lineTo(cx + headW / 2f, bottom - headH)
-        path.lineTo(cx, bottom)
-        path.lineTo(cx - headW / 2f, bottom - headH)
-        path.lineTo(cx - shaftBottom / 2f, bottom - headH)
+        path.moveTo(leftTop, top)
+        // Bord supérieur légèrement bombé.
+        path.quadTo(cx, top + Ui.uf(2f), rightTop, top)
+        // Flanc droit : une courbe douce, pas une parallèle.
+        path.cubicTo(
+            rightTop + Ui.uf(3f), top + Ui.uf(26f),
+            rightBottom + Ui.uf(3f), headBase - Ui.uf(20f),
+            rightBottom, headBase,
+        )
+        path.lineTo(rightHead, headBase)
+        // Pointe galbée, plus fine qu'une pointe de triangle sec.
+        path.cubicTo(
+            rightHead - Ui.uf(8f), headBase + Ui.uf(10f),
+            cx + Ui.uf(7f), tip - Ui.uf(9f),
+            cx, tip,
+        )
+        path.cubicTo(
+            cx - Ui.uf(7f), tip - Ui.uf(9f),
+            leftHead + Ui.uf(8f), headBase + Ui.uf(10f),
+            leftHead, headBase,
+        )
+        path.lineTo(leftBottom, headBase)
+        // Flanc gauche, symétrique.
+        path.cubicTo(
+            leftBottom - Ui.uf(3f), headBase - Ui.uf(20f),
+            leftTop - Ui.uf(3f), top + Ui.uf(26f),
+            leftTop, top,
+        )
         path.close()
 
         // Halo extérieur très doux, puis liseré plus dense : le néon reste une lumière,
@@ -79,11 +106,11 @@ class NeonArrow(c: Context) : View(c) {
         paint.strokeWidth = Ui.uf(2.4f)
         canvas.drawPath(path, paint)
 
-        // Face lumineuse : le vert monte vers le haut, le blanc reste au centre.
+        // Face lumineuse : le vert monte vers le haut.
         paint.style = Paint.Style.FILL
         paint.alpha = 255
         paint.shader = LinearGradient(
-            cx, top, cx, bottom,
+            cx, top, cx, tip,
             intArrayOf(T.ACCENT_HI, T.ACCENT_HI, T.ACCENT),
             floatArrayOf(0f, 0.45f, 1f),
             Shader.TileMode.CLAMP,
@@ -94,13 +121,13 @@ class NeonArrow(c: Context) : View(c) {
         // Éclat diffus autour de la pointe.
         paint.style = Paint.Style.FILL
         paint.shader = RadialGradient(
-            cx, bottom - headH / 2f, Ui.uf(28f),
+            cx, tip - headH / 2f, Ui.uf(28f),
             intArrayOf(T.ACCENT_HI, T.ACCENT),
             floatArrayOf(0f, 1f),
             Shader.TileMode.CLAMP,
         )
         paint.alpha = (28 + 14 * phase).toInt()
-        canvas.drawCircle(cx, bottom - headH / 2f, Ui.uf(28f), paint)
+        canvas.drawCircle(cx, tip - headH / 2f, Ui.uf(28f), paint)
         paint.shader = null
     }
 }
