@@ -124,3 +124,9 @@ de Wikimedia Commons, recadrées au centre, redimensionnées en 256 × 256 et r�
 | `foods/oeuf-coque.webp` | Œuf à la coque | [Soft boiled egg cut in half in Japan (2024)](https://commons.wikimedia.org/wiki/File:Soft_boiled_egg_cut_in_half_in_Japan_-_2024_July_9.jpeg) | Nesnad | CC BY 4.0 |
 | `foods/oeuf-mollet.webp` | Œuf mollet | [Soft boiled egg with black lava salt from hawaii.jpg](https://commons.wikimedia.org/wiki/File:Soft_boiled_egg_with_black_lava_salt_from_hawaii.jpg) | Hannnnemannnn | CC BY-SA 3.0 |
 | `foods/oeuf-dur.webp` | Œuf dur | [Boiled Egg - Crossection.jpg](https://commons.wikimedia.org/wiki/File:Boiled_Egg_-_Crossection.jpg) | Ramesh NG | CC BY-SA 2.0 |
+
+## Flèche néon du programme Pétrir
+
+| Fichier | Usage | Source | Licence |
+|---|---|---|---|
+| `accessories/arrow_neon.webp` | Flèche d'ingrédient au-dessus du bol | Fournie par le propriétaire du projet | — |
