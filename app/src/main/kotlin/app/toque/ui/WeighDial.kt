@@ -61,9 +61,10 @@ class WeighDial(c: Context) : FrameLayout(c) {
             start()
         }
         // La flèche est AU-DESSUS du bol : elle tombe dedans.
-        content.addView(arrow, Ui.lp(Ui.u(36), Ui.u(36)))
-        content.addView(photo, Ui.lp(Ui.u(150), Ui.u(150), t = 2))
-        content.addView(tare, Ui.lp(Ui.WRAP, Ui.u(44), t = 12))
+        // Flèche un peu plus longue vers le haut, et bol plus grand.
+        content.addView(arrow, Ui.lp(Ui.u(34), Ui.u(52)))
+        content.addView(photo, Ui.lp(Ui.u(200), Ui.u(200), t = 2))
+        content.addView(tare, Ui.lp(Ui.WRAP, Ui.u(44), t = 10))
         addView(content, LayoutParams(Ui.MATCH, Ui.WRAP, Gravity.CENTER).apply {
             leftMargin = Ui.u(40)
             rightMargin = Ui.u(40)
@@ -73,7 +74,14 @@ class WeighDial(c: Context) : FrameLayout(c) {
     /** Photo de l'outil qui reçoit la pesée (bol, panier, pétrin…). */
     fun setTool(asset: String?) {
         if (tareOnly) return
-        val bitmap = asset?.let { DesignAssets.bitmap(context, it) }
+        // Le bol 512 remplace le 256 (vu de dessus) dans le médaillon : plus de
+        // définition pour l'afficher plus grand.
+        val real = if (asset == "accessories/mixing_bowl_256.webp") {
+            "accessories/mixing_bowl_512.webp"
+        } else {
+            asset
+        }
+        val bitmap = real?.let { DesignAssets.bitmap(context, it) }
         photo.visibility = if (bitmap != null) View.VISIBLE else View.GONE
         if (bitmap != null) photo.setImageBitmap(bitmap)
     }
