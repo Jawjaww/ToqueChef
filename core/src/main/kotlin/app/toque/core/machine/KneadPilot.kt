@@ -1,6 +1,7 @@
 package app.toque.core.machine
 
 import app.toque.core.i18n.tr
+import app.toque.core.recipes.MeasureUnit
 import app.toque.core.recipes.Recipe
 import app.toque.core.recipes.RecipeSource
 import app.toque.core.recipes.Step
@@ -33,8 +34,13 @@ object KneadPilot {
             source = RecipeSource.USER,
             steps = listOf(
                 Step(
-                    text = tr("Verser %d g d'eau dans le bol.", plan.waterG),
-                    weigh = Weigh(tr("Eau"), plan.waterG),
+                    text = tr("Verser %d cl d'eau dans le bol.", PortionGuide.volumeCl(Liquid.WATER, plan.waterG)),
+                    weigh = Weigh(
+                        tr("Eau"),
+                        plan.waterG,
+                        unit = MeasureUnit.CENTILITRE,
+                        liquid = Liquid.WATER,
+                    ),
                 ),
                 Step(
                     text = tr("Ajouter la farine jusqu'à %d g.", plan.flourG),

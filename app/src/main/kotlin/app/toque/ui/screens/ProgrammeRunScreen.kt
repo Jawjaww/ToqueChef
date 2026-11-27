@@ -113,7 +113,10 @@ class ProgrammeRunScreen(
     private lateinit var primaryLabel: TextView
     private lateinit var actions: LinearLayout
     private lateinit var stepText: TextView
-    private lateinit var weighText: TextView
+    private lateinit var weighValue: TextView
+    private lateinit var weighUnit: TextView
+    private lateinit var weighTarget: TextView
+    private lateinit var weighHint: TextView
     private lateinit var weighBox: LinearLayout
     private lateinit var weighIcon: Icon
     private var weighDial: app.toque.ui.WeighDial? = null
@@ -195,10 +198,19 @@ class ProgrammeRunScreen(
 
         weighBox = Ui.vertical(c, Gravity.CENTER)
         weighIcon = Icon(c, Icon.Kind.SCALE, Ui.ACCENT)
-        weighBox.addView(weighIcon, LinearLayout.LayoutParams(Ui.u(72), Ui.u(72)))
-        weighText = Ui.text(c, "", 40f, Ui.TEXT, Ui.LIGHT).apply { gravity = Gravity.CENTER }
-        weighBox.addView(weighText, Ui.lp(t = 6))
-        card.addView(weighBox, Ui.lp(Ui.MATCH, Ui.WRAP, t = 10))
+        weighBox.addView(weighIcon, LinearLayout.LayoutParams(Ui.u(60), Ui.u(60)))
+        val valueRow = Ui.horizontal(c, Gravity.CENTER or Gravity.BOTTOM)
+        weighValue = Ui.text(c, "—", 42f, Ui.TEXT, Ui.LIGHT)
+        weighUnit = Ui.text(c, "g", 20f, Ui.TEXT2, Ui.THIN)
+        valueRow.addView(weighValue)
+        valueRow.addView(weighUnit, Ui.lp(Ui.WRAP, Ui.WRAP, l = 6, b = 5))
+        weighBox.addView(valueRow, Ui.lp(Ui.MATCH, Ui.WRAP, t = 2))
+        // L'objectif et l'écart sont deux lignes distinctes : jamais un texte coupé au milieu.
+        weighTarget = Ui.text(c, "", 20f, Ui.TEXT2, Ui.MEDIUM).apply { gravity = Gravity.CENTER }
+        weighBox.addView(weighTarget, Ui.lp(Ui.MATCH, Ui.WRAP, t = 2))
+        weighHint = Ui.text(c, "", 20f, Ui.ACCENT, Ui.MEDIUM).apply { gravity = Gravity.CENTER }
+        weighBox.addView(weighHint, Ui.lp(Ui.MATCH, Ui.WRAP, t = 1))
+        card.addView(weighBox, Ui.lp(Ui.MATCH, Ui.WRAP, t = 8))
 
         timeRow = Ui.horizontal(c, Gravity.CENTER)
         timeRow.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.MINUS, height = 64) { bumpTime(-1) }, Ui.lp(Ui.u(64), Ui.WRAP))
@@ -383,7 +395,16 @@ class ProgrammeRunScreen(
                 val w = step?.weigh
                 weighBox.visibility = if (w == null) View.GONE else View.VISIBLE
                 weighDial?.visibility = if (w == null) View.GONE else View.VISIBLE
-                weighText.text = if (w == null) "" else tr("0 / %d g", w.grams)
+                if (w == null) {
+                    weighValue.text = "—"
+                    weighUnit.text = "g"
+                    weighTarget.text = ""
+                    weighHint.text = ""
+                } else {
+                    showGoal(w, w.grams)
+                    weighValue.text = "0"
+                    weighHint.text = ""
+                }
                 actions.visibility = View.VISIBLE
                 prevButton.visibility = if (prepIndex > 0) View.VISIBLE else View.GONE
                 primaryLabel.text = tr("Continuer")
@@ -521,6 +542,28 @@ class ProgrammeRunScreen(
         }
     }
 
+
+    private fun showCl(w: app.toque.core.recipes.Weigh): Boolean =
+        w.liquid != null || w.unit == app.toque.core.recipes.MeasureUnit.CENTILITRE
+
+    private fun volumeOf(w: app.toque.core.recipes.Weigh, grams: Int): Int =
+        app.toque.core.machine.PortionGuide.volumeCl(
+            w.liquid ?: app.toque.core.machine.Liquid.WATER,
+            grams,
+        )
+
+    private fun showGoal(w: app.toque.core.recipes.Weigh, grams: Int) {
+        val volume = showCl(w)
+        weighUnit.text = if (volume) "cl" else "g"
+        if (!volume) {
+            weighTarget.text = tr("Objectif %d g", grams)
+            return
+        }
+        val target = volumeOf(w, grams)
+        val approx = w.liquid != null && w.liquid != app.toque.core.machine.Liquid.WATER
+        weighTarget.text = (if (approx) "≈ " else "") + tr("Objectif %d cl · %d g", target, grams)
+    }
+
     override fun onSnapshot(s: Snapshot) {
         lastSnapshot = s
         if (phase == Phase.PREP) {
@@ -542,17 +585,29 @@ class ProgrammeRunScreen(
             }
             // Rien n'a encore été pesé : la cible reste celle annoncée dans la consigne.
             if (waterTargetG <= 0) waterTargetG = w.grams
-            val target = if (w.unit == app.toque.core.recipes.MeasureUnit.CENTILITRE) waterTargetG else w.grams
-            val shown = if (w.unit == app.toque.core.recipes.MeasureUnit.CENTILITRE) net / 10 else net
-            val shownTarget = if (w.unit == app.toque.core.recipes.MeasureUnit.CENTILITRE) target / 10 else target
-            val unit = if (w.unit == app.toque.core.recipes.MeasureUnit.CENTILITRE) "cl" else "g"
-            val done = Math.abs(shown - shownTarget) <= Math.max(5, shownTarget / 20)
-            weighText.text = when {
-                done -> tr("%d %s · c'est bon", shown, unit)
-                shown < shownTarget -> tr("%d / %d %s", shown, shownTarget, unit)
-                else -> tr("%d %s · retirer %d %s", shown, unit, shown - shownTarget, unit)
+            val target = waterTargetG
+            val volume = showCl(w)
+            val shown = if (volume) volumeOf(w, net) else net
+            val shownTarget = if (volume) volumeOf(w, target) else target
+            val unit = if (volume) "cl" else "g"
+            val tolerance = if (volume) 2 else Math.max(5, shownTarget / 20)
+            val diff = shown - shownTarget
+            val done = Math.abs(diff) <= tolerance
+            weighValue.text = shown.toString()
+            weighUnit.text = unit
+            showGoal(w, target)
+            weighHint.text = when {
+                done -> tr("C'est bon")
+                diff < 0 -> tr("Encore %d %s", -diff, unit)
+                else -> tr("Retirer %d %s", diff, unit)
             }
-            weighText.setTextColor(if (done) Ui.ACCENT else Ui.TEXT2)
+            weighHint.setTextColor(
+                when {
+                    done -> Ui.ACCENT
+                    diff > 0 -> Ui.DANGER
+                    else -> Ui.TEXT2
+                },
+            )
             w.measuredG = net
             return
         }

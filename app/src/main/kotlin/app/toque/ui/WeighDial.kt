@@ -105,6 +105,8 @@ class WeighDial(c: Context) : FrameLayout(c) {
         content.translationX = -Ui.u(12).toFloat()
         // Remonter la Tare juste sous la flèche gravée dans l'inox.
         content.translationY = Ui.u(23).toFloat()
+        // Le frame est vide : le décaler ne déplace que le bouton Tare, sans le rogner.
+        translationY = Ui.u(18).toFloat()
     }
 
     /**
@@ -126,6 +128,9 @@ class WeighDial(c: Context) : FrameLayout(c) {
         photo.layoutParams = LinearLayout.LayoutParams(Ui.u(260), Ui.u(260)).apply { topMargin = Ui.u(2) }
         tare.layoutParams = LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, Ui.u(44)).apply { topMargin = Ui.u(10) }
     }
+
+    /** Vue du bouton Tare, pour l'aligner sur un autre bouton de l'écran. */
+    fun tareView(): View = tare
 
     /** Masque la flèche du médaillon quand la flèche d'ingrédient est dans le décor. */
     fun showArrow(show: Boolean) {

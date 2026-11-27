@@ -5,6 +5,7 @@ import app.toque.core.json.list
 import app.toque.core.json.obj
 import app.toque.core.json.str
 import app.toque.core.machine.Accessory
+import app.toque.core.machine.PortionGuide
 
 /**
  * Conversion de la base « Recipes » de l'appli d'origine (greenDAO, schéma 9 : RECIPE, STEP,
@@ -215,7 +216,13 @@ object OriginalDbMapper {
                             pulses = if (program == StepProgram.TURBO) maxOf(1, seconds) else 0,
                         )
                     }
-                    if (grams > 0 || isWeighMode(mode)) weigh = Weigh(text.take(40), grams.coerceAtLeast(0))
+                    if (grams > 0 || isWeighMode(mode)) {
+                        weigh = Weigh(
+                            text.take(40),
+                            grams.coerceAtLeast(0),
+                            liquid = PortionGuide.liquidFor(text),
+                        )
+                    }
                 }
                 if (text.isEmpty() && machine == null) continue
                 steps += Step(text, machine, weigh?.takeIf { it.grams > 0 }, needsReview = machine != null)

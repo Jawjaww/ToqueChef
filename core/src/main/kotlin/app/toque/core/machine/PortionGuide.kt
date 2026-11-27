@@ -41,6 +41,18 @@ object PortionGuide {
     fun volumeCl(liquid: Liquid, grams: Int): Int =
         ((grams / liquid.density) / 10.0).roundToInt()
 
+    /** Reconnaît un liquide dans le libellé d'une pesée importée ou générée. */
+    fun liquidFor(text: String): Liquid? {
+        val t = text.lowercase()
+        return when {
+            t.contains("lait") -> Liquid.MILK
+            t.contains("huile") -> Liquid.OIL
+            t.contains("bouillon") -> Liquid.STOCK
+            t.contains("eau") -> Liquid.WATER
+            else -> null
+        }
+    }
+
     /** Ce que l'écran doit montrer : un volume, un poids, ou rien du tout. */
     fun showsVolume(liquid: Liquid?, grams: Int): Boolean {
         if (liquid == null) return false

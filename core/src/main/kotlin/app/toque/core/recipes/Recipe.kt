@@ -11,6 +11,8 @@ import app.toque.core.json.str
 import app.toque.core.machine.Accessory
 import app.toque.core.machine.JobKind
 import app.toque.core.machine.JobSpec
+import app.toque.core.machine.Liquid
+import app.toque.core.machine.PortionGuide
 import app.toque.core.machine.Programs
 import app.toque.core.machine.SafetyPolicy
 import app.toque.core.machine.Setting
@@ -130,6 +132,8 @@ data class Weigh(
     val grams: Int,
     val unit: MeasureUnit = MeasureUnit.GRAM,
     val derive: Derive = Derive.NONE,
+    /** Liquide reconnu : sa densité permet d'afficher un volume fiable. */
+    val liquid: Liquid? = null,
     /** Poids réellement mesuré à cette étape : rempli par l'écran, lu par les étapes déduites. */
     var measuredG: Int = 0,
 )
@@ -203,7 +207,13 @@ object RecipeCodec {
                     "stir" to mc.stir.name.lowercase(),
                 )
             }
-            s.weigh?.let { w -> m["weigh"] = linkedMapOf("label" to w.label, "grams" to w.grams) }
+            s.weigh?.let { w ->
+                m["weigh"] = linkedMapOf(
+                    "label" to w.label,
+                    "grams" to w.grams,
+                    "liquid" to w.liquid?.name?.lowercase(),
+                )
+            }
             if (s.needsReview) m["needsReview"] = true
             m
         },
@@ -235,7 +245,10 @@ object RecipeCodec {
             val mc = s["machine"]?.obj()?.let { parseMachine(it) }
             val w = s["weigh"]?.obj()?.let { wm ->
                 val g = wm.int("grams") ?: 0
-                if (g > 0) Weigh(wm.str("label").orEmpty(), g) else null
+                if (g > 0) {
+                    val label = wm.str("label").orEmpty()
+                    Weigh(label, g, liquid = PortionGuide.liquidFor(label))
+                } else null
             }
             if (text.isEmpty() && mc == null) null else Step(text, mc, w, s.bool("needsReview") ?: false)
         }

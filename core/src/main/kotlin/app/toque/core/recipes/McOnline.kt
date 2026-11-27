@@ -9,6 +9,7 @@ import app.toque.core.json.list
 import app.toque.core.json.obj
 import app.toque.core.json.str
 import app.toque.core.machine.Accessory
+import app.toque.core.machine.PortionGuide
 
 /**
  * Recettes publiées sur monsieur-cuisine.com, lues directement par l'API publique du site
@@ -235,7 +236,11 @@ object McOnline {
                         if (label.isNotEmpty()) out += Step(label)
                         continue
                     }
-                    out += Step(label.ifEmpty { tr("Peser %d g", grams) }, weigh = Weigh(label.ifEmpty { name }.take(40), grams))
+                    val weighLabel = label.ifEmpty { name }.take(40)
+                    out += Step(
+                        label.ifEmpty { tr("Peser %d g", grams) },
+                        weigh = Weigh(weighLabel, grams, liquid = PortionGuide.liquidFor("$label $name")),
+                    )
                     continue
                 }
                 val machine = machine(mode, st, ds.bool("reverse") ?: false, text.ifEmpty { name })
