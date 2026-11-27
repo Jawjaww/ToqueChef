@@ -71,11 +71,12 @@ for the person.
 - **macOS**: the download-mode steps refuse to run unless mtkclient is the pinned commit with the
   macOS serial fixes applied. Do not try to repair mtkclient on the robot: fix it on the Mac with
   `prepare`.
-- **USB ADB must stay permanent, especially while changing Wi-Fi ADB.** Before touching the
-  Wi-Fi ADB (99-toque-adb.sh, adbd, service.adb.tcp.port), keep the USB cable connected and verify
-  that `adb devices` lists the USB serial. After every change, verify the USB serial again. If the
-  USB disappears, stop and restore it before doing anything else. A Wi-Fi ADB change that leaves
-  USB ADB broken is a failure and must be rolled back.
+- **Never permanently break USB ADB while changing Wi-Fi ADB.** USB ADB is the only way to
+  modify, repair or reactivate the robot software. Before any Wi-Fi ADB change
+  (99-toque-adb.sh, adbd, service.adb.tcp.port), verify that `adb devices` lists the USB serial,
+  keep the change reversible, and after it verify USB again. If USB ADB disappears, roll the
+  change back immediately. Never disable USB debugging and never overwrite or remove the USB adbd
+  path as a side effect of a Wi-Fi change.
 - **Never type passwords, never change operating-system security settings yourself.** On Windows,
   the person turns memory integrity off/on and answers User Account Control prompts. On macOS, the
   person installs Homebrew if needed (it asks for their password); ask before any `brew install`,
