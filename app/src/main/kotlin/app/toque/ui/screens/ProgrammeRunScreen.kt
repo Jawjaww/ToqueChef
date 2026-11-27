@@ -233,7 +233,7 @@ class ProgrammeRunScreen(
         card.addView(actions, Ui.lp(Ui.MATCH, Ui.WRAP, t = 14))
 
         root.addView(card, FrameLayout.LayoutParams(Ui.u(390), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.START or Gravity.CENTER_VERTICAL).apply {
-            leftMargin = Ui.u(24)
+            leftMargin = Ui.u(32)
         })
 
         // Même médaillon de pesée que la recette : bol + flèche + Tare, hors carte.

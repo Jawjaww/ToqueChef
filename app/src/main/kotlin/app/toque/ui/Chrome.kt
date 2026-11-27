@@ -248,7 +248,7 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
     init {
         orientation = HORIZONTAL
         setGravity(Gravity.CENTER_VERTICAL)
-        setPadding(Ui.u(12), 0, Ui.u(12), 0)
+        setPadding(Ui.u(12), 0, Ui.u(20), 0)
         background = null
 
         back.setOnClickListener { a.back() }
