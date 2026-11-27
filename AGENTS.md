@@ -71,6 +71,10 @@ for the person.
 - **macOS**: the download-mode steps refuse to run unless mtkclient is the pinned commit with the
   macOS serial fixes applied. Do not try to repair mtkclient on the robot: fix it on the Mac with
   `prepare`.
+- **ADB USB is the recovery channel.** Never run `setprop ctl.restart adbd`, `adb tcpip`,
+  or change `service.adb.tcp.port` or `/data/adb/service.d/` while relying on Wi-Fi alone: keep
+  the USB cable connected and check `adb devices` after the operation. If USB is not detected,
+  check the right-hand "Android USB" port and the A↔A data cable before touching the robot.
 - **Never type passwords, never change operating-system security settings yourself.** On Windows,
   the person turns memory integrity off/on and answers User Account Control prompts. On macOS, the
   person installs Homebrew if needed (it asks for their password); ask before any `brew install`,
