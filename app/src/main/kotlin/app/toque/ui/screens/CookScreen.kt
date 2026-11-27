@@ -20,19 +20,15 @@ import app.toque.core.machine.EventType
 import app.toque.core.machine.JobKind
 import app.toque.core.machine.JobSpec
 import app.toque.core.machine.JobState
-import app.toque.core.machine.Liquid
 import app.toque.core.machine.LinkState
-import app.toque.core.machine.PortionGuide
 import app.toque.core.machine.MachineEvent
 import app.toque.core.machine.SafetyPolicy
 import app.toque.core.machine.Snapshot
 import app.toque.core.protocol.Mcc
-import app.toque.core.recipes.MeasureUnit
 import app.toque.core.recipes.Recipe
 import app.toque.core.recipes.Step
 import app.toque.core.recipes.StepMachine
 import app.toque.core.recipes.StepProgram
-import app.toque.core.recipes.Weigh
 import app.toque.ui.HoldButton
 import app.toque.ui.Icon
 import app.toque.ui.ImageLoader
@@ -447,7 +443,7 @@ class CookScreen(
             val w = step.weigh
             if (::weighLine.isInitialized) {
                 weighLine.visibility = if (w != null) View.VISIBLE else View.GONE
-                if (w != null) weighLine.text = weighText(w, a.snapshot.weightG, a.snapshot.hasSample)
+                if (w != null) weighLine.text = weighText(a.snapshot.weightG, w.grams, a.snapshot.hasSample)
             }
             val body = if (machine?.program == StepProgram.TURBO) {
                 tr("%d impulsions sur la touche Turbo", maxOf(1, machine.pulses))
@@ -524,21 +520,10 @@ class CookScreen(
         return ToolHint(asset, tail, AccessoryArt.isKnead(tail))
     }
 
-    /** Poids mesuré / cible, en g ou en cl pour les liquides reconnus. */
-    private fun weighText(w: Weigh, grams: Int, hasSample: Boolean): String {
-        val volume = w.liquid != null || w.unit == MeasureUnit.CENTILITRE
-        val unit = if (volume) "cl" else "g"
-        val liquid = w.liquid ?: Liquid.WATER
-        val measured = if (hasSample) {
-            val n = if (volume) PortionGuide.volumeCl(liquid, grams) else grams
-            "$n $unit"
-        } else {
-            "— $unit"
-        }
-        if (w.grams <= 0) return measured
-        val goal = if (volume) PortionGuide.volumeCl(liquid, w.grams) else w.grams
-        val approx = if (volume && w.liquid != null && w.liquid != Liquid.WATER) "≈ " else ""
-        return "$measured / $approx$goal $unit"
+    /** « 0 g / 330 g » : poids mesuré / cible, ou seulement le mesuré sans cible. */
+    private fun weighText(grams: Int, target: Int, hasSample: Boolean): String {
+        val measured = if (hasSample) "$grams g" else "— g"
+        return if (target > 0) "$measured / $target g" else measured
     }
 
     /** Retire de la consigne le « · outil » que la photo remplace, pour ne pas le répéter. */
@@ -1130,7 +1115,7 @@ class CookScreen(
         val w = recipe.steps[index].weigh
         if (w != null) {
             weighDial?.update(s.weightG, w.grams, s.hasSample)
-            if (::weighLine.isInitialized) weighLine.text = weighText(w, s.weightG, s.hasSample)
+            if (::weighLine.isInitialized) weighLine.text = weighText(s.weightG, w.grams, s.hasSample)
         }
         turboBtn?.let { t ->
             t.isEnabled = !s.busy || s.turboActive

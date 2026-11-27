@@ -105,8 +105,7 @@ class WeighDial(c: Context) : FrameLayout(c) {
         content.translationX = -Ui.u(12).toFloat()
         // Remonter la Tare juste sous la flèche gravée dans l'inox.
         content.translationY = Ui.u(23).toFloat()
-        // Le frame est vide : le décaler ne déplace que le bouton Tare, sans le rogner.
-        translationY = Ui.u(18).toFloat()
+        translationY = Ui.u(6).toFloat()
     }
 
     /**
