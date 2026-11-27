@@ -57,7 +57,7 @@ cat > "$PLIST" <<PLIST
   </dict>
   <key>RunAtLoad</key><true/>
   <!-- Exécution ponctuelle : launchd relance le script, il ne peut pas rester bloqué. -->
-  <key>StartInterval</key><integer>60</integer>
+  <key>StartInterval</key><integer>30</integer>
   <key>ProcessType</key><string>Background</string>
   <key>ThrottleInterval</key><integer>10</integer>
   <key>StandardOutPath</key><string>$LOG</string>
