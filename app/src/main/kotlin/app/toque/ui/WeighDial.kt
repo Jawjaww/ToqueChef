@@ -104,7 +104,27 @@ class WeighDial(c: Context) : FrameLayout(c) {
         content.setPadding(0, 0, 0, Ui.u(58))
         content.translationX = -Ui.u(12).toFloat()
         // Remonter la Tare juste sous la flèche gravée dans l'inox.
-        content.translationY = -Ui.u(16).toFloat()
+        content.translationY = Ui.u(56).toFloat()
+    }
+
+    /**
+     * Réglage de la page Balance : bol 30 % plus grand, flèche plus longue, et pas de
+     * contour vert autour du médaillon.
+     */
+    fun balanceMode() {
+        // Fond blanc sans liseré vert.
+        background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(T.CARD_GLASS)
+        }
+        elevation = 0f
+        val contentLp = content.layoutParams as LayoutParams
+        contentLp.leftMargin = Ui.u(20)
+        contentLp.rightMargin = Ui.u(20)
+        content.layoutParams = contentLp
+        arrow.layoutParams = LinearLayout.LayoutParams(Ui.u(34), Ui.u(60))
+        photo.layoutParams = LinearLayout.LayoutParams(Ui.u(260), Ui.u(260)).apply { topMargin = Ui.u(2) }
+        tare.layoutParams = LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, Ui.u(44)).apply { topMargin = Ui.u(10) }
     }
 
     /** Masque la flèche du médaillon quand la flèche d'ingrédient est dans le décor. */
