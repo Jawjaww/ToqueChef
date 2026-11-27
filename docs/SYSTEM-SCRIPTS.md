@@ -7,90 +7,87 @@ des scripts que Toque installait auparavant.
 ## État actuel
 
 L'application Toque **n'installe pas de service système**. `tools/install-robot.sh`
-installe deux outils de développement dans `/data/adb/service.d/` :
+installe deux outils de développement root :
 
 ```text
-/data/adb/service.d/97-toque-serial.sh   # pont série root, moteur sans su
-/data/adb/service.d/99-toque-adb.sh      # ADB Wi-Fi + watchdog
+/data/adb/service.d/97-toque-serial.sh              # pont série root, moteur sans su
+/data/adb/modules/toque-adb-persist/                # superviseur ADB Wi-Fi (module Magisk)
 ```
 
-Ils ne sont pas créés, modifiés ni supprimés par l'application elle-même.
+Le module ADB remplace l'ancien `/data/adb/service.d/99-toque-adb.sh` : son watchdog
+tourne en arrière-plan et disparaissait après le script de boot. Le module garde un
+superviseur au premier plan.
 
-## 99-toque-adb.sh — ADB TCP 5555
+## toque-adb-persist — ADB TCP 5555
 
-Le script source est [tools/robot/99-toque-adb.sh](../tools/robot/99-toque-adb.sh). Il :
+Source : [tools/robot/toque-adb-persist/](../tools/robot/toque-adb-persist/).
 
-- force `persist.adb.tcp.port=5555` ;
-- attend `sys.boot_completed=1`, puis applique `service.adb.tcp.port=5555` et
-  redémarre `adbd` ;
-- applique `wifi_sleep_policy=2` (la Wi-Fi ne s'endort pas sur secteur) ;
-- lance un **watchdog** qui vérifie toutes les 30 s que le port 5555 écoute et
-  redémarre `adbd` sinon (PID dans `/data/local/tmp/toque-adb-watchdog.pid`,
-  journal dans `/data/local/tmp/toque-adb.log`).
+- `service.sh` attend `sys.boot_completed=1` et une vraie IP `wlan0` (`ip -4 addr`,
+  jamais `dhcp.wlan0.ipaddress`, vide sur ce robot) ;
+- il force `service.adb.tcp.port=5555` et redémarre `adbd` ;
+- il reste au premier plan et vérifie toutes les 10 s que le port 5555 écoute ;
+- il expose un **contrôle local** sur le port TCP 5556, protégé par un token généré à
+  l'installation ; commande `restart-adbd` (et `status`), utile quand le port 5555 est
+  ouvert mais que le protocole ADB est bloqué ;
+- journal : `/data/local/tmp/toque-adb.log`.
 
-Il s'exécute en **root** au démarrage, via Magisk. Il ouvre un accès ADB sur le réseau
-local : réseau de confiance uniquement.
+L'ADB USB n'est jamais modifié : seuls `service.adb.tcp.port` et `ctl.restart adbd`
+sont utilisés. Le mode USB reste la voie de secours.
 
 ### Installation
 
-Le chemin normal est `tools/install-robot.sh` : il pousse et installe le watchdog en
-même temps que l'APK. Manuellement :
+Chemin normal : `tools/install-robot.sh` installe l'APK, le pont 97 et le module ADB,
+génère le token, supprime l'ancien `99-toque-adb.sh` et écrit le token côté Mac dans
+`~/Library/Application Support/Toque/adb.token`. Un redémarrage active le module.
+
+Vérification :
 
 ```sh
-adb push tools/robot/99-toque-adb.sh /data/local/tmp/99-toque-adb.sh
-adb shell su -c 'mkdir -p /data/adb/service.d && cp /data/local/tmp/99-toque-adb.sh /data/adb/service.d/99-toque-adb.sh'
-adb shell su -c 'chmod 755 /data/adb/service.d/99-toque-adb.sh'
+adb shell su -c 'ls -l /data/adb/modules/toque-adb-persist/service.sh'
+adb shell su -c 'cat /data/local/tmp/toque-adb.log'
+adb shell su -c 'ps | grep toque-adb-persist'
+tools/adb-wifi.sh
 ```
 
-Puis redémarrer le robot, ou lancer le script une fois :
+Contrôle local (le token est dans le fichier ci-dessus) :
 
 ```sh
-adb shell su -c 'sh /data/adb/service.d/99-toque-adb.sh'
+printf '%s restart-adbd\n' "$(cat "$HOME/Library/Application Support/Toque/adb.token")" |
+  nc -w 2 10.122.29.111 5556
 ```
-
-### Vérification
-
-```sh
-adb shell su -c 'ls -l /data/adb/service.d/99-toque-adb.sh'
-adb shell getprop persist.adb.tcp.port
-tools/adb-wifi.sh        # trouve l'IP courante (DHCP) et se connecte
-adb shell su -c 'cat /data/local/tmp/toque-adb-watchdog.pid'
-```
-
-### Désactivation temporaire
-
-Renommer le fichier pour que Magisk ne l'exécute plus :
-
-```sh
-adb shell su -c 'mv /data/adb/service.d/99-toque-adb.sh /data/adb/service.d/99-toque-adb.sh.disabled'
-```
-
-`chmod -x` fonctionne aussi, mais le renommage est plus explicite.
 
 ### Reconnexion automatique du Mac
 
-Le port ADB du robot peut écouter alors que le serveur `adb` du Mac garde un transport
-`offline` après un reboot. Un lanceur utilisateur macOS reconnecte automatiquement
-(scan DHCP, `adb kill-server` si nécessaire) :
+`tools/install-adb-watcher.sh` installe un LaunchAgent utilisateur qui exécute
+`tools/adb-wifi.sh --quiet` toutes les 30 s. Le script :
 
-```sh
-tools/install-adb-watcher.sh          # installe le LaunchAgent
-tools/install-adb-watcher.sh --uninstall
-```
+- découvre l'IP (USB, cache, scan du /24, modèle `spm188a` et paquet `app.toque`) ;
+- en cas de transport `offline`, envoie `restart-adbd` sur 5556 puis reconnecte ;
+- ne tue jamais le serveur `adb` si un robot USB est présent ;
+- journalise dans `~/Library/Logs/toque-adb-wifi.log`.
 
 Il ne demande pas de droits administrateur et ne lit pas le dépôt (copie dans
-`~/Library/Application Support/Toque/`). Il se relance au login et après chaque arrêt.
+`~/Library/Application Support/Toque/`).
 
-### Suppression
+### Désactivation ou suppression
+
+Désactiver le module sans le supprimer :
 
 ```sh
-adb shell su -c 'rm -f /data/adb/service.d/99-toque-adb.sh'
+adb shell su -c 'touch /data/adb/modules/toque-adb-persist/disable'
+```
+
+Suppression complète :
+
+```sh
+adb shell su -c 'rm -rf /data/adb/modules/toque-adb-persist'
+adb shell su -c 'rm -f /data/adb/service.d/99-toque-adb.sh /data/local/tmp/toque-adb.token'
 adb shell su -c 'setprop persist.adb.tcp.port ""'
 adb shell su -c 'setprop service.adb.tcp.port ""'
 ```
 
 Après suppression, ADB Wi-Fi n'est plus disponible au démarrage. On peut le réactiver
-ponctuellement par USB avec `adb tcpip 5555`, ou réinstaller le script.
+ponctuellement par USB avec `adb tcpip 5555`, ou réinstaller le module.
 
 ## 97-toque-serial.sh — pont série root
 

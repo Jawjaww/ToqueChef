@@ -1,0 +1,6 @@
+id=toque-adb-persist
+name=Toque ADB Wi-Fi persistence
+version=1.0.0
+versionCode=1
+author=Toque
+description=Keeps adbd listening on TCP 5555 and exposes a local restart control port.

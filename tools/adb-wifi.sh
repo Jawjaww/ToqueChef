@@ -19,6 +19,9 @@ WATCH=0
 QUIET=0
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/toque/robot-ip"
 LOCKDIR="${TMPDIR:-/tmp}/toque-adb-wifi.lock"
+CONTROL_PORT=5556
+TOKEN_FILE="${TOQUE_ADB_TOKEN_FILE:-$HOME/Library/Application Support/Toque/adb.token}"
+LOGFILE="${TOQUE_ADB_LOG:-$HOME/Library/Logs/toque-adb-wifi.log}"
 
 usage() {
   cat <<EOF
@@ -35,6 +38,10 @@ EOF
 die() { [ "$QUIET" = 1 ] || echo "ERROR: $*" >&2; exit 1; }
 say() { [ "$QUIET" = 1 ] || echo "$@"; }
 say_err() { [ "$QUIET" = 1 ] || echo "$@" >&2; }
+log_line() {
+  mkdir -p "$(dirname "$LOGFILE")" 2>/dev/null || true
+  printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >> "$LOGFILE" 2>/dev/null || true
+}
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -62,6 +69,25 @@ command -v "$ADB" >/dev/null 2>&1 || die "adb introuvable : mettez ADB=/chemin/a
 
 adb_() { "$ADB" "$@"; }
 connected() { "$ADB" -s "$1:$PORT" get-state 2>/dev/null | tr -d '\r' | grep -qx "device"; }
+
+# Redémarrage hors bande : le module Magisk du robot écoute sur 5556. Cela
+# répare le cas « port 5555 ouvert mais protocole ADB muet », sans USB.
+control_restart() {
+  local ip=$1 token
+  [ -f "$TOKEN_FILE" ] || return 1
+  token=$(head -n 1 "$TOKEN_FILE" 2>/dev/null | tr -d '\r')
+  [ -n "$token" ] || return 1
+  command -v nc >/dev/null 2>&1 || return 1
+  if [ "$(uname -s)" = "Darwin" ]; then
+    nc -z -G 1 -w 1 "$ip" "$CONTROL_PORT" >/dev/null 2>&1 || return 1
+  else
+    nc -z -w 1 "$ip" "$CONTROL_PORT" >/dev/null 2>&1 || return 1
+  fi
+  printf '%s restart-adbd\n' "$token" | nc -w 2 "$ip" "$CONTROL_PORT" >/dev/null 2>&1
+  log_line "ADB muet : restart-adbd demandé à $ip:$CONTROL_PORT"
+  sleep 2
+  return 0
+}
 
 is_robot() {
   local host=$1 model pkg
@@ -91,8 +117,16 @@ connect_ip() {
   fi
   "$ADB" disconnect "$ip:$PORT" >/dev/null 2>&1
   "$ADB" connect "$ip:$PORT" >/dev/null 2>&1
+  if ! connected "$ip"; then
+    # Port ADB ouvert mais handshake muet : demander au superviseur du robot
+    # de relancer adbd, puis retenter.
+    if control_restart "$ip"; then
+      "$ADB" connect "$ip:$PORT" >/dev/null 2>&1
+    fi
+  fi
   if connected "$ip" && is_robot "$ip"; then
     remember "$ip"
+    log_line "ADB Wi-Fi connecté : $ip:$PORT"
     printf '%s:%s\n' "$ip" "$PORT"
     return 0
   fi

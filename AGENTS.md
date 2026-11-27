@@ -73,7 +73,7 @@ for the person.
   `prepare`.
 - **Never permanently break USB ADB while changing Wi-Fi ADB.** USB ADB is the only way to
   modify, repair or reactivate the robot software. Before any Wi-Fi ADB change
-  (99-toque-adb.sh, adbd, service.adb.tcp.port), verify that `adb devices` lists the USB serial,
+  (toque-adb-persist module, adbd, service.adb.tcp.port), verify that `adb devices` lists the USB serial,
   keep the change reversible, and after it verify USB again. If USB ADB disappears, roll the
   change back immediately. Never disable USB debugging and never overwrite or remove the USB adbd
   path as a side effect of a Wi-Fi change.
@@ -441,7 +441,7 @@ adb -s <ip>:5555 shell am start -n app.toque/.ui.MainActivity
 
 `tools/install-robot.sh` also installs two robot-side helpers: `97-toque-serial.sh` (root opens
 `/dev/ttyMT0` and exposes two FIFO in Toque's data; the motor no longer calls `su`, so no Magisk
-prompt and no 60 s wait) and `99-toque-adb.sh` (ADB port 5555 + watchdog). If you install the APK
+prompt and no 60 s wait) and `toque-adb-persist` (Magisk module: ADB port 5555, foreground supervisor and local control port 5556). If you install the APK
 with plain `adb install`, the Magisk policy is not refreshed: run `tools/robot/repair-root.sh`
 afterwards (one Shell grant in Magisk, then Toque is allowed for its remaining root features).
 

@@ -117,16 +117,33 @@ if [ "$prep" = 0 ] && [ -f "$BRIDGE" ]; then
   fi
 fi
 
-# ADB Wi-Fi watchdog: keep port 5555 listening after the robot boots.
-WATCHDOG="$DIR/robot/99-toque-adb.sh"
-if [ "$prep" = 0 ] && [ -f "$WATCHDOG" ]; then
-  echo "Installing the ADB Wi-Fi watchdog..."
-  adb_ push "$WATCHDOG" /data/local/tmp/99-toque-adb.sh > /dev/null || die "Could not push the ADB watchdog."
-  if adb_ shell "su -c 'mkdir -p /data/adb/service.d && cp /data/local/tmp/99-toque-adb.sh /data/adb/service.d/99-toque-adb.sh && chmod 755 /data/adb/service.d/99-toque-adb.sh && chown 0:0 /data/adb/service.d/99-toque-adb.sh && test -x /data/adb/service.d/99-toque-adb.sh; rm -f /data/local/tmp/99-toque-adb.sh'" > /dev/null 2>&1; then
-    echo "ADB Wi-Fi watchdog installed."
+# ADB Wi-Fi persistence: a Magisk module with a foreground supervisor and a local
+# control port. It replaces the old service.d watchdog, whose background process
+# disappears after the boot script exits.
+PERSIST="$DIR/robot/toque-adb-persist"
+if [ "$prep" = 0 ] && [ -d "$PERSIST" ]; then
+  echo "Installing the ADB Wi-Fi persistence module..."
+  TOKEN=$(od -An -N16 -tx1 /dev/urandom 2>/dev/null | tr -d ' \n')
+  [ -n "$TOKEN" ] || TOKEN="toque-$(date +%s)-$$"
+  tmp_token=$(mktemp "${TMPDIR:-/tmp}/toque-adb-token.XXXXXX") || die "Could not create a token file."
+  printf '%s\n' "$TOKEN" > "$tmp_token"
+
+  adb_ push "$PERSIST" /data/local/tmp/toque-adb-persist > /dev/null || die "Could not push the ADB persistence module."
+  adb_ push "$tmp_token" /data/local/tmp/toque-adb.token > /dev/null || die "Could not push the ADB persistence token."
+
+  if adb_ shell "su -c 'rm -rf /data/adb/modules/toque-adb-persist && mkdir -p /data/adb/modules && cp -R /data/local/tmp/toque-adb-persist /data/adb/modules/toque-adb-persist && chown -R 0:0 /data/adb/modules/toque-adb-persist && chmod 755 /data/adb/modules/toque-adb-persist/service.sh /data/adb/modules/toque-adb-persist/control.sh && chmod 644 /data/adb/modules/toque-adb-persist/module.prop && chmod 600 /data/local/tmp/toque-adb.token && chown 0:0 /data/local/tmp/toque-adb.token && rm -f /data/adb/modules/toque-adb-persist/disable && test -x /data/adb/modules/toque-adb-persist/service.sh && rm -f /data/adb/service.d/99-toque-adb.sh'" > /dev/null 2>&1; then
+    echo "ADB Wi-Fi persistence module installed."
+    if [ "$(uname -s)" = "Darwin" ]; then
+      support="$HOME/Library/Application Support/Toque"
+      mkdir -p "$support" 2>/dev/null || true
+      printf '%s\n' "$TOKEN" > "$support/adb.token" 2>/dev/null || true
+      chmod 600 "$support/adb.token" 2>/dev/null || true
+    fi
   else
-    echo "WARNING: could not install the ADB Wi-Fi watchdog (root refused?)."
+    echo "WARNING: could not install the ADB Wi-Fi persistence module (root refused?)."
   fi
+  adb_ shell "rm -rf /data/local/tmp/toque-adb-persist" > /dev/null 2>&1 || true
+  rm -f "$tmp_token"
 fi
 
 if [ "$START" = 1 ]; then
