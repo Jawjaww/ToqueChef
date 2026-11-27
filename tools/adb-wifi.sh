@@ -106,21 +106,17 @@ connect_ip() {
   local ip=$1 was=0
   [ -n "$ip" ] || return 1
   connected "$ip" && was=1
-  # Un transport TCP "offline" reste collé dans le serveur adb : disconnect/reconnect ne
-  # suffit pas. On tue le serveur seulement si aucun robot USB n'est branché : sinon on
-  # perdrait aussi l'ADB USB, qui est la voie de récupération.
-  if "$ADB" devices 2>/dev/null | awk -v t="$ip:$PORT" '$1 == t && $2 == "offline" { found = 1 } END { exit !found }'; then
-    if ! usb_serial >/dev/null 2>&1; then
-      "$ADB" kill-server >/dev/null 2>&1
-      "$ADB" start-server >/dev/null 2>&1
-    fi
-  fi
+  # Ne jamais tuer le serveur adb du Mac : ce `kill-server` peut se bloquer et
+  # coupe aussi l'ADB USB. On demande au robot de relancer adbd (contrôle 5556)
+  # si besoin, puis on reconnecte.
+  "$ADB" reconnect offline >/dev/null 2>&1 || true
   "$ADB" disconnect "$ip:$PORT" >/dev/null 2>&1
   "$ADB" connect "$ip:$PORT" >/dev/null 2>&1
   if ! connected "$ip"; then
     # Port ADB ouvert mais handshake muet : demander au superviseur du robot
-    # de relancer adbd, puis retenter.
-    if control_restart "$ip"; then
+    # de relancer adbd, puis retenter. On ne le fait pas si le robot USB est
+    # présent : l'USB est la voie de secours et ne doit pas être perturbée.
+    if ! usb_serial >/dev/null 2>&1 && control_restart "$ip"; then
       "$ADB" connect "$ip:$PORT" >/dev/null 2>&1
     fi
   fi
