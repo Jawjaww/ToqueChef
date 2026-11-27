@@ -48,7 +48,6 @@ cat > "$PLIST" <<PLIST
   <array>
     <string>/bin/bash</string>
     <string>$SUPPORT/adb-wifi.sh</string>
-    <string>--watch</string>
     <string>--quiet</string>
   </array>
   <key>WorkingDirectory</key><string>$SUPPORT</string>
@@ -57,7 +56,8 @@ cat > "$PLIST" <<PLIST
     <key>PATH</key><string>$HOME/Library/Android/sdk/platform-tools:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
   </dict>
   <key>RunAtLoad</key><true/>
-  <key>KeepAlive</key><true/>
+  <!-- Exécution ponctuelle : launchd relance le script, il ne peut pas rester bloqué. -->
+  <key>StartInterval</key><integer>60</integer>
   <key>ProcessType</key><string>Background</string>
   <key>ThrottleInterval</key><integer>10</integer>
   <key>StandardOutPath</key><string>$LOG</string>

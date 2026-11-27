@@ -81,10 +81,13 @@ connect_ip() {
   [ -n "$ip" ] || return 1
   connected "$ip" && was=1
   # Un transport TCP "offline" reste collé dans le serveur adb : disconnect/reconnect ne
-  # suffit pas. Il faut tuer le serveur, sinon la reconnexion après reboot ne repart jamais.
+  # suffit pas. On tue le serveur seulement si aucun robot USB n'est branché : sinon on
+  # perdrait aussi l'ADB USB, qui est la voie de récupération.
   if "$ADB" devices 2>/dev/null | awk -v t="$ip:$PORT" '$1 == t && $2 == "offline" { found = 1 } END { exit !found }'; then
-    "$ADB" kill-server >/dev/null 2>&1
-    "$ADB" start-server >/dev/null 2>&1
+    if ! usb_serial >/dev/null 2>&1; then
+      "$ADB" kill-server >/dev/null 2>&1
+      "$ADB" start-server >/dev/null 2>&1
+    fi
   fi
   "$ADB" disconnect "$ip:$PORT" >/dev/null 2>&1
   "$ADB" connect "$ip:$PORT" >/dev/null 2>&1
