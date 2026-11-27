@@ -16,6 +16,13 @@ log_msg() {
   echo "$(date '+%m-%d %H:%M:%S') $1" >> /data/local/tmp/toque-adb.log 2>/dev/null
 }
 
+# Sur Android 6, dhcp.wlan0.ipaddress reste vide : lire l'adresse réelle de wlan0.
+wifi_ip() {
+  ip -4 addr show wlan0 2>/dev/null |
+    grep 'inet ' | head -n 1 |
+    cut -d/ -f1 | tr -s ' ' | cut -d' ' -f3
+}
+
 # Attendre la fin du boot.
 i=0
 while [ "$(getprop sys.boot_completed)" != "1" ] && [ "$i" -lt 120 ]; do
@@ -33,19 +40,28 @@ setprop ctl.restart adbd
 log_msg "adbd TCP 5555 demandé (ip=$(getprop dhcp.wlan0.ipaddress))"
 
 # Deuxième départ une fois la Wi-Fi réellement levée : sur cette tablette, un adbd
-# relancé avant l'IP peut écouter sans répondre au protocole ADB. Ce délai évite
-# de devoir rebrancher l'USB après chaque démarrage.
+# relancé avant l'IP peut écouter sans répondre au protocole ADB. On attend la vraie
+# adresse de wlan0 (et non dhcp.wlan0.ipaddress, toujours vide ici), pas 120 s.
 (
   trap '' HUP
+  ip=""
   i=0
-  while [ -z "$(getprop dhcp.wlan0.ipaddress)" ] && [ "$i" -lt 60 ]; do
-    sleep 2
+  while [ -z "$ip" ] && [ "$i" -lt 30 ]; do
+    ip=$(wifi_ip)
+    [ -n "$ip" ] || sleep 2
     i=$((i + 1))
   done
-  sleep 3
-  setprop service.adb.tcp.port 5555
-  setprop ctl.restart adbd
-  log_msg "adbd relancé après IP Wi-Fi ($(getprop dhcp.wlan0.ipaddress))"
+  if [ -z "$ip" ]; then
+    ip=$(getprop dhcp.wlan0.ipaddress)
+  fi
+  if [ -n "$ip" ]; then
+    sleep 2
+    setprop service.adb.tcp.port 5555
+    setprop ctl.restart adbd
+    log_msg "adbd relancé après IP Wi-Fi ($ip)"
+  else
+    log_msg "adbd non relancé : aucune IP Wi-Fi après 60 s"
+  fi
 ) </dev/null >/dev/null 2>&1 &
 
 # Watchdog : port 5555 ou adbd perdu -> on relance. Une boucle toutes les 30 s,
