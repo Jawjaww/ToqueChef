@@ -104,7 +104,7 @@ class WeighDial(c: Context) : FrameLayout(c) {
         content.setPadding(0, 0, 0, Ui.u(58))
         content.translationX = -Ui.u(12).toFloat()
         // Remonter la Tare juste sous la flèche gravée dans l'inox.
-        content.translationY = Ui.u(56).toFloat()
+        content.translationY = Ui.u(23).toFloat()
     }
 
     /**
