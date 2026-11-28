@@ -19,8 +19,6 @@ import app.toque.ui.Ui
 class NeonArrow(c: Context) : View(c) {
     private val path = Path()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private var faceShader: LinearGradient? = null
-    private var shaderHeight = -1f
 
     override fun onDraw(canvas: Canvas) {
         val w = width.toFloat()
@@ -64,16 +62,12 @@ class NeonArrow(c: Context) : View(c) {
         // Face : dégradé vert clair vers vert profond.
         paint.style = Paint.Style.FILL
         paint.alpha = 255
-        if (faceShader == null || shaderHeight != h) {
-            faceShader = LinearGradient(
-                cx, top, cx, tip,
-                intArrayOf(T.ACCENT_HI, T.ACCENT, T.BLOOM_DEEP),
-                floatArrayOf(0f, 0.45f, 1f),
-                Shader.TileMode.CLAMP,
-            )
-            shaderHeight = h
-        }
-        paint.shader = faceShader
+        paint.shader = LinearGradient(
+            cx, top, cx, tip,
+            intArrayOf(T.ACCENT_HI, T.ACCENT, T.BLOOM_DEEP),
+            floatArrayOf(0f, 0.45f, 1f),
+            Shader.TileMode.CLAMP,
+        )
         canvas.drawPath(path, paint)
         paint.shader = null
 

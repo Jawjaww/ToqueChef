@@ -19,7 +19,6 @@ import android.graphics.drawable.RippleDrawable
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -440,15 +439,6 @@ object Ui {
         // arrondi à côté d'une capsule.
         val ringRadius = height / 2f
         Knobs.rounded(row, ringRadius)
-        // Micro-retour à l'appui : deux propriétés GPU, aucun redessin, aucune couche persistante.
-        row.setOnTouchListener { v, e ->
-            when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> v.animate().scaleX(0.985f).scaleY(0.985f).setDuration(80).start()
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
-                    v.animate().scaleX(1f).scaleY(1f).setDuration(110).start()
-            }
-            false
-        }
         row.setOnClickListener { onClick(it) }
         return row
     }

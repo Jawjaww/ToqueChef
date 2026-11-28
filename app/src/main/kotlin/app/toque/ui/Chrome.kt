@@ -28,7 +28,6 @@ import app.toque.core.machine.LinkState
 import app.toque.core.machine.MachineEvent
 import app.toque.core.machine.Snapshot
 import app.toque.core.protocol.Mcc
-import app.toque.ui.design.Pills
 import app.toque.ui.design.T
 
 /**
@@ -427,7 +426,7 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         sep.setBackgroundColor(line)
         homeSep.setBackgroundColor(line)
         home.setColorFilter(T.ON_BLOOM, android.graphics.PorterDuff.Mode.SRC_IN)
-        home.background = Pills.home()
+        home.background = Ui.round(T.BLOOM, 8f, T.BLOOM_BORDER, 1f)
         link.background = Ui.round(T.SURFACE2, 40f)
         linkInk(T.TEXT2)
         actionRow.background = if (onPhoto) {

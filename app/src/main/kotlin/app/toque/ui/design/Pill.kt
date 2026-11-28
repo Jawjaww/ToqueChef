@@ -28,29 +28,18 @@ class PillBackground(
     private val focusColour: Int = T.BRAND,
     /** Rayon des coins en unités ; négatif = pastille entièrement arrondie. */
     private val corner: Float = -1f,
-    /** Filet lumineux intérieur, en ARGB ; 0 = pas de néon. */
-    private val neon: Int = 0,
 ) : Drawable() {
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rect = RectF()
     private var pressed = false
-    private var faceShader: Shader? = null
-    private var neonShader: Shader? = null
 
     override fun isStateful(): Boolean = true
 
     override fun onStateChange(state: IntArray): Boolean {
         pressed = state.contains(android.R.attr.state_pressed)
-        faceShader = null
         invalidateSelf()
         return true
-    }
-
-    override fun onBoundsChange(bounds: android.graphics.Rect) {
-        super.onBoundsChange(bounds)
-        faceShader = null
-        neonShader = null
     }
 
     override fun draw(canvas: Canvas) {
@@ -64,19 +53,15 @@ class PillBackground(
         if (rect.width() <= 0f || rect.height() <= 0f) return
         val radius = if (corner >= 0f) Ui.uf(corner) else rect.height() / 2f
 
-        // Face : lumière en haut, teinte qui s'enfonce doucement. Le shader est mis en cache :
-        // aucun dégradé n'est recréé à chaque image.
+        // Face : lumière en haut, teinte qui s'enfonce doucement. Enfoncée à l'appui.
         paint.style = Paint.Style.FILL
         paint.alpha = 255
-        if (faceShader == null) {
-            faceShader = LinearGradient(
-                rect.left, rect.top, rect.left, rect.bottom,
-                if (pressed) intArrayOf(faceBottom, faceBottom) else intArrayOf(faceTop, faceBottom),
-                floatArrayOf(0f, 1f),
-                Shader.TileMode.CLAMP,
-            )
-        }
-        paint.shader = faceShader
+        paint.shader = LinearGradient(
+            rect.left, rect.top, rect.left, rect.bottom,
+            if (pressed) intArrayOf(faceBottom, faceBottom) else intArrayOf(faceTop, faceBottom),
+            floatArrayOf(0f, 1f),
+            Shader.TileMode.CLAMP,
+        )
         canvas.drawRoundRect(rect, radius, radius, paint)
         paint.shader = null
 
@@ -89,35 +74,6 @@ class PillBackground(
             rect.left + half, rect.top + half, rect.right - half, rect.bottom - half,
             radius, radius, paint,
         )
-
-        // Filet néon à l'intérieur du liseré : plus lumineux en haut, fondu vers le bas.
-        // Un seul trait, aucun flou, aucun halo CPU ; le dégradé est mis en cache.
-        if (neon != 0) {
-            if (neonShader == null) {
-                val top = Color.argb(215, Color.red(neon), Color.green(neon), Color.blue(neon))
-                val bottom = Color.argb(38, Color.red(neon), Color.green(neon), Color.blue(neon))
-                neonShader = LinearGradient(
-                    rect.left, rect.top, rect.left, rect.bottom,
-                    intArrayOf(top, bottom),
-                    null,
-                    Shader.TileMode.CLAMP,
-                )
-            }
-            val neonInset = Ui.uf(2.2f)
-            val neonRadius = (radius - neonInset).coerceAtLeast(0f)
-            paint.shader = neonShader
-            paint.strokeWidth = Ui.uf(1.8f)
-            canvas.drawRoundRect(
-                rect.left + neonInset,
-                rect.top + neonInset,
-                rect.right - neonInset,
-                rect.bottom - neonInset,
-                neonRadius,
-                neonRadius,
-                paint,
-            )
-            paint.shader = null
-        }
     }
 
     override fun setAlpha(a: Int) {
@@ -140,7 +96,6 @@ class PillBackground(
 
 /** Pastilles prêtes à l'emploi, une par style. Les couleurs restent dans ce paquet. */
 object Pills {
-
     /**
      * Démarrer : même famille que la face des molettes et des commandes — un gris chaud, éclairé
      * par le haut. Le bouton ne se distingue que par son encre orange.
@@ -157,7 +112,6 @@ object Pills {
         faceBottom = app.toque.core.design.Palette.CTA_BOTTOM,
         border = app.toque.core.design.Palette.BLOOM_BORDER,
         corner = T.CORNER_SHARP,
-        neon = T.ACCENT_HI,
     )
 
     /** Même action principale, mais en capsule : coins entièrement arrondis. */
@@ -166,7 +120,6 @@ object Pills {
         faceBottom = app.toque.core.design.Palette.CTA_BOTTOM,
         border = app.toque.core.design.Palette.BLOOM_BORDER,
         corner = -1f,
-        neon = T.ACCENT_HI,
     )
 
     /**
@@ -179,16 +132,6 @@ object Pills {
         border = app.toque.core.design.Palette.BLOOM_BORDER,
         focusColour = T.ON_BLOOM,
         corner = -1f,
-        neon = T.ACCENT_HI,
-    )
-
-    /** Bouton d'accueil de la barre : même famille, coins courts. */
-    fun home(): PillBackground = PillBackground(
-        faceTop = app.toque.core.design.Palette.START_TOP,
-        faceBottom = app.toque.core.design.Palette.START_BOTTOM,
-        border = app.toque.core.design.Palette.BLOOM_BORDER,
-        corner = 8f,
-        neon = T.ACCENT_HI,
     )
 
     fun secondary(): PillBackground = PillBackground(
