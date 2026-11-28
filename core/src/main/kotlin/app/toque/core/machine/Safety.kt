@@ -9,7 +9,9 @@ import app.toque.core.protocol.Operation
 /** Accessoire monté dans le bol : il limite la vitesse autorisée. */
 enum class Accessory(private val fr: String, val maxSpeed: Int) {
     BLADE(trKey("Lame"), 10),
-    WHISK(trKey("Fouet"), 4);
+    WHISK(trKey("Fouet"), 4),
+    /** Trancheuse-râpe : pilotée par le moteur du MC2, vitesse recommandée 5. */
+    FOOD_PROCESSOR(trKey("Trancheuse-râpe"), 5);
 
     val label: String get() = tr(fr)
 }
@@ -85,7 +87,7 @@ object Limits {
     const val MAX_MS_DEFAULT = 99 * 60_000L
     const val MAX_MS_KNEAD = 120_000L
     const val MAX_MS_TOAST = 840_000L
-    const val MAX_MS_TURBO_PRESS = 3_000L
+    const val MAX_MS_TURBO_PRESS = 20_000L
     const val MIN_MS = 1_000L
 }
 

@@ -9,7 +9,11 @@ import app.toque.core.json.list
 import app.toque.core.json.obj
 import app.toque.core.json.str
 import app.toque.core.machine.Accessory
+import app.toque.core.machine.EggDoneness
+import app.toque.core.machine.EggPilot
+import app.toque.core.machine.EggSize
 import app.toque.core.machine.PortionGuide
+import kotlin.math.ceil
 
 /**
  * Recettes publiées sur monsieur-cuisine.com, lues directement par l'API publique du site
@@ -33,8 +37,8 @@ object McOnline {
     /** Source du catalogue demandé au site. */
     enum class SourceFilter { OFFICIAL, COMMUNITY, ALL }
 
-    fun listUrl(page: Int, source: SourceFilter = SourceFilter.OFFICIAL): String {
-        val base = "$API/api/v2/recipes/page/$page/size/$PAGE_SIZE?filters%5BdeviceTypes%5D%5B%5D=$DEVICE"
+    fun listUrl(page: Int, source: SourceFilter = SourceFilter.OFFICIAL, device: String = DEVICE): String {
+        val base = "$API/api/v2/recipes/page/$page/size/$PAGE_SIZE?filters%5BdeviceTypes%5D%5B%5D=$device"
         return when (source) {
             SourceFilter.OFFICIAL -> "$base&filters%5Bsource%5D%5B%5D=official"
             SourceFilter.COMMUNITY -> "$base&filters%5Bsource%5D%5B%5D=member"
@@ -128,6 +132,16 @@ object McOnline {
         val steps = steps(size["steps"].list().map { it.obj() })
         if (steps.isEmpty()) plain(size.str("instruction"))?.let { notes += it }
 
+        val devices = r["deviceTypes"].list().mapNotNull { (it as? String)?.trim() }
+        val origin = if (devices.contains("MC3.0") && !devices.contains("MC2.0")) RecipeOrigin.MC3_ADAPTED else RecipeOrigin.MC2
+        val adaptationNotes = ArrayList<String>()
+        if (origin == RecipeOrigin.MC3_ADAPTED) {
+            adaptationNotes += tr("Recette Monsieur Cuisine Smart (MC3) adaptée pour le Connect.")
+        }
+        for (action in steps.mapNotNull { it.externalAction }.distinct()) {
+            adaptationNotes += tr("Étape externe nécessaire : %s.", action.label)
+        }
+
         val thumb = r["thumbnail"].obj().str("landscape") ?: r["detailsImage"].obj().str("landscape")
         return Recipe(
             id = toqueId(apiId),
@@ -150,6 +164,9 @@ object McOnline {
             author = r["author"].obj().str("name")?.trim().orEmpty(),
             rating = (r.double("rating") ?: 0.0).coerceIn(0.0, 5.0),
             ratingCount = (r.int("totalRating") ?: 0).coerceAtLeast(0),
+            rawJson = json,
+            origin = origin,
+            adaptationNotes = adaptationNotes,
         )
     }
 
@@ -236,11 +253,100 @@ object McOnline {
             val ds = s["deviceSetting"]?.obj()?.takeIf { it.isNotEmpty() }
             val text = description.ifEmpty { if (ds == null) name else "" }
             if (ds == null) {
-                if (text.isNotEmpty()) out += Step(text)
+                if (text.isNotEmpty()) {
+                    val action = externalFor(text)
+                    out += Step(
+                        text,
+                        externalAction = action,
+                        notice = action?.let { tr("Cette étape nécessite un %s. Réalisez-la manuellement.", it.label) },
+                    )
+                }
                 continue
             }
             val mode = ds.str("mode")?.trim()?.lowercase().orEmpty()
             val settings = ds["settings"].list().map { it.obj() }.sortedBy { it.int("order") ?: 0 }.ifEmpty { listOf(emptyMap()) }
+            val baseText = text.ifEmpty { name }
+
+            if (mode == "slow_cooking") {
+                val total = (settings.firstOrNull()?.int("time") ?: 0).coerceAtLeast(1)
+                val temp = settings.firstOrNull()?.int("temperature") ?: 0
+                val chunk = 99 * 60
+                val phases = ceil(total.toDouble() / chunk).toInt().coerceAtLeast(1)
+                for (i in 0 until phases) {
+                    val seconds = minOf(chunk, total - i * chunk)
+                    val label = if (phases > 1) {
+                        tr("Mijotage — phase %d/%d", i + 1, phases)
+                    } else {
+                        tr("Mijotage")
+                    }
+                    out += Step(
+                        text = label,
+                        machine = StepMachine(StepProgram.MANUAL, seconds = seconds, speed = 1, tempC = temp),
+                        needsReview = false,
+                        notice = tr("Mijotage : %d °C pendant %d min, phase %d/%d.", temp, seconds / 60, i + 1, phases),
+                        autoContinue = i < phases - 1,
+                        pauseAfterMs = 5_000,
+                    )
+                }
+                continue
+            }
+
+            if (mode == "ramp") {
+                for ((i, st) in settings.withIndex()) {
+                    val speedF = (st["speedFloat"] as? Number)?.toDouble() ?: st.int("speed")?.toDouble() ?: 0.0
+                    val speed = ceil(speedF).toInt().coerceIn(0, 10)
+                    out += Step(
+                        text = if (i == 0) baseText.ifEmpty { tr("Rampe de vitesses") } else tr("Palier %d", i + 1),
+                        machine = StepMachine(
+                            StepProgram.MANUAL,
+                            seconds = (st.int("time") ?: 0).coerceAtLeast(0),
+                            speed = speed,
+                            tempC = (st.int("temperature") ?: 0).coerceAtLeast(0),
+                        ),
+                        needsReview = false,
+                        notice = tr("Palier MC3 adapté en réglage manuel."),
+                        autoContinue = i < settings.lastIndex,
+                    )
+                }
+                continue
+            }
+
+            if (mode == "cooking_eggs") {
+                val size = when (ds.str("size")?.lowercase()) {
+                    "small" -> EggSize.SMALL
+                    "large" -> EggSize.LARGE
+                    else -> EggSize.MEDIUM
+                }
+                val doneness = when (ds.str("texture")?.lowercase()) {
+                    "soft" -> EggDoneness.SOFT
+                    "medium" -> EggDoneness.MEDIUM
+                    else -> EggDoneness.HARD
+                }
+                val plan = EggPilot.plan(size, doneness)
+                out += Step(
+                    text = baseText.ifEmpty { tr("Cuire les œufs") },
+                    machine = StepMachine(StepProgram.STEAM, seconds = plan.seconds),
+                    needsReview = false,
+                    notice = tr("Programme œufs MC3 mappé sur la vapeur MC2 (%s, %s).", size.label, doneness.label),
+                )
+                continue
+            }
+
+            if (mode == "fermentation" || mode == "sous_vide" || mode == "precleaning") {
+                val action = when (mode) {
+                    "fermentation" -> ExternalAction.FERMENTATION
+                    "sous_vide" -> ExternalAction.SOUS_VIDE
+                    else -> ExternalAction.OTHER
+                }
+                val detail = when (mode) {
+                    "fermentation" -> tr("Fermentation : à réaliser dans un appareil externe (yaourtière, four à 40 °C, etc.).")
+                    "sous_vide" -> tr("Sous-vide : utilisez un sac adapté et un équipement externe ; le MC2 ne réalise pas le bain sous-vide.")
+                    else -> tr("Nettoyage du bol : réalisez-le manuellement, le MC2 ne pilote pas ce programme.")
+                }
+                out += Step(baseText.ifEmpty { action.label }, externalAction = action, needsReview = true, notice = detail)
+                continue
+            }
+
             for ((k, st) in settings.withIndex()) {
                 val label = if (k == 0) text else ""
                 if (mode == "scale") {
@@ -256,17 +362,54 @@ object McOnline {
                     )
                     continue
                 }
+                if (mode == "food_processor") {
+                    val seconds = (st.int("time") ?: 0).coerceAtLeast(1)
+                    out += Step(
+                        text = label.ifEmpty { baseText.ifEmpty { tr("Trancheuse-râpe") } },
+                        machine = StepMachine(
+                            StepProgram.MANUAL,
+                            seconds = seconds,
+                            speed = 5,
+                            accessory = Accessory.FOOD_PROCESSOR,
+                        ),
+                        needsReview = true,
+                        notice = tr("Trancheuse-râpe : étape pilotée par le MC2 à vitesse 5. Si l'accessoire est absent, passez cette étape."),
+                    )
+                    continue
+                }
+                if (mode == "puree" || mode == "smoothie") {
+                    val seconds = (st.int("time") ?: 0).coerceAtLeast(1)
+                    out += Step(
+                        text = label.ifEmpty { baseText.ifEmpty { tr("Mixer") } },
+                        machine = StepMachine(StepProgram.MANUAL, seconds = seconds, speed = 10),
+                        needsReview = false,
+                        notice = tr("Mixage MC3 adapté en manuel, vitesse 10."),
+                    )
+                    continue
+                }
+                val action = externalFor("$label $text $name")
                 val machine = machine(mode, st, ds.bool("reverse") ?: false, text.ifEmpty { name })
                 if (machine == null) {
                     val note = tr("Programme « %s » non pris en charge : à faire à la main.", mode)
-                    out += Step(if (label.isEmpty()) note else "$label\n$note")
+                    out += Step(if (label.isEmpty()) note else "$label\n$note", externalAction = ExternalAction.OTHER, notice = note)
                     continue
                 }
                 val previous = out.lastOrNull()
                 if (label.isEmpty() && previous != null && previous.machine == null && previous.weigh == null && previous.text.isNotEmpty()) {
-                    out[out.size - 1] = previous.copy(machine = machine, needsReview = true)
+                    out[out.size - 1] = previous.copy(
+                        machine = machine,
+                        needsReview = true,
+                        externalAction = action ?: previous.externalAction,
+                        notice = action?.let { tr("Cette étape nécessite un %s. Réalisez-la manuellement.", it.label) } ?: previous.notice,
+                    )
                 } else {
-                    out += Step(label.ifEmpty { machine.summary }, machine, needsReview = true)
+                    out += Step(
+                        label.ifEmpty { machine.summary },
+                        machine = machine,
+                        needsReview = true,
+                        externalAction = action,
+                        notice = action?.let { tr("Cette étape nécessite un %s. Réalisez-la manuellement.", it.label) },
+                    )
                 }
             }
         }
@@ -292,6 +435,18 @@ object McOnline {
             mode == "steaming" -> StepMachine(program = StepProgram.STEAM, seconds = seconds)
             mode == "roasting" -> StepMachine(program = StepProgram.TOAST, seconds = seconds)
             mode.startsWith("kneading") -> StepMachine(program = StepProgram.KNEAD, seconds = seconds)
+            else -> null
+        }
+    }
+
+    private fun externalFor(text: String): ExternalAction? {
+        val t = text.lowercase()
+        return when {
+            Regex("\\bfour\\b").containsMatchIn(t) -> ExternalAction.OVEN
+            Regex("\\bairfryer\\b").containsMatchIn(t) -> ExternalAction.AIRFRYER
+            Regex("\\bfriteuse\\b").containsMatchIn(t) -> ExternalAction.FRYER
+            Regex("\\bsous[- ]vide\\b").containsMatchIn(t) -> ExternalAction.SOUS_VIDE
+            Regex("\\b(?:r[âa]pe|r[âa]per|trancheuse)\\b").containsMatchIn(t) -> ExternalAction.MANUAL_GRATER
             else -> null
         }
     }

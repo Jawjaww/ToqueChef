@@ -50,7 +50,7 @@ class TurboPress(private val a: MainActivity, private val onVisual: (Boolean) ->
         return counted
     }
 
-    /** Fin côté machine (3 s) : le visuel revient au repos sans attendre le relâchement. */
+    /** Fin côté machine (20 s) : le visuel revient au repos sans attendre le relâchement. */
     fun onEnded() {
         if (!pressed) return
         pressed = false

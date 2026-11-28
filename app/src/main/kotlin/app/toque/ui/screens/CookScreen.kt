@@ -582,11 +582,27 @@ class CookScreen(
     private fun buildPanel() {
         panel.removeAllViews()
         details.removeAllViews()
+        val currentStep = recipe.steps.getOrNull(index)
         val m = machineAt(index)
+        val notice = currentStep?.notice
+        if (notice != null) {
+            details.addView(
+                Ui.text(c, notice, 20f, Ui.TEXT2, Ui.MEDIUM).apply { setLineSpacing(0f, 1.1f) },
+                Ui.lp(t = 8),
+            )
+        }
+        val external = currentStep?.externalAction
+        if (external != null) {
+            details.addView(
+                Ui.text(c, tr("Action externe : %s. Réalisez-la manuellement.", external.label),
+                    20f, Ui.WARN, Ui.MEDIUM),
+                Ui.lp(t = 6),
+            )
+        }
         if (m == null) {
             settingsRow.visibility = View.GONE
             panel.visibility = View.GONE
-            details.visibility = View.GONE
+            details.visibility = if (details.childCount > 0) View.VISIBLE else View.GONE
             return
         }
         settingsRow.visibility = View.VISIBLE
@@ -616,8 +632,8 @@ class CookScreen(
         panel.addView(row)
 
         if (m.reverse) details.addView(detailLine(Icon.Kind.REVERSE, tr("Sens") + " " + tr("Inverse"), Ui.COOL))
-        if (m.accessory == Accessory.WHISK) {
-            details.addView(detailLine(Icon.Kind.WHISK, tr("Accessoire") + " " + Accessory.WHISK.label, Ui.WARN))
+        if (m.accessory != Accessory.BLADE) {
+            details.addView(detailLine(Icon.Kind.WHISK, tr("Accessoire") + " " + m.accessory.label, Ui.WARN))
         }
 
         val chained = if (a.prefs.chainSteps) chainLength(index) else 0
@@ -711,6 +727,9 @@ class CookScreen(
             turboControl(m)
             primary(tr("Étape faite"), Icon.Kind.CHECK, true) { completeCurrent() }
             return
+        }
+        if (m.accessory == Accessory.FOOD_PROCESSOR) {
+            secondary(tr("Passer l'étape"), Icon.Kind.CHECK) { skipped += index; render() }
         }
         if (needsReview && violations.isEmpty()) {
             primary(tr("J'ai vérifié ce réglage"), Icon.Kind.CHECK, true, textSize = 20f) {
@@ -1068,6 +1087,17 @@ class CookScreen(
                     }
                     a.machine.clearFinished()
                     render()
+                    val next = index + 1
+                    if (!stopRequested && next < recipe.steps.size && recipe.steps[next].autoContinue) {
+                        val pause = recipe.steps[index].pauseAfterMs.coerceAtLeast(0)
+                        val handler = android.os.Handler(android.os.Looper.getMainLooper())
+                        handler.postDelayed({
+                            if (!stopRequested && a.current === this@CookScreen && next < recipe.steps.size) {
+                                go(next)
+                                handler.post { if (a.current === this@CookScreen) launch() }
+                            }
+                        }, pause)
+                    }
                 }
             }
             EventType.JOB_ABORTED -> {

@@ -50,6 +50,12 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
 
         // Carte blanche à gauche : les entrées de la fiche, puis le vert tout en bas.
         val card = CookingCard(c)
+        if (recipe.origin == app.toque.core.recipes.RecipeOrigin.MC3_ADAPTED) {
+            card.addView(
+                Ui.text(c, tr("Monsieur Cuisine Smart adaptée pour le Connect"), 20f, Ui.ACCENT, Ui.MEDIUM),
+                Ui.lp(Ui.MATCH, Ui.WRAP, b = 8),
+            )
+        }
         if (recipe.ingredients.isNotEmpty()) {
             card.addView(
                 Ui.button(c, tr("Ingrédients"), Ui.Style.SECONDARY, Icon.Kind.POT, height = 56, textSize = 20f) {

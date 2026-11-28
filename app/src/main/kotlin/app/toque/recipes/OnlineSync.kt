@@ -56,21 +56,25 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
         // 1. Liste complète (résumés). La communauté est opt-in ; l'officiel reste la valeur sûre.
         val source = if (prefs.onlineCommunity) McOnline.SourceFilter.ALL else McOnline.SourceFilter.OFFICIAL
         progress(tr("Liste des recettes…"))
-        val entries = ArrayList<McOnline.Entry>()
-        var page = 1
-        var pages = 1
-        while (page <= pages) {
-            val p = try {
-                McOnline.parsePage(get(McOnline.listUrl(page, source), language))
-            } catch (e: IOException) {
-                return LidlSync.Report(false, tr("Serveur de recettes injoignable : %s", e.message ?: e.toString()))
+        // MC2 + MC3 : les secondes sont adaptées par McOnline ; les doublons sont écartés par id.
+        val entriesById = LinkedHashMap<Long, McOnline.Entry>()
+        for (device in listOf("MC2.0", "MC3.0")) {
+            var page = 1
+            var pages = 1
+            while (page <= pages) {
+                val p = try {
+                    McOnline.parsePage(get(McOnline.listUrl(page, source, device), language))
+                } catch (e: IOException) {
+                    return LidlSync.Report(false, tr("Serveur de recettes injoignable : %s", e.message ?: e.toString()))
+                }
+                pages = p.totalPages.coerceIn(1, 1000)
+                for (e in p.entries) entriesById.putIfAbsent(e.apiId, e)
+                progress(tr("Liste des recettes… %s %d / %d", device, page, pages))
+                page++
+                pause(300)
             }
-            pages = p.totalPages.coerceIn(1, 1000)
-            entries += p.entries
-            progress(tr("Liste des recettes… %d / %d", page, pages))
-            page++
-            pause(300)
         }
+        val entries = entriesById.values.toList()
         if (entries.isEmpty()) return LidlSync.Report(false, tr("Aucune recette reçue du serveur"))
 
         // 2. Fiches nouvelles ou modifiées ; pour les autres, seuls l'auteur et la note sont mis à jour.
@@ -113,11 +117,8 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
         }
         save(batch, index, language)
 
-        // 3. Le catalogue suit la liste du site (recettes retirées supprimées).
+        // 3. Aucune recette n'est supprimée : les recettes retirées du site restent locales.
         val keep = entries.map { McOnline.toqueId(it.apiId) }.toHashSet()
-        repo.removeAllExcept(keep, rebuild = false)
-        val kept = entries.map { it.apiId.toString() }.toHashSet()
-        index.keys.retainAll(kept)
         writeIndex(language, index)
         repo.refresh()
 

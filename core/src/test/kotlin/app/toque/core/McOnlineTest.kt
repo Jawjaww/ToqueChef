@@ -1,10 +1,14 @@
 package app.toque.core
 
+import app.toque.core.machine.Accessory
 import app.toque.core.recipes.McOnline
 import app.toque.core.recipes.RecipeCodec
+import app.toque.core.recipes.RecipeOrigin
+import app.toque.core.recipes.ExternalAction
 import app.toque.core.recipes.RecipeSource
 import app.toque.core.recipes.StepProgram
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -79,9 +83,10 @@ class McOnlineTest {
         assertEquals(600, s[4].machine!!.seconds)
         assertEquals(StepProgram.TOAST, s[5].machine!!.program)
         assertEquals(StepProgram.KNEAD, s[6].machine!!.program)
-        // Programme absent du Monsieur Cuisine connect : étape manuelle, signalée.
+        // Sous-vide : étape déléguée, signalée.
         assertNull(s[7].machine)
-        assertTrue(s[7].text.startsWith("Cuire sous vide.\n"))
+        assertEquals(ExternalAction.SOUS_VIDE, s[7].externalAction)
+        assertTrue(s[7].notice!!.contains("sous-vide"))
         assertEquals("Servir.", s[8].text)
 
         // Tous les réglages importés passent les règles de sécurité.
@@ -131,6 +136,49 @@ class McOnlineTest {
         assertEquals(RecipeSource.COMMUNITY, r.source)
         assertEquals(RecipeSource.COMMUNITY, RecipeCodec.decode(RecipeCodec.encode(r))!!.source)
         assertEquals(RecipeSource.IMPORTED, McOnline.parseRecipe(fixture("mc-online-recipe.json"))!!.source)
+    }
+
+    @Test fun mc3FoodProcessorIsDirect() {
+        val raw = """{"data":{"recipe":{"id":900010,"name":"Salade","source":"official","deviceTypes":["MC3.0"],"servingSizes":[{"steps":[{"name":"Trancheuse-râpe","deviceSetting":{"mode":"food_processor","settings":[{"order":0,"time":300}]}}]}]}}}"""
+        val r = McOnline.parseRecipe(raw)!!
+        assertEquals(RecipeOrigin.MC3_ADAPTED, r.origin)
+        assertEquals(raw, r.rawJson)
+        val step = r.steps.single()
+        assertNull(step.externalAction)
+        assertEquals(Accessory.FOOD_PROCESSOR, step.machine!!.accessory)
+        assertEquals(5, step.machine!!.speed)
+        assertEquals(300, step.machine!!.seconds)
+        val back = RecipeCodec.decode(RecipeCodec.encode(r))!!
+        assertEquals(raw, back.rawJson)
+        assertEquals(Accessory.FOOD_PROCESSOR, back.steps.single().machine!!.accessory)
+    }
+
+    @Test fun mc3SlowCookingIsSplitIntoPhases() {
+        val raw = """{"data":{"recipe":{"id":900011,"name":"Mijoté","deviceTypes":["MC3.0"],"servingSizes":[{"steps":[{"name":"Mijoter","deviceSetting":{"mode":"slow_cooking","settings":[{"order":0,"time":14400,"temperature":90}]}}]}]}}}"""
+        val r = McOnline.parseRecipe(raw)!!
+        assertEquals(3, r.steps.size)
+        assertEquals(listOf(5940, 5940, 2520), r.steps.map { it.machine!!.seconds })
+        assertTrue(r.steps[0].autoContinue)
+        assertTrue(r.steps[1].autoContinue)
+        assertFalse(r.steps[2].autoContinue)
+        assertEquals(90, r.steps[0].machine!!.tempC)
+    }
+
+    @Test fun mc3EggsMapToSteam() {
+        val raw = """{"data":{"recipe":{"id":900012,"name":"Œufs","deviceTypes":["MC3.0"],"servingSizes":[{"steps":[{"name":"Cuire des œufs","deviceSetting":{"mode":"cooking_eggs","size":"medium","texture":"hard","settings":[]}}]}]}}}"""
+        val r = McOnline.parseRecipe(raw)!!
+        assertEquals(StepProgram.STEAM, r.steps.single().machine!!.program)
+        assertEquals(600, r.steps.single().machine!!.seconds)
+    }
+
+    @Test fun mc3DelegatedAndExternalModes() {
+        for ((mode, action) in listOf("fermentation" to ExternalAction.FERMENTATION, "sous_vide" to ExternalAction.SOUS_VIDE)) {
+            val raw = """{"data":{"recipe":{"id":900013,"name":"Externe","deviceTypes":["MC3.0"],"servingSizes":[{"steps":[{"name":"Étape","deviceSetting":{"mode":"$mode","settings":[]}}]}]}}}"""
+            val step = McOnline.parseRecipe(raw)!!.steps.single()
+            assertNull(step.machine)
+            assertEquals(action, step.externalAction)
+            assertTrue(step.notice!!.isNotEmpty())
+        }
     }
 
     @Test fun searchPageHasTheSameEnvelope() {

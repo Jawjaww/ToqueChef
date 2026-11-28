@@ -299,9 +299,9 @@ class ControllerTest {
     @Test fun turboRules() {
         val b = Bench().ready()
         assertTrue(b.c.turboPress().ok)
-        b.step(5_000)
+        b.step(25_000)
         val turbo = b.tx.count { it[1] == Operation.TURBO.wire }
-        assertTrue("turbo limité à 3 s : $turbo", turbo in 28..31)
+        assertTrue("turbo limité à 20 s : $turbo", turbo in 198..202)
         assertTrue(b.events.any { it.type == EventType.TURBO_END })
         assertFalse(b.c.turboPress(Accessory.WHISK).ok)
         b.c.startJob(Programs.manual(1, 13, Direction.CLOCKWISE, 300_000))

@@ -25,6 +25,25 @@ import app.toque.core.protocol.Operation
 /** Recettes Lidl importées (site ou appli d'origine), communauté du site, ou recettes perso. */
 enum class RecipeSource { IMPORTED, COMMUNITY, USER }
 
+/** Appareil d'origine de la recette, pour le libellé et l'adaptation. */
+enum class RecipeOrigin { MC2, MC3_ADAPTED, USER }
+
+/** Étape qui ne peut pas être exécutée par le MC2 et doit être faite manuellement. */
+enum class ExternalAction {
+    OVEN, AIRFRYER, FRYER, FERMENTATION, SOUS_VIDE, MANUAL_GRATER, OTHER;
+
+    val label: String
+        get() = when (this) {
+            OVEN -> tr("Four")
+            AIRFRYER -> tr("Airfryer")
+            FRYER -> tr("Friteuse")
+            FERMENTATION -> tr("Fermentation")
+            SOUS_VIDE -> tr("Sous-vide")
+            MANUAL_GRATER -> tr("Râpe manuelle")
+            OTHER -> tr("Appareil externe")
+        }
+}
+
 data class Ingredient(val qty: String = "", val unit: String = "", val name: String, val note: String = "") {
     val display: String
         get() = buildString {
@@ -81,7 +100,11 @@ data class StepMachine(
                 if (tempC > 0) append(" · ").append(Mcc.celsiusForLevel(temperatureLevel)).append(" °C")
                 append(" · ").append(tr("vitesse %d", speed))
                 if (reverse) append(" · ").append(tr("inverse"))
-                if (accessory == Accessory.WHISK) append(" · ").append(tr("fouet"))
+                when (accessory) {
+                    Accessory.WHISK -> append(" · ").append(tr("fouet"))
+                    Accessory.FOOD_PROCESSOR -> append(" · ").append(tr("trancheuse-râpe"))
+                    else -> Unit
+                }
             }
         }
 
@@ -144,6 +167,14 @@ data class Step(
     val weigh: Weigh? = null,
     /** Réglage importé non vérifié : l'utilisateur doit le confirmer avant d'exécuter. */
     val needsReview: Boolean = false,
+    /** Action externe à faire hors MC2, sans commande machine. */
+    val externalAction: ExternalAction? = null,
+    /** Message court affiché avec l'étape. */
+    val notice: String? = null,
+    /** Enchaîne automatiquement l'étape suivante (mijotage par phases). */
+    val autoContinue: Boolean = false,
+    /** Pause entre deux phases automatiques. */
+    val pauseAfterMs: Long = 0,
 )
 
 data class Recipe(
@@ -166,6 +197,10 @@ data class Recipe(
     /** Note moyenne sur 5 et nombre de notes sur monsieur-cuisine.com (0 : aucune). */
     val rating: Double = 0.0,
     val ratingCount: Int = 0,
+    /** Réponse API originale de la recette MC3, jamais modifiée. */
+    val rawJson: String? = null,
+    val origin: RecipeOrigin = RecipeOrigin.MC2,
+    val adaptationNotes: List<String> = emptyList(),
 ) {
     val machineSteps: Int get() = steps.count { it.machine != null }
     val allIngredients: List<Ingredient> get() = ingredients.flatMap { it.items }
@@ -191,6 +226,9 @@ object RecipeCodec {
         "author" to r.author,
         "rating" to r.rating,
         "ratingCount" to r.ratingCount,
+        "rawJson" to r.rawJson,
+        "origin" to r.origin.name.lowercase(),
+        "adaptationNotes" to r.adaptationNotes,
         "ingredients" to r.ingredients.map { g ->
             linkedMapOf(
                 "group" to g.title,
@@ -214,6 +252,10 @@ object RecipeCodec {
                     "liquid" to w.liquid?.name?.lowercase(),
                 )
             }
+            s.externalAction?.let { m["externalAction"] = it.name.lowercase() }
+            s.notice?.let { m["notice"] = it }
+            if (s.autoContinue) m["autoContinue"] = true
+            if (s.pauseAfterMs > 0) m["pauseAfterMs"] = s.pauseAfterMs
             if (s.needsReview) m["needsReview"] = true
             m
         },
@@ -250,7 +292,13 @@ object RecipeCodec {
                     Weigh(label, g, liquid = PortionGuide.liquidFor(label))
                 } else null
             }
-            if (text.isEmpty() && mc == null) null else Step(text, mc, w, s.bool("needsReview") ?: false)
+            if (text.isEmpty() && mc == null) null else Step(
+                text, mc, w, s.bool("needsReview") ?: false,
+                externalAction = ExternalAction.values().firstOrNull { it.name.equals(s.str("externalAction"), true) },
+                notice = s.str("notice")?.trim()?.takeIf { it.isNotEmpty() },
+                autoContinue = s.bool("autoContinue") ?: false,
+                pauseAfterMs = (s["pauseAfterMs"] as? Number)?.toLong() ?: 0L,
+            )
         }
         return Recipe(
             id = id,
@@ -270,6 +318,9 @@ object RecipeCodec {
             author = m.str("author")?.trim().orEmpty(),
             rating = (m.double("rating") ?: 0.0).coerceIn(0.0, 5.0),
             ratingCount = (m.int("ratingCount") ?: 0).coerceAtLeast(0),
+            rawJson = m.str("rawJson")?.takeIf { it.isNotEmpty() },
+            origin = RecipeOrigin.values().firstOrNull { it.name.equals(m.str("origin"), true) } ?: RecipeOrigin.MC2,
+            adaptationNotes = m["adaptationNotes"].list().mapNotNull { (it as? String)?.takeIf { t -> t.isNotEmpty() } },
         )
     }
 
