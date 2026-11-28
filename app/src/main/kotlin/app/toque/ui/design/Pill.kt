@@ -30,13 +30,20 @@ class PillBackground(
     private val corner: Float = -1f,
     /** Filet lumineux intérieur, en ARGB ; 0 = pas de néon. */
     private val neon: Int = 0,
+    /** Contour en relief : coque extérieure dégradée, face intérieure plus petite. */
+    private val bevel: Boolean = false,
+    private val shellTop: Int = 0,
+    private val shellBottom: Int = 0,
 ) : Drawable() {
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rect = RectF()
+    private val faceRect = RectF()
     private var pressed = false
     private var faceShader: Shader? = null
     private var neonShader: Shader? = null
+    private var shellShader: Shader? = null
+    private var highlightShader: Shader? = null
 
     override fun isStateful(): Boolean = true
 
@@ -51,6 +58,8 @@ class PillBackground(
         super.onBoundsChange(bounds)
         faceShader = null
         neonShader = null
+        shellShader = null
+        highlightShader = null
     }
 
     override fun draw(canvas: Canvas) {
@@ -63,6 +72,59 @@ class PillBackground(
         )
         if (rect.width() <= 0f || rect.height() <= 0f) return
         val radius = if (corner >= 0f) Ui.uf(corner) else rect.height() / 2f
+
+        if (bevel) {
+            // Coque : le contour est une vraie pièce, plus claire en haut et plus dense en bas.
+            if (shellShader == null) {
+                shellShader = LinearGradient(
+                    rect.left, rect.top, rect.left, rect.bottom,
+                    intArrayOf(shellTop, shellBottom),
+                    null,
+                    Shader.TileMode.CLAMP,
+                )
+            }
+            paint.style = Paint.Style.FILL
+            paint.alpha = 255
+            paint.shader = shellShader
+            canvas.drawRoundRect(rect, radius, radius, paint)
+
+            // Face : elle est plus petite que la coque, donc le contour reste visible tout autour.
+            val faceInset = Ui.uf(3.2f)
+            faceRect.set(
+                rect.left + faceInset,
+                rect.top + faceInset,
+                rect.right - faceInset,
+                rect.bottom - faceInset,
+            )
+            val faceRadius = (radius - faceInset).coerceAtLeast(0f)
+            if (faceShader == null) {
+                faceShader = LinearGradient(
+                    faceRect.left, faceRect.top, faceRect.left, faceRect.bottom,
+                    if (pressed) intArrayOf(faceBottom, faceBottom) else intArrayOf(faceTop, faceBottom),
+                    null,
+                    Shader.TileMode.CLAMP,
+                )
+            }
+            paint.shader = faceShader
+            canvas.drawRoundRect(faceRect, faceRadius, faceRadius, paint)
+
+            // Arête supérieure éclairée : le petit trait qui donne le relief, sans flou.
+            if (highlightShader == null) {
+                val top = Color.argb(120, Color.red(T.ACCENT_HI), Color.green(T.ACCENT_HI), Color.blue(T.ACCENT_HI))
+                highlightShader = LinearGradient(
+                    faceRect.left, faceRect.top, faceRect.left, faceRect.bottom,
+                    intArrayOf(top, Color.TRANSPARENT),
+                    null,
+                    Shader.TileMode.CLAMP,
+                )
+            }
+            paint.shader = highlightShader
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = Ui.uf(1f)
+            canvas.drawRoundRect(faceRect, faceRadius, faceRadius, paint)
+            paint.shader = null
+            return
+        }
 
         // Face : lumière en haut, teinte qui s'enfonce doucement. Le shader est mis en cache :
         // aucun dégradé n'est recréé à chaque image.
@@ -153,20 +215,24 @@ object Pills {
 
     /** Action principale avec libellé : vert vif profond, encre blanche. */
     fun accent(): PillBackground = PillBackground(
-        faceTop = app.toque.core.design.Palette.CTA_TOP,
-        faceBottom = app.toque.core.design.Palette.CTA_BOTTOM,
+        faceTop = app.toque.core.design.Palette.CTA_TOP_LIGHT,
+        faceBottom = app.toque.core.design.Palette.CTA_BOTTOM_DEEP,
         border = app.toque.core.design.Palette.BLOOM_BORDER,
         corner = T.CORNER_SHARP,
-        neon = T.ACCENT_HI,
+        bevel = true,
+        shellTop = T.ACCENT_HI,
+        shellBottom = app.toque.core.design.Palette.BEVEL_BOTTOM,
     )
 
     /** Même action principale, mais en capsule : coins entièrement arrondis. */
     fun accentPill(): PillBackground = PillBackground(
-        faceTop = app.toque.core.design.Palette.CTA_TOP,
-        faceBottom = app.toque.core.design.Palette.CTA_BOTTOM,
+        faceTop = app.toque.core.design.Palette.CTA_TOP_LIGHT,
+        faceBottom = app.toque.core.design.Palette.CTA_BOTTOM_DEEP,
         border = app.toque.core.design.Palette.BLOOM_BORDER,
         corner = -1f,
-        neon = T.ACCENT_HI,
+        bevel = true,
+        shellTop = T.ACCENT_HI,
+        shellBottom = app.toque.core.design.Palette.BEVEL_BOTTOM,
     )
 
     /**
@@ -179,7 +245,9 @@ object Pills {
         border = app.toque.core.design.Palette.BLOOM_BORDER,
         focusColour = T.ON_BLOOM,
         corner = -1f,
-        neon = T.ACCENT_HI,
+        bevel = true,
+        shellTop = T.ACCENT_HI,
+        shellBottom = app.toque.core.design.Palette.BLOOM_DEEP_PRESSED,
     )
 
     /** Bouton d'accueil de la barre : même famille, coins courts. */
@@ -188,7 +256,9 @@ object Pills {
         faceBottom = app.toque.core.design.Palette.START_BOTTOM,
         border = app.toque.core.design.Palette.BLOOM_BORDER,
         corner = 8f,
-        neon = T.ACCENT_HI,
+        bevel = true,
+        shellTop = T.ACCENT_HI,
+        shellBottom = app.toque.core.design.Palette.BEVEL_BOTTOM,
     )
 
     fun secondary(): PillBackground = PillBackground(

@@ -40,6 +40,11 @@ object Palette {
     /** Dégradé des boutons avec libellé : vert du milieu, plus profond en bas. */
     val CTA_TOP = 0xFF00B85C.toInt()
     val CTA_BOTTOM = 0xFF00A651.toInt()
+    /** Face principale plus lumineuse, pour un dégradé franchement clair → profond. */
+    val CTA_TOP_LIGHT = 0xFF20D16F.toInt()
+    val CTA_BOTTOM_DEEP = 0xFF007A3D.toInt()
+    /** Bas de la coque en relief : plus dense que la face. */
+    val BEVEL_BOTTOM = 0xFF006B35.toInt()
     val CTA_TOP_PRESSED = 0xFF00A651.toInt()
     val CTA_BOTTOM_PRESSED = 0xFF008C45.toInt()
     /** Encre posée sur les aplats vifs : blanche, plus claire que le vert. */
