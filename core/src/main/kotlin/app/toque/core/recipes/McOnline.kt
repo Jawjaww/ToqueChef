@@ -133,7 +133,9 @@ object McOnline {
         plain(r.str("description"))?.let { notes += it }
         plain(r.str("hintsAndTips"))?.let { notes += it }
 
-        val evidence = "$title ${plain(r.str("description")).orEmpty()} ${categories.joinToString(" ")}"
+        val ingredientGroups = ingredients(size)
+        val evidence = "$title ${plain(r.str("description")).orEmpty()} ${categories.joinToString(" ")} " +
+            ingredientGroups.flatMap { g -> g.items.map { it.name } }.joinToString(" ")
         val rawSteps = size["steps"].list().map { it.obj() }
         // Cible MC3 : passthrough strict, aucune règle MC2, aucune commande machine adaptée.
         val steps = if (target == DeviceTarget.MC3) {
@@ -168,7 +170,7 @@ object McOnline {
             prepMinutes = r.int("preparationDuration") ?: 0,
             totalMinutes = r.int("duration") ?: 0,
             difficulty = (r.int("complexityLevel") ?: 1).coerceIn(1, 3),
-            ingredients = ingredients(size),
+            ingredients = ingredientGroups,
             steps = steps,
             source = if (r.str("source").orEmpty().equals("member", ignoreCase = true)) {
                 RecipeSource.COMMUNITY
