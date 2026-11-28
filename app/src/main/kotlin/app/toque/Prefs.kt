@@ -116,6 +116,13 @@ class Prefs(context: Context) {
             p.edit().putBoolean("autoSync", v).commit()
         }
 
+    /** Ajoute les recettes communautaires du site aux recettes officielles. */
+    var onlineCommunity: Boolean
+        get() = p.getBoolean("onlineCommunity", false)
+        set(v) {
+            p.edit().putBoolean("onlineCommunity", v).commit()
+        }
+
     var lastSyncMs: Long
         get() = p.getLong("lastSyncMs", 0)
         set(v) {

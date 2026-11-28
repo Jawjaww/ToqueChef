@@ -22,8 +22,8 @@ import app.toque.core.protocol.Direction
 import app.toque.core.protocol.Mcc
 import app.toque.core.protocol.Operation
 
-/** Recettes Lidl importées (site monsieur-cuisine.com ou appli d'origine) ; USER : réservé aux recettes perso. */
-enum class RecipeSource { IMPORTED, USER }
+/** Recettes Lidl importées (site ou appli d'origine), communauté du site, ou recettes perso. */
+enum class RecipeSource { IMPORTED, COMMUNITY, USER }
 
 data class Ingredient(val qty: String = "", val unit: String = "", val name: String, val note: String = "") {
     val display: String

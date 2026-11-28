@@ -30,8 +30,17 @@ object McOnline {
     fun headers(language: String): Map<String, String> =
         linkedMapOf("Accept" to "application/json", "Accept-Language" to language, "device-type" to "web")
 
-    fun listUrl(page: Int): String =
-        "$API/api/v2/recipes/page/$page/size/$PAGE_SIZE?filters%5BdeviceTypes%5D%5B%5D=$DEVICE&filters%5Bsource%5D%5B%5D=official"
+    /** Source du catalogue demandé au site. */
+    enum class SourceFilter { OFFICIAL, COMMUNITY, ALL }
+
+    fun listUrl(page: Int, source: SourceFilter = SourceFilter.OFFICIAL): String {
+        val base = "$API/api/v2/recipes/page/$page/size/$PAGE_SIZE?filters%5BdeviceTypes%5D%5B%5D=$DEVICE"
+        return when (source) {
+            SourceFilter.OFFICIAL -> "$base&filters%5Bsource%5D%5B%5D=official"
+            SourceFilter.COMMUNITY -> "$base&filters%5Bsource%5D%5B%5D=member"
+            SourceFilter.ALL -> base
+        }
+    }
 
     fun recipeUrl(apiId: Long): String = "$API/api/v2/recipes/$apiId"
 
@@ -131,7 +140,11 @@ object McOnline {
             difficulty = (r.int("complexityLevel") ?: 1).coerceIn(1, 3),
             ingredients = ingredients(size),
             steps = steps,
-            source = RecipeSource.IMPORTED,
+            source = if (r.str("source").orEmpty().equals("member", ignoreCase = true)) {
+                RecipeSource.COMMUNITY
+            } else {
+                RecipeSource.IMPORTED
+            },
             image = thumb?.trim().orEmpty(),
             notes = notes.joinToString("\n\n"),
             author = r["author"].obj().str("name")?.trim().orEmpty(),

@@ -186,6 +186,12 @@ class SettingsPageScreen(a: MainActivity, private val page: SettingsPage) : Scre
         b2.addView(Ui.button(c, tr("Ouvrir l'appli d'origine"), Ui.Style.GHOST, Icon.Kind.LINK, height = 52) { a.openVendorApp() })
         card.addView(b2, Ui.lp(t = 6))
         card.addView(w.toggle(c, tr("Synchro automatique chaque nuit"), a.prefs.autoSync) { a.prefs.autoSync = it }, Ui.lp(t = 10))
+        card.addView(w.toggle(c, tr("Inclure les recettes de la communauté"), a.prefs.onlineCommunity) {
+            a.prefs.onlineCommunity = it
+            refreshSync()
+        }, Ui.lp(t = 8))
+        card.addView(Ui.text(c, tr("Les recettes communautaires ne sont pas officielles : leurs réglages sont à vérifier. Les désactiver les retire au prochain sync."),
+            16f, Ui.TEXT3).apply { setLineSpacing(0f, 1.1f) }, Ui.lp(t = 4))
         refreshSync()
     }
 

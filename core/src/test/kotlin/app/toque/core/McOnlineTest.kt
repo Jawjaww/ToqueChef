@@ -2,6 +2,7 @@ package app.toque.core
 
 import app.toque.core.recipes.McOnline
 import app.toque.core.recipes.RecipeCodec
+import app.toque.core.recipes.RecipeSource
 import app.toque.core.recipes.StepProgram
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -118,5 +119,25 @@ class McOnlineTest {
         assertEquals("en-US", McOnline.languageFor("en"))
         assertTrue(McOnline.listUrl(2).contains("/page/2/size/100?"))
         assertTrue(McOnline.listUrl(1).contains("MC2.0"))
+        assertTrue(McOnline.listUrl(1, McOnline.SourceFilter.OFFICIAL).contains("source%5D%5B%5D=official"))
+        assertTrue(McOnline.listUrl(1, McOnline.SourceFilter.COMMUNITY).contains("source%5D%5B%5D=member"))
+        assertTrue(!McOnline.listUrl(1, McOnline.SourceFilter.ALL).contains("source"))
+    }
+
+    @Test fun communitySourceIsPreserved() {
+        val r = McOnline.parseRecipe(
+            """{"data":{"recipe":{"id":900004,"name":"Recette membre","source":"member"}}}""",
+        )!!
+        assertEquals(RecipeSource.COMMUNITY, r.source)
+        assertEquals(RecipeSource.COMMUNITY, RecipeCodec.decode(RecipeCodec.encode(r))!!.source)
+        assertEquals(RecipeSource.IMPORTED, McOnline.parseRecipe(fixture("mc-online-recipe.json"))!!.source)
+    }
+
+    @Test fun searchPageHasTheSameEnvelope() {
+        val p = McOnline.parsePage(
+            """{"data":{"total":1,"totalPage":1,"recipes":[{"id":42,"name":"Recherche","lastUpdated":"2026-01-01 10:00:00"}]}}""",
+        )
+        assertEquals(1, p.total)
+        assertEquals(42L, p.entries.single().apiId)
     }
 }
