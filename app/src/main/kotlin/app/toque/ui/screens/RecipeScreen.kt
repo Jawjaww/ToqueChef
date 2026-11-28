@@ -55,6 +55,13 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
                 Ui.text(c, tr("Monsieur Cuisine Smart adaptée pour le Connect"), 20f, Ui.ACCENT, Ui.MEDIUM),
                 Ui.lp(Ui.MATCH, Ui.WRAP, b = 8),
             )
+            if (recipe.adaptationNotes.isNotEmpty()) {
+                card.addView(
+                    Ui.text(c, recipe.adaptationNotes.joinToString("\n"), 20f, Ui.TEXT2)
+                        .apply { setLineSpacing(0f, 1.1f) },
+                    Ui.lp(Ui.MATCH, Ui.WRAP, b = 8),
+                )
+            }
         }
         if (recipe.ingredients.isNotEmpty()) {
             card.addView(
