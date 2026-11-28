@@ -73,6 +73,8 @@ data class JobSpec(
     val cyclic: Boolean,
     val accessory: Accessory = Accessory.BLADE,
     val hotBlendConfirmed: Boolean = false,
+    /** Fermentation Yaourt : durée longue et chauffe sans brassage. */
+    val ferment: Boolean = false,
 )
 
 /** Raison précise d'un refus, affichable telle quelle. */
@@ -88,6 +90,8 @@ object Limits {
     const val MAX_MS_KNEAD = 120_000L
     const val MAX_MS_TOAST = 840_000L
     const val MAX_MS_TURBO_PRESS = 20_000L
+    const val MAX_MS_FERMENT = 12 * 3600_000L
+    const val MAX_C_FERMENT = 45
     const val MIN_MS = 1_000L
 }
 
@@ -104,6 +108,7 @@ object SafetyPolicy {
         accessory: Accessory,
         actualTemperatureC: Int?,
         hotBlendConfirmed: Boolean,
+        allowNoStir: Boolean = false,
     ): List<Violation> {
         val v = ArrayList<Violation>(2)
         if (setting.speed !in 0..10) v += Violation("speed_range", tr("Vitesse hors plage (0 à 10)"))
@@ -123,7 +128,8 @@ object SafetyPolicy {
 
         when (kind) {
             JobKind.MANUAL -> {
-                if (setting.speed < 1) v += Violation("speed_min", tr("Vitesse minimale : 1"))
+                if (setting.speed < 1 && !(allowNoStir && setting.heated))
+                    v += Violation("speed_min", tr("Vitesse minimale : 1"))
                 if (setting.heated && setting.speed > Limits.MAX_SPEED_HEATED)
                     v += Violation("heated_speed", tr("En chauffe, vitesse %d maximum", Limits.MAX_SPEED_HEATED))
                 if (setting.direction == Direction.COUNTER_CLOCKWISE && setting.speed > Limits.MAX_SPEED_REVERSE)
@@ -161,6 +167,7 @@ object SafetyPolicy {
 
     /** Durée maximale autorisée pour un travail, d'après son réglage le plus rapide. */
     fun maxDurationMs(spec: JobSpec): Long {
+        if (spec.ferment) return Limits.MAX_MS_FERMENT
         val fastest = spec.phases.maxOfOrNull { it.setting.speed } ?: 0
         val base = if (fastest > 6) Limits.MAX_MS_HIGH_SPEED else Limits.MAX_MS_DEFAULT
         return when (spec.kind) {
@@ -177,11 +184,18 @@ object SafetyPolicy {
         if (spec.kind != JobKind.REST && spec.phases.all { it.setting.isRest })
             v += Violation("only_rest", tr("Aucune phase active"))
         if (spec.totalMs < Limits.MIN_MS) v += Violation("too_short", tr("Durée trop courte"))
+        if (spec.ferment) {
+            if (spec.phases.size != 1) v += Violation("ferment_phases", tr("Fermentation : une seule phase"))
+            val s = spec.phases.firstOrNull()?.setting
+            if (s != null && (s.speed != 0 || !s.heated || s.temperatureC > Limits.MAX_C_FERMENT)) {
+                v += Violation("ferment", tr("Fermentation : lame arrêtée, %d °C maximum", Limits.MAX_C_FERMENT))
+            }
+        }
         val max = maxDurationMs(spec)
         if (spec.totalMs > max) v += Violation("too_long", tr("Durée maximale : %s", formatDuration(max)))
         for (p in spec.phases) {
             if (p.durationMs <= 0) v += Violation("phase_duration", tr("Phase de durée nulle"))
-            for (x in checkSetting(p.setting, spec.kind, spec.accessory, actualTemperatureC, spec.hotBlendConfirmed))
+            for (x in checkSetting(p.setting, spec.kind, spec.accessory, actualTemperatureC, spec.hotBlendConfirmed, spec.ferment))
                 if (v.none { it.code == x.code }) v += x
         }
         return v
@@ -277,6 +291,18 @@ object Programs {
      * Repos : la machine est à l'arrêt (moteur et chauffe coupés), le minuteur continue. Sert de
      * phase finale à une cuisson par absorption, où l'on n'ouvre pas le couvercle.
      */
+    /** Yaourt Connect : 37 ou 45 °C, sans brassage, 6 à 12 h. */
+    fun yogurt(durationMs: Long = 8 * 3600_000L, tempC: Int = 37) = JobSpec(
+        kind = JobKind.MANUAL,
+        label = tr("Yaourt"),
+        phases = listOf(
+            Phase(Setting(Operation.STANDARD, 0, Mcc.levelAtMost(tempC), CW), durationMs),
+        ),
+        totalMs = durationMs,
+        cyclic = false,
+        ferment = true,
+    )
+
     fun rest(durationMs: Long = 10 * 60_000L) = JobSpec(
         kind = JobKind.REST,
         label = tr("Repos"),

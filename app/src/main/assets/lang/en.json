@@ -208,7 +208,6 @@
   "Farine": "Flour",
   "Favori": "Favourite",
   "Favoris": "Favourites",
-  "Fermentation : à réaliser dans un appareil externe (yaourtière, four à 40 °C, etc.).": "Fermentation: do it in an external appliance (yoghurt maker, 40 °C oven, etc.).",
   "Fermer": "Close",
   "Fermez et verrouillez le couvercle": "Close and lock the lid",
   "Fin à %s": "Ends at %s",
@@ -646,5 +645,16 @@
   "Fermentation": "Fermentation",
   "Sous-vide": "Sous-vide",
   "Râpe manuelle": "Manual grater",
-  "Appareil externe": "External appliance"
+  "Appareil externe": "External appliance",
+  "Température ajustée de 40 à 37 °C : fermentation plus lente, résultat possiblement plus tendre ou crémeux.": "Temperature adjusted from 40 to 37 °C: slower fermentation, possibly softer or creamier result.",
+  "Température ajustée de 40 à 45 °C : fermentation plus rapide ; surveillez la prise.": "Temperature adjusted from 40 to 45 °C: faster fermentation; watch the setting.",
+  "Fermentation hors table MC2 : à réaliser dans un appareil externe.": "Fermentation outside the MC2 table: do it in an external appliance.",
+  "Durée de fermentation absente : 6 h appliquées.": "Fermentation duration missing: 6 h applied.",
+  "Durée de fermentation ramenée à 6 h minimum.": "Fermentation duration set to a 6 h minimum.",
+  "Durée de fermentation ramenée à 12 h maximum.": "Fermentation duration capped at 12 h.",
+  "Fermentation : une seule phase": "Fermentation: a single phase",
+  "Fermentation : lame arrêtée, %d °C maximum": "Fermentation: blade stopped, %d °C maximum",
+  "Yaourt": "Yoghurt",
+  "Recette MC3 importée en passthrough : aucune adaptation MC2 appliquée.": "MC3 recipe imported as passthrough: no MC2 adaptation applied.",
+  "Monsieur Cuisine Smart (passthrough)": "Monsieur Cuisine Smart (passthrough)"
 }

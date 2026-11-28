@@ -63,6 +63,7 @@ enum class StepProgram(val key: String, val kind: JobKind) {
     KNEAD("petrir", JobKind.KNEAD),
     STEAM("vapeur", JobKind.STEAM),
     TOAST("rissoler", JobKind.TOAST),
+    FERMENT("fermenter", JobKind.MANUAL),
     TURBO("turbo", JobKind.TURBO);
 
     companion object {
@@ -94,6 +95,8 @@ data class StepMachine(
             StepProgram.KNEAD -> JobKind.KNEAD.label + " " + SafetyPolicy.formatDuration(seconds * 1000L)
             StepProgram.STEAM -> JobKind.STEAM.label + " " + SafetyPolicy.formatDuration(seconds * 1000L)
             StepProgram.TOAST -> JobKind.TOAST.label + " " + SafetyPolicy.formatDuration(seconds * 1000L)
+            StepProgram.FERMENT -> tr("Yaourt") + " " + SafetyPolicy.formatDuration(seconds * 1000L) +
+                if (tempC > 0) " · $tempC °C" else ""
             StepProgram.REST -> tr("Repos") + " " + SafetyPolicy.formatDuration(seconds * 1000L)
             StepProgram.MANUAL -> buildString {
                 append(SafetyPolicy.formatDuration(seconds * 1000L))
@@ -121,6 +124,7 @@ data class StepMachine(
             StepProgram.KNEAD -> Programs.knead(ms, if (speed > 0) speed else 4).copy(label = label)
             StepProgram.STEAM -> Programs.steam(ms).copy(label = label)
             StepProgram.TOAST -> Programs.toast(ms, stir).copy(label = label)
+            StepProgram.FERMENT -> Programs.yogurt(ms, tempC).copy(label = label)
             StepProgram.REST -> Programs.rest(ms).copy(label = label)
             StepProgram.TURBO -> null
         }
@@ -200,6 +204,7 @@ data class Recipe(
     /** Réponse API originale de la recette MC3, jamais modifiée. */
     val rawJson: String? = null,
     val origin: RecipeOrigin = RecipeOrigin.MC2,
+    val target: app.toque.core.robot.DeviceTarget = app.toque.core.robot.DeviceTarget.MC2,
     val adaptationNotes: List<String> = emptyList(),
 ) {
     val machineSteps: Int get() = steps.count { it.machine != null }
@@ -228,6 +233,7 @@ object RecipeCodec {
         "ratingCount" to r.ratingCount,
         "rawJson" to r.rawJson,
         "origin" to r.origin.name.lowercase(),
+        "target" to r.target.name.lowercase(),
         "adaptationNotes" to r.adaptationNotes,
         "ingredients" to r.ingredients.map { g ->
             linkedMapOf(
@@ -320,6 +326,8 @@ object RecipeCodec {
             ratingCount = (m.int("ratingCount") ?: 0).coerceAtLeast(0),
             rawJson = m.str("rawJson")?.takeIf { it.isNotEmpty() },
             origin = RecipeOrigin.values().firstOrNull { it.name.equals(m.str("origin"), true) } ?: RecipeOrigin.MC2,
+            target = app.toque.core.robot.DeviceTarget.values().firstOrNull { it.name.equals(m.str("target"), true) }
+                ?: app.toque.core.robot.DeviceTarget.MC2,
             adaptationNotes = m["adaptationNotes"].list().mapNotNull { (it as? String)?.takeIf { t -> t.isNotEmpty() } },
         )
     }
@@ -381,6 +389,7 @@ fun StepMachine.toSetting(): Setting = Setting(
         StepProgram.KNEAD -> Operation.KNEAD
         StepProgram.STEAM -> Operation.STEAM
         StepProgram.TOAST -> Operation.TOAST
+        StepProgram.FERMENT -> Operation.STANDARD
         StepProgram.REST -> Operation.STOP
         StepProgram.TURBO -> Operation.TURBO
     },

@@ -369,7 +369,7 @@ class MachineController(
         if (hotBlendConfirmed && !j.spec.hotBlendConfirmed) j.spec = j.spec.copy(hotBlendConfirmed = true)
         val v = ArrayList(baseChecks(now))
         if (!j.phase.setting.isRest)
-            v += SafetyPolicy.checkSetting(j.phase.setting, j.spec.kind, j.spec.accessory, actualTemp(), j.spec.hotBlendConfirmed)
+            v += SafetyPolicy.checkSetting(j.phase.setting, j.spec.kind, j.spec.accessory, actualTemp(), j.spec.hotBlendConfirmed, j.spec.ferment)
         if (v.isNotEmpty()) return Verdict.refuse(v)
         j.state = JobState.STARTING
         j.barrier = Barrier(seq, now)
@@ -579,7 +579,7 @@ class MachineController(
         val s = j.phase.setting
         if (s.isRest) return true
         val v = ArrayList(baseChecks(now))
-        v += SafetyPolicy.checkSetting(s, j.spec.kind, j.spec.accessory, actualTemp(), j.spec.hotBlendConfirmed)
+        v += SafetyPolicy.checkSetting(s, j.spec.kind, j.spec.accessory, actualTemp(), j.spec.hotBlendConfirmed, j.spec.ferment)
         if (v.isEmpty()) return true
         val reason = if (latest?.lidOpen == true) PauseReason.LID else PauseReason.SAFETY
         pauseJob(j, reason, now, v.first().message)

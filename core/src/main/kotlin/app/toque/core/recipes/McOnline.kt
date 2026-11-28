@@ -13,6 +13,10 @@ import app.toque.core.machine.EggDoneness
 import app.toque.core.machine.EggPilot
 import app.toque.core.machine.EggSize
 import app.toque.core.machine.PortionGuide
+import app.toque.core.recipes.adapt.AdaptedStep
+import app.toque.core.recipes.adapt.Mc3Adapter
+import app.toque.core.recipes.adapt.RawStep
+import app.toque.core.robot.DeviceTarget
 import kotlin.math.ceil
 
 /**
@@ -106,7 +110,7 @@ object McOnline {
     }
 
     /** Fiche complète (réponse de [recipeUrl]) convertie en recette Toque ; null si inutilisable. */
-    fun parseRecipe(json: String): Recipe? {
+    fun parseRecipe(json: String, target: DeviceTarget = DeviceTarget.MC2): Recipe? {
         val r = Json.parse(json).obj()["data"].obj()["recipe"].obj()
         val apiId = r["id"].long() ?: return null
         val title = r.str("name")?.trim().orEmpty()
@@ -129,13 +133,25 @@ object McOnline {
         plain(r.str("description"))?.let { notes += it }
         plain(r.str("hintsAndTips"))?.let { notes += it }
 
-        val steps = steps(size["steps"].list().map { it.obj() })
+        val evidence = "$title ${plain(r.str("description")).orEmpty()} ${categories.joinToString(" ")}"
+        val rawSteps = size["steps"].list().map { it.obj() }
+        // Cible MC3 : passthrough strict, aucune règle MC2, aucune commande machine adaptée.
+        val steps = if (target == DeviceTarget.MC3) {
+            rawSteps.sortedBy { it.int("order") ?: 0 }.mapNotNull { s ->
+                val text = s.str("description")?.trim().orEmpty().ifEmpty { s.str("name")?.trim().orEmpty() }
+                text.takeIf { it.isNotEmpty() }?.let { Step(it) }
+            }
+        } else {
+            steps(rawSteps, target, evidence)
+        }
         if (steps.isEmpty()) plain(size.str("instruction"))?.let { notes += it }
 
         val devices = r["deviceTypes"].list().mapNotNull { (it as? String)?.trim() }
         val origin = if (devices.contains("MC3.0") && !devices.contains("MC2.0")) RecipeOrigin.MC3_ADAPTED else RecipeOrigin.MC2
         val adaptationNotes = ArrayList<String>()
-        if (origin == RecipeOrigin.MC3_ADAPTED) {
+        if (origin == RecipeOrigin.MC3_ADAPTED && target == DeviceTarget.MC3) {
+            adaptationNotes += tr("Recette MC3 importée en passthrough : aucune adaptation MC2 appliquée.")
+        } else if (origin == RecipeOrigin.MC3_ADAPTED) {
             adaptationNotes += tr("Recette Monsieur Cuisine Smart (MC3) adaptée pour le Connect.")
         }
         for (action in steps.mapNotNull { it.externalAction }.distinct()) {
@@ -166,6 +182,7 @@ object McOnline {
             ratingCount = (r.int("totalRating") ?: 0).coerceAtLeast(0),
             rawJson = json,
             origin = origin,
+            target = target,
             adaptationNotes = adaptationNotes,
         )
     }
@@ -245,7 +262,7 @@ object McOnline {
      * qui suit l'étape décrivant le geste : on le rattache à cette étape quand elle n'a pas déjà
      * un réglage. Tout réglage importé est à vérifier par l'utilisateur avant d'être lancé.
      */
-    private fun steps(raw: List<Map<String, Any?>>): List<Step> {
+    private fun steps(raw: List<Map<String, Any?>>, target: DeviceTarget, evidence: String): List<Step> {
         val out = ArrayList<Step>()
         for (s in raw.sortedBy { it.int("order") ?: 0 }) {
             val description = s.str("description")?.trim().orEmpty()
@@ -332,16 +349,36 @@ object McOnline {
                 continue
             }
 
-            if (mode == "fermentation" || mode == "sous_vide" || mode == "precleaning") {
-                val action = when (mode) {
-                    "fermentation" -> ExternalAction.FERMENTATION
-                    "sous_vide" -> ExternalAction.SOUS_VIDE
-                    else -> ExternalAction.OTHER
+            if (mode == "fermentation") {
+                val seconds = (settings.firstOrNull()?.int("time") ?: 0).coerceAtLeast(0)
+                val temp = settings.firstOrNull()?.int("temperature") ?: 0
+                val adapted = Mc3Adapter.adaptFermentation(
+                    RawStep(mode, temp, seconds, "$baseText $evidence"), target,
+                ).first()
+                if (adapted.delegated) {
+                    out += Step(
+                        baseText.ifEmpty { tr("Fermentation") },
+                        externalAction = ExternalAction.FERMENTATION,
+                        needsReview = true,
+                        notice = adapted.message,
+                    )
+                } else {
+                    out += Step(
+                        baseText.ifEmpty { tr("Yaourt") },
+                        machine = StepMachine(StepProgram.FERMENT, seconds = adapted.seconds, tempC = adapted.temperatureC),
+                        needsReview = false,
+                        notice = adapted.message,
+                    )
                 }
-                val detail = when (mode) {
-                    "fermentation" -> tr("Fermentation : à réaliser dans un appareil externe (yaourtière, four à 40 °C, etc.).")
-                    "sous_vide" -> tr("Sous-vide : utilisez un sac adapté et un équipement externe ; le MC2 ne réalise pas le bain sous-vide.")
-                    else -> tr("Nettoyage du bol : réalisez-le manuellement, le MC2 ne pilote pas ce programme.")
+                continue
+            }
+
+            if (mode == "sous_vide" || mode == "precleaning") {
+                val action = if (mode == "sous_vide") ExternalAction.SOUS_VIDE else ExternalAction.OTHER
+                val detail = if (mode == "sous_vide") {
+                    tr("Sous-vide : utilisez un sac adapté et un équipement externe ; le MC2 ne réalise pas le bain sous-vide.")
+                } else {
+                    tr("Nettoyage du bol : réalisez-le manuellement, le MC2 ne pilote pas ce programme.")
                 }
                 out += Step(baseText.ifEmpty { action.label }, externalAction = action, needsReview = true, notice = detail)
                 continue

@@ -51,8 +51,13 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
         // Carte blanche à gauche : les entrées de la fiche, puis le vert tout en bas.
         val card = CookingCard(c)
         if (recipe.origin == app.toque.core.recipes.RecipeOrigin.MC3_ADAPTED) {
+            val label = if (recipe.target == app.toque.core.robot.DeviceTarget.MC3) {
+                tr("Monsieur Cuisine Smart (passthrough)")
+            } else {
+                tr("Monsieur Cuisine Smart adaptée pour le Connect")
+            }
             card.addView(
-                Ui.text(c, tr("Monsieur Cuisine Smart adaptée pour le Connect"), 20f, Ui.ACCENT, Ui.MEDIUM),
+                Ui.text(c, label, 20f, Ui.ACCENT, Ui.MEDIUM),
                 Ui.lp(Ui.MATCH, Ui.WRAP, b = 8),
             )
             if (recipe.adaptationNotes.isNotEmpty()) {

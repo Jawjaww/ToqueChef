@@ -116,6 +116,15 @@ class Prefs(context: Context) {
             p.edit().putBoolean("autoSync", v).commit()
         }
 
+    /** Cible d'interprétation des recettes : Connect MC2 ou Smart MC3. */
+    var deviceTarget: app.toque.core.robot.DeviceTarget
+        get() = runCatching {
+            app.toque.core.robot.DeviceTarget.valueOf(p.getString("deviceTarget", "MC2") ?: "MC2")
+        }.getOrDefault(app.toque.core.robot.DeviceTarget.MC2)
+        set(v) {
+            p.edit().putString("deviceTarget", v.name).commit()
+        }
+
     /** Ajoute les recettes communautaires du site aux recettes officielles. */
     var onlineCommunity: Boolean
         get() = p.getBoolean("onlineCommunity", false)
