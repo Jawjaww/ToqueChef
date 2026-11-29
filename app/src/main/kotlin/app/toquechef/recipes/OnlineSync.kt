@@ -40,7 +40,9 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
         if (!running.compareAndSet(false, true)) return LidlSync.Report(false, tr("Synchronisation déjà en cours"))
         try {
             return finish(run(progress))
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
+            // Throwable, pas Exception : une erreur de la bibliothèque (NoSuchMethodError sur
+            // Android 6, par exemple) doit devenir un message, jamais la mort du processus.
             log.crash("synchro", e)
             return finish(LidlSync.Report(false, tr("Synchronisation impossible : %s", e.message ?: e.toString())))
         } finally {
@@ -68,7 +70,7 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
                     return LidlSync.Report(false, tr("Serveur de recettes injoignable : %s", e.message ?: e.toString()))
                 }
                 pages = p.totalPages.coerceIn(1, 1000)
-                for (e in p.entries) entriesById.putIfAbsent(e.apiId, e)
+                for (e in p.entries) entriesById.getOrPut(e.apiId) { e }
                 progress(tr("Liste des recettes… %s %d / %d", device, page, pages))
                 page++
                 pause(300)

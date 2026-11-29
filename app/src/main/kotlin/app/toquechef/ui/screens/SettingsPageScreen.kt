@@ -256,6 +256,7 @@ class SettingsPageScreen(a: MainActivity, private val page: SettingsPage) : Scre
             Item(tr("Bouton rotatif"), tr("Molette"), Icon.Kind.SETTINGS) { a.push(KnobScreen(a)) },
             Item(tr("Journal"), tr("Activité"), Icon.Kind.BOOK) { a.push(LogScreen(a)) },
             Item(tr("Android"), tr("Réglages système"), Icon.Kind.SETTINGS) { a.openAndroidSettings() },
+            Item(tr("Écran d'accueil"), "ToqueChef", Icon.Kind.HOME) { a.openHomeSettings() },
             Item(tr("Appli d'origine"), tr("Revenir"), Icon.Kind.BACK) { restoreVendor() },
         )
         // Largeur fixe : une rangée incomplète garde des tuiles de la même taille.
@@ -433,12 +434,22 @@ class SettingsPageScreen(a: MainActivity, private val page: SettingsPage) : Scre
         syncing = true
         syncText?.text = tr("Synchronisation en cours… (quelques minutes)")
         Thread {
-            val r = if (online) OnlineSync(a, a.prefs, a.app.recipes, a.app.log).sync { msg -> view.post { syncText?.text = msg } }
-            else LidlSync(a, a.prefs, a.app.recipes, a.app.log).importNow { msg -> view.post { syncText?.text = msg } }
-            view.post {
-                syncing = false
-                refreshSync()
-                a.toast(r.message, if (r.ok) Ui.OK else Ui.WARN)
+            try {
+                val r = if (online) OnlineSync(a, a.prefs, a.app.recipes, a.app.log).sync { msg -> view.post { syncText?.text = msg } }
+                else LidlSync(a, a.prefs, a.app.recipes, a.app.log).importNow { msg -> view.post { syncText?.text = msg } }
+                view.post {
+                    syncing = false
+                    refreshSync()
+                    a.toast(r.message, if (r.ok) Ui.OK else Ui.WARN)
+                }
+            } catch (e: Throwable) {
+                // Filet du filet : même un plantage de la synchro ne doit pas fermer l'appli.
+                a.app.log.crash("synchro", e)
+                a.runOnUiThread {
+                    syncing = false
+                    refreshSync()
+                    a.toast(tr("Synchronisation impossible : %s", e.message ?: e.toString()), Ui.WARN)
+                }
             }
         }.start()
     }

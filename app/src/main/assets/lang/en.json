@@ -669,5 +669,8 @@
   "Ce clavier ne peut pas être choisi d'ici.": "This keyboard cannot be selected from here.",
   "Cette action demande l'accès root (Magisk).": "This action requires root access (Magisk).",
   "Le clavier n'a pas pu être changé : %s": "The keyboard could not be changed: %s",
-  "La boucle de la base moteur ne répond plus : arrêt d'urgence": "The motor base loop is no longer responding: emergency stop"
+  "La boucle de la base moteur ne répond plus : arrêt d'urgence": "The motor base loop is no longer responding: emergency stop",
+  "Import impossible : %s": "Import failed: %s",
+  "Écran d'accueil": "Home screen",
+  "Choisis ToqueChef comme écran d'accueil : le robot y reviendra même après un plantage.": "Choose ToqueChef as your home app: the robot will come back to it even after a crash."
 }

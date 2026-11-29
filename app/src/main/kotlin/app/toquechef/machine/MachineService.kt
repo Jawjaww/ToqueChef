@@ -68,6 +68,9 @@ class MachineService : Service() {
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             try {
+                // Marque le plantage : le service est relancé par Android (START_STICKY) et
+                // ramènera l'interface, au lieu de laisser l'appli d'origine reprendre l'écran.
+                prefs.crashAt = System.currentTimeMillis()
                 loop?.emergencyStop()
                 log.crash("machine", error)
             } catch (_: Throwable) {
@@ -76,6 +79,36 @@ class MachineService : Service() {
         }
         startForeground(NOTIFICATION_ID, notification(tr("Base moteur"), tr("Démarrage…")))
         createLoop()
+        maybeRelaunchAfterCrash()
+    }
+
+    /**
+     * L'appli vient de mourir d'une exception non rattrapée : Android recrée ce service, mais rien
+     * ne ramène l'interface — l'écran d'accueil (l'appli d'origine) reprend la main. On relance donc
+     * ToqueChef, avec un plafond de trois relances par deux minutes pour ne pas boucler si elle
+     * plante au démarrage.
+     */
+    private fun maybeRelaunchAfterCrash() {
+        val now = System.currentTimeMillis()
+        val crashed = prefs.crashAt
+        if (crashed <= 0 || now - crashed !in 1..15_000L) return
+        prefs.crashAt = 0
+        if (now - prefs.relaunchAt > 120_000L) prefs.relaunchCount = 0
+        if (prefs.relaunchCount >= 3) {
+            log.write("machine", "relance après plantage ignorée : trois de suite")
+            return
+        }
+        prefs.relaunchAt = now
+        prefs.relaunchCount += 1
+        Handler(Looper.getMainLooper()).postDelayed({
+            if (MainActivity.visible) return@postDelayed
+            try {
+                startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                log.write("machine", "interface relancée après un plantage")
+            } catch (t: Throwable) {
+                log.write("machine", "relance impossible : $t")
+            }
+        }, 1_200)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY

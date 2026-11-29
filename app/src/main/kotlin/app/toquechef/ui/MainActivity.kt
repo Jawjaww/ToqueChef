@@ -234,6 +234,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        visible = true
         immersive()
         prefs.returnBubble = false
         ReturnBubble.stop(this)
@@ -241,6 +242,7 @@ class MainActivity : Activity() {
     }
 
     override fun onStop() {
+        visible = false
         knobReset()
         // Une calibration interrompue ne doit pas continuer à avaler les touches au retour.
         knobListener = null
@@ -956,8 +958,45 @@ class MainActivity : Activity() {
         }.start()
     }
 
+    /**
+     * Ouvre l'écran Android « Application d'accueil ». Choisir ToqueChef évite de retomber sur
+     * l'appli d'origine après un plantage : Android relance directement l'accueil. Le bouton
+     * « Retour à ToqueChef » reste posé sur les réglages système pour revenir.
+     */
+    fun openHomeSettings() {
+        Thread {
+            val ok = ReturnBubble.ensurePermission(this)
+            main.post {
+                if (!ok) {
+                    toast(tr("Impossible d'afficher le bouton « Retour à ToqueChef » (root ?) : ouverture annulée"), Ui.WARN)
+                    return@post
+                }
+                prefs.returnBubble = true
+                ReturnBubble.start(this)
+                toast(tr("Choisis ToqueChef comme écran d'accueil : le robot y reviendra même après un plantage."))
+                try {
+                    startActivity(Intent(android.provider.Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                } catch (_: Exception) {
+                    try {
+                        startActivity(Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    } catch (_: Exception) {
+                        prefs.returnBubble = false
+                        ReturnBubble.stop(this)
+                    }
+                }
+            }
+        }.start()
+    }
+
     companion object {
         private var reopenSettings = false
+
+        /**
+         * Vrai quand l'interface est au premier plan. Le service machine s'en sert pour ne pas
+         * relancer une interface déjà visible après un plantage.
+         */
+        @Volatile
+        var visible = false
 
         /** MotionEvent.AXIS_SCROLL (API 26), valeur fixe pour Android 6. */
         private const val AXIS_SCROLL = 26

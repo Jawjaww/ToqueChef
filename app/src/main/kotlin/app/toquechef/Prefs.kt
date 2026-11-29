@@ -144,6 +144,30 @@ class Prefs(context: Context) {
             p.edit().putString("lastSyncResult", v).commit()
         }
 
+    /**
+     * Heure du dernier plantage non rattrapé (0 : aucun). Le service machine, relancé par Android
+     * après la mort du processus, s'en sert pour ramener l'interface au lieu de laisser l'écran
+     * d'accueil (l'appli d'origine) reprendre la main.
+     */
+    var crashAt: Long
+        get() = p.getLong("crashAt", 0)
+        set(v) {
+            p.edit().putLong("crashAt", v).commit()
+        }
+
+    /** Heure de la dernière relance après plantage, et nombre de relances récentes (anti-boucle). */
+    var relaunchAt: Long
+        get() = p.getLong("relaunchAt", 0)
+        set(v) {
+            p.edit().putLong("relaunchAt", v).commit()
+        }
+
+    var relaunchCount: Int
+        get() = p.getInt("relaunchCount", 0)
+        set(v) {
+            p.edit().putInt("relaunchCount", v).commit()
+        }
+
     var vendorSession: Boolean
         get() = p.getBoolean("vendorSession", false)
         set(v) {

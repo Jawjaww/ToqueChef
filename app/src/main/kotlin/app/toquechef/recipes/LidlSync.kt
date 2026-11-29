@@ -107,7 +107,16 @@ class LidlSync(private val context: Context, private val prefs: Prefs, private v
     }
 
     /** Copie la base actuelle de l'appli d'origine (sans relancer sa synchro). */
-    fun importNow(progress: (String) -> Unit = {}): Report {
+    fun importNow(progress: (String) -> Unit = {}): Report = try {
+        importInner(progress)
+    } catch (e: Throwable) {
+        // Throwable, pas Exception : une erreur de la bibliothèque (NoSuchMethodError sur
+        // Android 6, par exemple) doit devenir un message, jamais la mort du processus.
+        log.crash("synchro", e)
+        finish(Report(false, tr("Import impossible : %s", e.message ?: e.toString())))
+    }
+
+    private fun importInner(progress: (String) -> Unit): Report {
         if (!RootShell.available()) return finish(Report(false, tr("Accès root indisponible")))
         progress(tr("Copie des recettes…"))
         val work = File(context.cacheDir, "lidl").apply { mkdirs() }
