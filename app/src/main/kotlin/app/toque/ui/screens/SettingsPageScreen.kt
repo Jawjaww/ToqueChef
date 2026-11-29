@@ -16,6 +16,7 @@ import app.toque.core.machine.RootShell
 import app.toque.core.machine.Snapshot
 import app.toque.core.time.ZoneLookup
 import app.toque.core.update.Release
+import app.toque.keyboard.Keyboards
 import app.toque.machine.SerialBridge
 import app.toque.recipes.LidlSync
 import app.toque.recipes.OnlineSync
@@ -55,6 +56,7 @@ class SettingsPageScreen(a: MainActivity, private val page: SettingsPage) : Scre
     private var linkText: TextView? = null
     private var timeText: TextView? = null
     private var updText: TextView? = null
+    private var keyboardText: TextView? = null
     private var updButtons: LinearLayout? = null
 
     private var settingTime = false
@@ -146,6 +148,54 @@ class SettingsPageScreen(a: MainActivity, private val page: SettingsPage) : Scre
             a.prefs.language = code
             a.applyLanguage()
         }, Ui.lp(Ui.MATCH, Ui.u(58), t = 4))
+        keyboardSection(col)
+    }
+
+    /**
+     * Clavier du robot. Android 6 ne laisse pas une appli changer le clavier du système : le choix passe
+     * par root, et on relit le réglage d'Android pour vérifier que le changement a bien eu lieu.
+     */
+    private fun keyboardSection(col: LinearLayout) {
+        val card = w.section(c, col, tr("Clavier"), Icon.Kind.SETTINGS)
+        val keyboards = Keyboards(c)
+        val entries = try { keyboards.list() } catch (_: Exception) { emptyList() }
+        val current = entries.firstOrNull { it.current }
+        val status = Ui.text(c, if (current != null) tr("Clavier actif : %s", current.name) else tr("Clavier actif : inconnu"), 20f, Ui.TEXT2)
+        keyboardText = status
+        card.addView(status, Ui.lp(t = 4))
+        if (entries.size > 1) {
+            card.addView(w.dropdown(a, entries.map { it.id to it.name }, current?.id ?: entries.first().id) { id ->
+                changeKeyboard(keyboards, id)
+            }, Ui.lp(Ui.MATCH, Ui.u(58), t = 10))
+        }
+        val settings = current?.settings
+        if (settings != null) {
+            card.addView(w.link(c, tr("Réglages du clavier")) {
+                try { c.startActivity(settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { }
+            }, Ui.lp(t = 10))
+        }
+    }
+
+    private fun changeKeyboard(keyboards: Keyboards, id: String) {
+        val before = keyboardText?.text?.toString().orEmpty()
+        keyboardText?.text = tr("Changement de clavier…")
+        Thread {
+            var error: String? = null
+            try {
+                keyboards.use(id)
+            } catch (e: Exception) {
+                error = e.message ?: e.toString()
+            }
+            a.runOnUiThread {
+                if (error != null) {
+                    keyboardText?.text = before
+                    a.toast(error, Ui.DANGER)
+                } else {
+                    keyboardText?.text = tr("Clavier choisi")
+                    a.toast(tr("Clavier choisi"))
+                }
+            }
+        }.start()
     }
 
     // ------------------------------------------------------------------ heure

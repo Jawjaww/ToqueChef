@@ -372,4 +372,52 @@ class ControllerTest {
         assertEquals(0, b.c.tick()[4].toInt())
         assertEquals(Mcc.TX_SIZE, frame.size)
     }
+
+    @Test fun boardWithoutRpmWaitsBeforeRestarting() {
+        // SKMC 1100 A1 / carte spm188a : régime toujours à 0, et (pire cas) bit moteur effacé dès le STOP.
+        val b = Bench()
+        b.board.reportsRpm = false
+        b.board.motorBitDropsOnStop = true
+        b.ready()
+        b.c.startJob(Programs.manual(8, 0, Direction.CLOCKWISE, 60_000))
+        b.step(3_000)
+        b.c.stop()
+        b.c.clearFinished()
+        val mark = b.tx.size
+        assertTrue(b.c.startJob(Programs.manual(8, 0, Direction.CLOCKWISE, 10_000)).ok)
+        b.step(5_000)
+        val after = b.tx.subList(mark, b.tx.size)
+        val firstStart = after.indexOfFirst { it[1] == Operation.STANDARD.wire }
+        assertTrue(firstStart > 0)
+        assertTrue(after.take(firstStart).all { it[1] == Operation.STOP.wire })
+        val waitedMs = (firstStart + 1) * 100L
+        assertTrue("redémarrage après $waitedMs ms", waitedMs >= 2_000)
+    }
+
+    @Test fun turboRightAfterStoppingWaitsOnABoardWithoutRpm() {
+        val b = Bench()
+        b.board.reportsRpm = false
+        b.board.motorBitDropsOnStop = true
+        b.ready()
+        b.c.startJob(Programs.manual(3, 0, Direction.CLOCKWISE, 60_000))
+        b.step(2_000)
+        b.c.stop()
+        b.step(300)
+        b.c.clearFinished()
+        val early = b.c.turboPress()
+        assertFalse(early.ok)
+        assertTrue(early.has("moving"))
+        b.step(2_000)
+        assertTrue(b.c.turboPress().ok)
+    }
+
+    @Test fun heatWithoutStirringIsCappedAt120AndKeepsTheNormalDirection() {
+        fun stir(speed: Int, level: Int, dir: Direction) =
+            SafetyPolicy.checkSetting(Setting(Operation.STANDARD, speed, level, dir), JobKind.MANUAL,
+                Accessory.BLADE, 20, hotBlendConfirmed = false, allowNoStir = true)
+        assertTrue("125 °C sans mélange doit être refusé", stir(0, 18, Direction.CLOCKWISE).any { it.code == "no_stir_temp" })
+        assertTrue("120 °C sans mélange reste permis", stir(0, 17, Direction.CLOCKWISE).none { it.code == "no_stir_temp" })
+        assertTrue("sens inverse sans mélange doit être refusé", stir(0, 17, Direction.COUNTER_CLOCKWISE).any { it.code == "no_stir_dir" })
+        assertTrue("avec mélange, 125 °C reste permis", stir(1, 18, Direction.COUNTER_CLOCKWISE).isEmpty())
+    }
 }

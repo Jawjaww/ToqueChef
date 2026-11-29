@@ -9,6 +9,9 @@ import app.toque.core.protocol.MccStreamParser
 import app.toque.core.protocol.Operation
 import app.toque.core.protocol.Telemetry
 
+/** Attente après arrêt quand la base n'a jamais mesuré de régime lame (comme le Smart). */
+private const val NO_RPM_STOP_SETTLE_MS = 2_000L
+
 interface Clock {
     fun nowMs(): Long
 }
@@ -127,6 +130,10 @@ class MachineController(
     private var rampLevel = 0
     private var rampAtMs = 0L
     private var lastLidOpen = false
+    /** Dernier échantillon où la carte indiquait un moteur en marche. */
+    private var lastMotionAtMs = Long.MIN_VALUE / 4
+    /** La base a déjà mesuré un régime lame non nul : sinon, le bit moteur est le seul signe d'arrêt. */
+    private var rpmMeasured = false
 
     var txFrames = 0L
         private set
@@ -184,6 +191,8 @@ class MachineController(
         rxFrames++
         latest = t
         latestAtMs = now
+        if (t.motorOn || t.actualRpm > 0) lastMotionAtMs = now
+        if (t.actualRpm > 0) rpmMeasured = true
 
         when (link) {
             LinkState.OFFLINE, LinkState.LOST -> {
@@ -466,7 +475,8 @@ class MachineController(
         if (j != null && !j.ended) return Verdict.refuse("busy", tr("Arrêtez d'abord le programme en cours"))
         val v = ArrayList(baseChecks(now))
         val t = latest
-        if (v.isEmpty() && t != null && !t.motorStopped) v += Violation("moving", tr("Attendez l'arrêt complet du moteur"))
+        if (v.isEmpty() && ((t != null && !t.motorStopped) || now - lastMotionAtMs < stopSettleMs()))
+            v += Violation("moving", tr("Attendez l'arrêt complet du moteur"))
         v += SafetyPolicy.checkSetting(Programs.turboSetting(), JobKind.TURBO, accessory, actualTemp(), false)
         if (v.isNotEmpty()) return Verdict.refuse(v)
         turboStartedAt = now
@@ -509,8 +519,17 @@ class MachineController(
 
     private fun barrierMet(b: Barrier, now: Long): Boolean {
         val t = latest ?: return false
-        return seq > b.afterSeq && fresh(now) && t.motorStopped
+        return seq > b.afterSeq && fresh(now) && t.motorStopped && now - lastMotionAtMs >= stopSettleMs()
     }
+
+    /**
+     * Délai minimal après le dernier écho « moteur en marche ». Une base qui ne mesure pas le régime
+     * (SKMC 1100 A1 / carte spm188a, aussi vendue SKMC 1200 B2/C3/D4) peut faire tomber le bit moteur
+     * alors que la lame ralentit encore : on attend alors au moins [NO_RPM_STOP_SETTLE_MS] avant un
+     * redémarrage, un changement de sens ou un Turbo. Les bases qui mesurent le régime gardent leur
+     * comportement d'origine.
+     */
+    private fun stopSettleMs(): Long = if (rpmMeasured) 0L else NO_RPM_STOP_SETTLE_MS
 
     private fun updateJob(now: Long) {
         val j = job ?: return

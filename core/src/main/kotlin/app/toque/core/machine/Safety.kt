@@ -84,6 +84,8 @@ object Limits {
     const val MAX_SPEED_HEATED = 3
     const val MAX_SPEED_REVERSE = 3
     const val MAX_SPEED_KNEAD = 4
+    /** Niveau 17 = 120 °C : sans mélange, la chaleur n'est pas répartie, on ne monte pas plus haut. */
+    const val MAX_TEMP_LEVEL_NO_STIR = 17
     const val HOT_C = 60
     const val MAX_MS_HIGH_SPEED = 15 * 60_000L    // vitesse > 6
     const val MAX_MS_DEFAULT = 99 * 60_000L
@@ -130,6 +132,12 @@ object SafetyPolicy {
             JobKind.MANUAL -> {
                 if (setting.speed < 1 && !(allowNoStir && setting.heated))
                     v += Violation("speed_min", tr("Vitesse minimale : 1"))
+                // Chauffer sans brasser (lame à l'arrêt) : la chaleur n'est pas répartie, on plafonne et on
+                // garde le sens normal. Règle inactive tant que le mode n'est pas exposé (allowNoStir).
+                if (setting.speed == 0 && setting.temperatureLevel > Limits.MAX_TEMP_LEVEL_NO_STIR)
+                    v += Violation("no_stir_temp", tr("Sans mélange, %d °C maximum", Mcc.celsiusForLevel(Limits.MAX_TEMP_LEVEL_NO_STIR)))
+                if (setting.speed == 0 && setting.direction != Direction.CLOCKWISE)
+                    v += Violation("no_stir_dir", tr("Sans mélange : sens normal uniquement"))
                 if (setting.heated && setting.speed > Limits.MAX_SPEED_HEATED)
                     v += Violation("heated_speed", tr("En chauffe, vitesse %d maximum", Limits.MAX_SPEED_HEATED))
                 if (setting.direction == Direction.COUNTER_CLOCKWISE && setting.speed > Limits.MAX_SPEED_REVERSE)

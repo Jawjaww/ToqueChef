@@ -656,5 +656,18 @@
   "Fermentation : lame arrêtée, %d °C maximum": "Fermentation: blade stopped, %d °C maximum",
   "Yaourt": "Yoghurt",
   "Recette MC3 importée en passthrough : aucune adaptation MC2 appliquée.": "MC3 recipe imported as passthrough: no MC2 adaptation applied.",
-  "Monsieur Cuisine Smart (passthrough)": "Monsieur Cuisine Smart (passthrough)"
+  "Monsieur Cuisine Smart (passthrough)": "Monsieur Cuisine Smart (passthrough)",
+  "erreur interne : %s": "Internal error: %s",
+  "Sans mélange, %d °C maximum": "Without stirring, %d °C maximum",
+  "Sans mélange : sens normal uniquement": "Without stirring: normal direction only",
+  "Clavier": "Keyboard",
+  "Clavier actif : %s": "Current keyboard: %s",
+  "Clavier actif : inconnu": "Current keyboard: unknown",
+  "Réglages du clavier": "Keyboard settings",
+  "Changement de clavier…": "Changing keyboard…",
+  "Clavier choisi": "Keyboard selected",
+  "Ce clavier ne peut pas être choisi d'ici.": "This keyboard cannot be selected from here.",
+  "Cette action demande l'accès root (Magisk).": "This action requires root access (Magisk).",
+  "Le clavier n'a pas pu être changé : %s": "The keyboard could not be changed: %s",
+  "La boucle de la base moteur ne répond plus : arrêt d'urgence": "The motor base loop is no longer responding: emergency stop"
 }
