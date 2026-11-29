@@ -448,9 +448,10 @@ afterwards (one Shell grant in Magisk, then Toque is allowed for its remaining r
 Use `-s <ip>:5555` whenever adb lists two devices (cable still in). The APK must be signed with the
 project key; otherwise `INSTALL_FAILED_UPDATE_INCOMPATIBLE`: rebuild correctly, or uninstall the
 old version with the person's agreement (its data is erased). If Toque was disabled by
-`restore-robot.sh`, run `adb shell pm enable app.toque` before starting it. **Do not use
-*Settings › Updates***: it still points to the upstream Wuki60 repository and would install the
-upstream application. ADB on port 5555 gives access to every authorized computer, with a root
+`restore-robot.sh`, run `adb shell pm enable app.toque` before starting it. *Settings › Updates*
+follows this repository's own releases (`Jawjaww/MrCuisineVibeConnect`), not the upstream app: it
+proposes nothing until a release is published here. ADB on port 5555 gives access to every
+authorized computer, with a root
 shell while Magisk is installed: home network only, and remove the port/cover when the person is
 done.
 

@@ -250,8 +250,9 @@ adb -s <ip>:5555 shell am start -n app.toque/.ui.MainActivity
 L'APK doit être signé avec la clé du projet ; sinon `INSTALL_FAILED_UPDATE_INCOMPATIBLE` : reconstruisez
 correctement, ou désinstallez l'ancienne version avec l'accord de la personne (ses données sont
 effacées). Si Toque a été désactivé par `restore-robot.sh`, faites `adb shell pm enable app.toque`
-avant de le démarrer. **N'utilisez pas Réglages › Mises à jour** : il pointe encore vers le dépôt
-Wuki60 et installerait l'application d'origine. ADB sur 5555 donne accès à tout ordinateur autorisé,
+avant de le démarrer. Réglages › Mises à jour suit les versions publiées de ce dépôt
+(`Jawjaww/MrCuisineVibeConnect`) et non l'application d'origine : tant qu'aucune version n'est
+publiée ici, il ne propose rien. ADB sur 5555 donne accès à tout ordinateur autorisé,
 avec un shell root tant que Magisk est installé : réseau domestique uniquement.
 
 ## 6. Confirmation avant écriture et codes de sortie
