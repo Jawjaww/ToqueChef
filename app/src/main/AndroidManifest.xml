@@ -8,14 +8,14 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Installation des mises à jour sur un appareil non rooté (Android 8 et plus). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- Bouton « Retour à Toque » par-dessus l'appli d'origine (le robot n'a pas de bouton Accueil). -->
+    <!-- Bouton « Retour à ToqueChef » par-dessus l'appli d'origine (le robot n'a pas de bouton Accueil). -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <application
-        android:name=".ToqueApp"
+        android:name=".ToqueChefApp"
         android:allowBackup="false"
         android:icon="@drawable/ic_launcher"
-        android:label="Toque"
+        android:label="ToqueChef"
         android:largeHeap="false"
         android:supportsRtl="false"
         android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">

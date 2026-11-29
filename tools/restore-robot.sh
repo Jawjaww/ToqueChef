@@ -70,18 +70,18 @@ for b in /data/adb/magisk/busybox /sbin/.magisk/busybox/busybox /system/xbin/bus
   if [ -x "$b" ]; then BB="$b"; break; fi
 done
 
-# Libérer /dev/ttyMT0 : le pont root de Toque le tient et l'appli d'origine en a besoin.
-if [ -f /data/adb/service.d/97-toque-serial.sh ]; then
-  sh /data/adb/service.d/97-toque-serial.sh stop
+# Libérer /dev/ttyMT0 : le pont root de ToqueChef le tient et l'appli d'origine en a besoin.
+if [ -f /data/adb/service.d/97-toquechef-serial.sh ]; then
+  sh /data/adb/service.d/97-toquechef-serial.sh stop
 fi
-for f in /data/local/tmp/toque-serial-rx.pid /data/local/tmp/toque-serial-tx.pid; do
+for f in /data/local/tmp/toquechef-serial-rx.pid /data/local/tmp/toquechef-serial-tx.pid; do
   [ -f "$f" ] && kill "$(cat "$f")" 2>/dev/null
   rm -f "$f"
 done
-[ -n "$BB" ] && "$BB" pkill -f "/data/data/app.toque/files/serial.in" 2>/dev/null
-rm -f /data/data/app.toque/files/serial.in /data/data/app.toque/files/serial.out
-rm -f /data/local/tmp/toque-serial-supervisor.pid /data/data/app.toque/files/serial.request
-rm -f /data/adb/service.d/97-toque-serial.sh /data/adb/toque-serial.disabled
+[ -n "$BB" ] && "$BB" pkill -f "/data/data/app.toquechef/files/serial.in" 2>/dev/null
+rm -f /data/data/app.toquechef/files/serial.in /data/data/app.toquechef/files/serial.out
+rm -f /data/local/tmp/toquechef-serial-supervisor.pid /data/data/app.toquechef/files/serial.request
+rm -f /data/adb/service.d/97-toquechef-serial.sh /data/adb/toquechef-serial.disabled
 
 pm enable "$P" > /dev/null 2>&1 || { echo "ERROR: could not enable $P"; exit 1; }
 for c in $(dumpsys package "$P" | $BB grep -oE '[A-Za-z0-9_./$]*HardwareMachineService' | $BB sort -u); do

@@ -41,5 +41,5 @@ echo "système  : Android $SDK · $RAM · $SIZE · $DENSITY dpi"
 [ "$SDK" = "23" ] || { echo "ATTENTION : Android $SDK au lieu de 23 (Android 6)" >&2; }
 [ "$SIZE" = "1024x600" ] || { echo "ÉCHEC : résolution $SIZE au lieu de 1024x600" >&2; exit 1; }
 
-adb shell am start -n app.toque/.ui.MainActivity >/dev/null 2>&1 || true
+adb shell am start -n app.toquechef/.ui.MainActivity >/dev/null 2>&1 || true
 echo "prêt. Vérification : tools/shots/verify.sh · affichage : tools/emulator/view.sh"

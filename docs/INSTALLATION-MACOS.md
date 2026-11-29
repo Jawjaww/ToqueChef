@@ -49,17 +49,17 @@ Aucun pilote à installer, aucun SP Flash Tool, aucune modification de la sécur
 | Variable | Obligatoire | Rôle |
 |---|---|---|
 | `APP_APK` | pour l'étape `install` | Chemin absolu ou relatif de votre APK. Jamais téléchargé. |
-| `APP_PACKAGE` | pour l'étape `install` | Nom de package attendu, par exemple `app.toque` pour ce dépôt. Vérifié par `adb shell pm list packages`. |
+| `APP_PACKAGE` | pour l'étape `install` | Nom de package attendu, par exemple `app.toquechef` pour ce dépôt. Vérifié par `adb shell pm list packages`. |
 | `ADB` | non | Chemin d'adb ; sinon le script cherche `$ANDROID_HOME`, `$ANDROID_SDK_ROOT`, `~/Library/Android/sdk/platform-tools/adb`, puis le `PATH`. |
 
 Exemple :
 
 ```bash
 export APP_APK="$HOME/build/mon-application.apk"
-export APP_PACKAGE="app.toque"
+export APP_PACKAGE="app.toquechef"
 ```
 
-Pour ce dépôt, le package est `app.toque` (voir `applicationId` dans `app/build.gradle.kts`).
+Pour ce dépôt, le package est `app.toquechef` (voir `applicationId` dans `app/build.gradle.kts`).
 Remplacez-le seulement si vous installez une variante qui déclare un autre package.
 
 Options utiles du script principal :
@@ -197,7 +197,7 @@ partition `boot` correspond bien à `boot-magisk.img`.
 
 ```bash
 export APP_APK="$HOME/build/mon-application.apk"
-export APP_PACKAGE="app.toque"
+export APP_PACKAGE="app.toquechef"
 bash tools/setup/mc-connect-macos-install.sh install
 ```
 
@@ -232,7 +232,7 @@ Ensuite, le câble n'est plus nécessaire : remettez le couvercle de maintenance
 Une fois `wifi` passé, le robot écoute sur le port 5555 après chaque redémarrage
 (`persist.adb.tcp.port 5555`). **L'adresse IP est donnée par le DHCP et change** : ne la codez
 pas en dur. Utilisez le script de découverte, qui lit l'IP par USB si le câble est branché, sinon
-scanne le /24 du Mac et vérifie le modèle `spm188a` et le paquet `app.toque` :
+scanne le /24 du Mac et vérifie le modèle `spm188a` et le paquet `app.toquechef` :
 
 ```bash
 tools/adb-wifi.sh            # macOS/Linux
@@ -243,15 +243,15 @@ Il affiche la cible `adb`. Ensuite :
 
 ```bash
 adb -s <ip>:5555 install -r app/build/outputs/apk/release/app-release.apk
-adb -s <ip>:5555 shell am start -n app.toque/.ui.MainActivity
+adb -s <ip>:5555 shell am start -n app.toquechef/.ui.MainActivity
 ```
 
 `-s <ip>:5555` évite l'erreur « more than one device/emulator » quand le câble est encore branché.
 L'APK doit être signé avec la clé du projet ; sinon `INSTALL_FAILED_UPDATE_INCOMPATIBLE` : reconstruisez
 correctement, ou désinstallez l'ancienne version avec l'accord de la personne (ses données sont
-effacées). Si Toque a été désactivé par `restore-robot.sh`, faites `adb shell pm enable app.toque`
+effacées). Si ToqueChef a été désactivé par `restore-robot.sh`, faites `adb shell pm enable app.toquechef`
 avant de le démarrer. Réglages › Mises à jour suit les versions publiées de ce dépôt
-(`Jawjaww/MrCuisineVibeConnect`) et non l'application d'origine : tant qu'aucune version n'est
+(`Jawjaww/ToqueChef`) et non l'application d'origine : tant qu'aucune version n'est
 publiée ici, il ne propose rien. ADB sur 5555 donne accès à tout ordinateur autorisé,
 avec un shell root tant que Magisk est installé : réseau domestique uniquement.
 
@@ -380,16 +380,16 @@ même l'application d'origine.
 
 Le script `unroot` compare les sauvegardes à celles validées par `backup` avant d'écrire : si elles
 ont changé, il s'arrête. Il refuse aussi de continuer s'il ne connaît pas le package de
-l'application (ni `APP_PACKAGE`, ni l'état enregistré par `install`) : passez `--package app.toque`
+l'application (ni `APP_PACKAGE`, ni l'état enregistré par `install`) : passez `--package app.toquechef`
 dans ce cas.
 
-### 11.1 Revenir à l'appli d'origine sans désinstaller Toque
+### 11.1 Revenir à l'appli d'origine sans désinstaller ToqueChef
 
-- Depuis Toque : **Réglages › Outils › Appli d'origine › Revenir**. Toque libère le moteur, ouvre
-  l'appli Monsieur Cuisine d'origine et ne s'ouvre plus au démarrage (mode Démo). Toque reste
+- Depuis ToqueChef : **Réglages › Outils › Appli d'origine › Revenir**. ToqueChef libère le moteur, ouvre
+  l'appli Monsieur Cuisine d'origine et ne s'ouvre plus au démarrage (mode Démo). ToqueChef reste
   installé : relancez-le pour revenir, puis **Réglages › Machine › Machine réelle › Appliquer**.
-- Depuis le Mac : `bash tools/restore-robot.sh --package app.toque` rend le moteur à
-  `de.silpion.mc2` et désactive Toque. Pour le réactiver : `adb shell pm enable app.toque`. Pour le
+- Depuis le Mac : `bash tools/restore-robot.sh --package app.toquechef` rend le moteur à
+  `de.silpion.mc2` et désactive ToqueChef. Pour le réactiver : `adb shell pm enable app.toquechef`. Pour le
   retirer aussi : ajoutez `--uninstall` (données effacées).
 - Faites-le **avant** `unroot` : l'appli d'origine a besoin du root pour reprendre le moteur.
 

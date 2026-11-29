@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Convertit un pictogramme Material Symbols en vector drawable Toque (grille 24).
 
-    python3 tools/icons/material.py <nom-material> <nom-toque>
+    python3 tools/icons/material.py <nom-material> <nom-toquechef>
 
 Le tracé SVG (viewport 960, y négatif) est normalisé : coordonnées absolues, grille 24,
 remplissage pair-impair. Le fichier final est noir et teinté à l'exécution.

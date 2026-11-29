@@ -15,5 +15,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Toque"
+rootProject.name = "ToqueChef"
 include(":core", ":app")

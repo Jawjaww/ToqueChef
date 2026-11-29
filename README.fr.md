@@ -2,7 +2,7 @@
 
 🇬🇧 **[English version](README.md)**
 
-**Toque**, une interface moderne et rapide pour le robot **Monsieur Cuisine Connect** (SKMC 1200),
+**ToqueChef**, une interface moderne et rapide pour le robot **Monsieur Cuisine Connect** (SKMC 1200),
 qui remplace l'appli d'origine sur la tablette du robot tout en gardant **les recettes Lidl**.
 
 > Projet indépendant, non affilié à Lidl, SilverCrest ni Hoyer. Le pilotage du moteur repose
@@ -15,14 +15,14 @@ qui remplace l'appli d'origine sur la tablette du robot tout en gardant **les re
 Le plus simple : confiez l'installation à un agent IA qui peut piloter votre PC Windows ou votre
 Mac (Claude, ChatGPT, Copilot…). Donnez-lui ce message :
 
-> Installe Toque sur mon Monsieur Cuisine Connect en suivant le fichier AGENTS.md de ce dépôt.
+> Installe ToqueChef sur mon Monsieur Cuisine Connect en suivant le fichier AGENTS.md de ce dépôt.
 
 Le fichier [AGENTS.md](AGENTS.md) lui décrit toute la procédure, avec une voie par ordinateur :
 
-- **Windows** : [`tools/setup/toque-setup.ps1`](tools/setup/toque-setup.ps1) (SP Flash Tool, pilote MediaTek, PowerShell) ;
+- **Windows** : [`tools/setup/toquechef-setup.ps1`](tools/setup/toquechef-setup.ps1) (SP Flash Tool, pilote MediaTek, PowerShell) ;
 - **macOS** : [`tools/setup/mc-connect-macos-install.sh`](tools/setup/mc-connect-macos-install.sh) (mtkclient, aucun pilote, Homebrew).
 
-Les deux installent **l'APK de ce dépôt** (package `app.toque`), compilé localement ou fourni par
+Les deux installent **l'APK de ce dépôt** (package `app.toquechef`), compilé localement ou fourni par
 vous ; aucun APK n'est téléchargé. L'agent ne vous demande que ce qu'il ne peut pas faire lui-même :
 
 - avoir un câble **USB-A mâle ↔ USB-A mâle** et un petit tournevis Torx ;
@@ -36,12 +36,12 @@ vous ; aucun APK n'est téléchargé. L'agent ne vous demande que ce qu'il ne pe
 Comptez 1 à 2 heures. Sans agent : [docs/INSTALLATION.fr.md](docs/INSTALLATION.fr.md) pour Windows,
 [docs/INSTALLATION-MACOS.md](docs/INSTALLATION-MACOS.md) pour macOS.
 
-## Ce que fait Toque
+## Ce que fait ToqueChef
 
 - **Interface sombre**, pensée pour l'écran 7" et le bouton rotatif du robot, fluide sur sa
   tablette d'origine (1 Go de RAM, Android 6) : pas de bibliothèque lourde, images
   sous-échantillonnées, vues recyclées.
-- **Recettes Lidl, directement depuis monsieur-cuisine.com**. Toque télécharge les recettes
+- **Recettes Lidl, directement depuis monsieur-cuisine.com**. ToqueChef télécharge les recettes
   officielles du Monsieur Cuisine connect (environ 1 700 en français, avec les réglages machine de
   chaque étape) par l'API publique du site, chaque nuit ou sur demande : aucun compte, aucun
   serveur à gérer, plus besoin de l'appli d'origine. Requêtes espacées, et seules les recettes
@@ -59,11 +59,11 @@ Comptez 1 à 2 heures. Sans agent : [docs/INSTALLATION.fr.md](docs/INSTALLATION.
 - **Hors ligne** : tout fonctionne sans réseau (plus de « serveur injoignable » au démarrage).
 - **Heure toujours juste** : le fuseau horaire est trouvé d'après la connexion Internet et l'heure
   vient du réseau (le robot n'a pas de pile d'horloge) ; réglable à la main dans Réglages › Date et heure.
-- **Pensé pour un robot sans boutons Android** : Toque s'ouvre au démarrage, et un bouton
-  **« Retour à Toque »** reste affiché par-dessus l'appli d'origine quand on l'ouvre.
+- **Pensé pour un robot sans boutons Android** : ToqueChef s'ouvre au démarrage, et un bouton
+  **« Retour à ToqueChef »** reste affiché par-dessus l'appli d'origine quand on l'ouvre.
 - **Mises à jour depuis GitHub** : Réglages › Mises à jour vérifie les
-  [versions publiées](https://github.com/Jawjaww/MrCuisineVibeConnect/releases) de ce dépôt et installe
-  la nouvelle (sans rien demander sur un robot rooté, puis Toque redémarre). Refusé pendant un programme.
+  [versions publiées](https://github.com/Jawjaww/ToqueChef/releases) de ce dépôt et installe
+  la nouvelle (sans rien demander sur un robot rooté, puis ToqueChef redémarre). Refusé pendant un programme.
 
 ## Sécurité : ce qui change par rapport à l'appli d'origine
 
@@ -71,7 +71,7 @@ Toutes les limites d'origine sont reprises (vitesse 3 maximum en chauffe et en s
 durées maximales, conditions du Turbo…). Plusieurs défauts relevés par l'analyse du protocole
 sont corrigés :
 
-| Défaut de l'appli d'origine | Toque |
+| Défaut de l'appli d'origine | ToqueChef |
 |---|---|
 | Le démarrage était demandé avant de vérifier le couvercle | Couvercle, erreurs et fraîcheur des mesures sont vérifiés **avant** tout démarrage |
 | Aucune détection d'une base moteur muette | Plus de réponse pendant 1,5 s : tout s'arrête et une alerte s'affiche |
@@ -96,7 +96,7 @@ app/    Appli Android (minSdk 23), sans AndroidX
         machine/   service de pilotage (processus « :machine ») et IPC
         recipes/   catalogue local, synchro Lidl
         ui/        écrans
-tools/  setup/toque-setup.ps1 (installation complète, pilotable par un agent IA), scripts de root (TWRP),
+tools/  setup/toquechef-setup.ps1 (installation complète, pilotable par un agent IA), scripts de root (TWRP),
         d'installation, de restauration et de publication, twin.py (jumeau numérique pour tester sur PC)
 docs/   INSTALLATION.md (EN), INSTALLATION.fr.md (FR)
 AGENTS.md  procédure d'installation pour un agent IA
@@ -117,8 +117,8 @@ En ligne de commande : `gradlew assembleDebug` (et `gradlew :core:test` pour les
    permet d'ouvrir le couvercle ou de provoquer une erreur pour voir les sécurités.
    Réglages › Recettes Lidl › Synchroniser télécharge les recettes sur n'importe quel appareil.
 2. **Jumeau numérique** : le jumeau du [Monsieur Cuisine Developer SDK](https://github.com/antrea/monsieur-cuisine-developer-sdk)
-   reproduit le protocole réel indépendamment de Toque.
-   `python tools/twin.py --sdk <dossier du SDK>` puis, dans Toque, Réglages › Machine ›
+   reproduit le protocole réel indépendamment de ToqueChef.
+   `python tools/twin.py --sdk <dossier du SDK>` puis, dans ToqueChef, Réglages › Machine ›
    Jumeau (émulateur : hôte `10.0.2.2` ; appareil réel : `adb reverse tcp:8765 tcp:8765` et
    hôte `127.0.0.1`). `python tools/twin.py --send "lid 1"` ouvre le couvercle, etc.
 
@@ -130,8 +130,8 @@ L'appli est écrite en français ; chaque autre langue est un fichier dans
 1. Copier `en.json` en `<code>.json` (par exemple `de.json`), mettre `"_name"` (par exemple `"Deutsch"`)
    et traduire les valeurs. Les clés sont les textes français ; garder les `%s` / `%d`.
    Les textes manquants restent en français.
-2. Recompiler l'appli, ou, sans recompiler, copier le fichier dans `Android/data/app.toque/files/lang/`
-   sur l'appareil puis relancer Toque.
+2. Recompiler l'appli, ou, sans recompiler, copier le fichier dans `Android/data/app.toquechef/files/lang/`
+   sur l'appareil puis relancer ToqueChef.
 
 La langue apparaît alors dans Réglages › Langue · Language. `gradlew :core:test` vérifie chaque
 fichier de langue.

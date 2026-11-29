@@ -101,16 +101,16 @@ prep=0
 adb_ shell "su -c 'sh /data/local/tmp/mc-connect-prepare.sh $PKG'" || prep=1
 adb_ shell "rm -f /data/local/tmp/mc-connect-prepare.sh" > /dev/null 2>&1
 
-# Serial bridge: root opens /dev/ttyMT0 once and exposes it as two FIFO in Toque's data.
+# Serial bridge: root opens /dev/ttyMT0 once and exposes it as two FIFO in ToqueChef's data.
 # The app then needs no `su` for the motor (no Magisk prompt, no 60 s wait).
-BRIDGE="$DIR/robot/97-toque-serial.sh"
+BRIDGE="$DIR/robot/97-toquechef-serial.sh"
 if [ "$prep" = 0 ] && [ -f "$BRIDGE" ]; then
   echo "Installing the root serial bridge..."
   # L'ancienne application peut recréer serial.in en boucle pendant que le pont
   # remplace les FIFO : on la coupe avant de démarrer le pont.
   adb_ shell "am force-stop $PKG" > /dev/null 2>&1 || true
-  adb_ push "$BRIDGE" /data/local/tmp/97-toque-serial.sh > /dev/null || die "Could not push the serial bridge."
-  if adb_ shell "su -c 'mkdir -p /data/adb/service.d && cp /data/local/tmp/97-toque-serial.sh /data/adb/service.d/97-toque-serial.sh && chmod 755 /data/adb/service.d/97-toque-serial.sh && chown 0:0 /data/adb/service.d/97-toque-serial.sh; rm -f /data/local/tmp/97-toque-serial.sh; /data/adb/magisk/busybox setsid sh /data/adb/service.d/97-toque-serial.sh start >/dev/null 2>&1 </dev/null &'" > /dev/null 2>&1; then
+  adb_ push "$BRIDGE" /data/local/tmp/97-toquechef-serial.sh > /dev/null || die "Could not push the serial bridge."
+  if adb_ shell "su -c 'mkdir -p /data/adb/service.d && cp /data/local/tmp/97-toquechef-serial.sh /data/adb/service.d/97-toquechef-serial.sh && chmod 755 /data/adb/service.d/97-toquechef-serial.sh && chown 0:0 /data/adb/service.d/97-toquechef-serial.sh; rm -f /data/local/tmp/97-toquechef-serial.sh; /data/adb/magisk/busybox setsid sh /data/adb/service.d/97-toquechef-serial.sh start >/dev/null 2>&1 </dev/null &'" > /dev/null 2>&1; then
     echo "Serial bridge installed and started."
   else
     echo "WARNING: could not install/start the serial bridge; motor falls back to su."
@@ -120,21 +120,21 @@ fi
 # ADB Wi-Fi persistence: a Magisk module with a foreground supervisor and a local
 # control port. It replaces the old service.d watchdog, whose background process
 # disappears after the boot script exits.
-PERSIST="$DIR/robot/toque-adb-persist"
+PERSIST="$DIR/robot/toquechef-adb-persist"
 if [ "$prep" = 0 ] && [ -d "$PERSIST" ]; then
   echo "Installing the ADB Wi-Fi persistence module..."
   TOKEN=$(od -An -N16 -tx1 /dev/urandom 2>/dev/null | tr -d ' \n')
-  [ -n "$TOKEN" ] || TOKEN="toque-$(date +%s)-$$"
-  tmp_token=$(mktemp "${TMPDIR:-/tmp}/toque-adb-token.XXXXXX") || die "Could not create a token file."
+  [ -n "$TOKEN" ] || TOKEN="toquechef-$(date +%s)-$$"
+  tmp_token=$(mktemp "${TMPDIR:-/tmp}/toquechef-adb-token.XXXXXX") || die "Could not create a token file."
   printf '%s\n' "$TOKEN" > "$tmp_token"
 
-  adb_ push "$PERSIST" /data/local/tmp/toque-adb-persist > /dev/null || die "Could not push the ADB persistence module."
-  adb_ push "$tmp_token" /data/local/tmp/toque-adb.token > /dev/null || die "Could not push the ADB persistence token."
+  adb_ push "$PERSIST" /data/local/tmp/toquechef-adb-persist > /dev/null || die "Could not push the ADB persistence module."
+  adb_ push "$tmp_token" /data/local/tmp/toquechef-adb.token > /dev/null || die "Could not push the ADB persistence token."
 
-  if adb_ shell "su -c 'rm -rf /data/adb/modules/toque-adb-persist && mkdir -p /data/adb/modules && cp -R /data/local/tmp/toque-adb-persist /data/adb/modules/toque-adb-persist && chown -R 0:0 /data/adb/modules/toque-adb-persist && chmod 755 /data/adb/modules/toque-adb-persist/service.sh /data/adb/modules/toque-adb-persist/control.sh && chmod 644 /data/adb/modules/toque-adb-persist/module.prop && chmod 600 /data/local/tmp/toque-adb.token && chown 0:0 /data/local/tmp/toque-adb.token && rm -f /data/adb/modules/toque-adb-persist/disable && test -x /data/adb/modules/toque-adb-persist/service.sh && rm -f /data/adb/service.d/99-toque-adb.sh'" > /dev/null 2>&1; then
+  if adb_ shell "su -c 'rm -rf /data/adb/modules/toquechef-adb-persist && mkdir -p /data/adb/modules && cp -R /data/local/tmp/toquechef-adb-persist /data/adb/modules/toquechef-adb-persist && chown -R 0:0 /data/adb/modules/toquechef-adb-persist && chmod 755 /data/adb/modules/toquechef-adb-persist/service.sh /data/adb/modules/toquechef-adb-persist/control.sh && chmod 644 /data/adb/modules/toquechef-adb-persist/module.prop && chmod 600 /data/local/tmp/toquechef-adb.token && chown 0:0 /data/local/tmp/toquechef-adb.token && rm -f /data/adb/modules/toquechef-adb-persist/disable && test -x /data/adb/modules/toquechef-adb-persist/service.sh && rm -f /data/adb/service.d/99-toquechef-adb.sh'" > /dev/null 2>&1; then
     echo "ADB Wi-Fi persistence module installed."
     if [ "$(uname -s)" = "Darwin" ]; then
-      support="$HOME/Library/Application Support/Toque"
+      support="$HOME/Library/Application Support/ToqueChef"
       mkdir -p "$support" 2>/dev/null || true
       printf '%s\n' "$TOKEN" > "$support/adb.token" 2>/dev/null || true
       chmod 600 "$support/adb.token" 2>/dev/null || true
@@ -142,7 +142,7 @@ if [ "$prep" = 0 ] && [ -d "$PERSIST" ]; then
   else
     echo "WARNING: could not install the ADB Wi-Fi persistence module (root refused?)."
   fi
-  adb_ shell "rm -rf /data/local/tmp/toque-adb-persist" > /dev/null 2>&1 || true
+  adb_ shell "rm -rf /data/local/tmp/toquechef-adb-persist" > /dev/null 2>&1 || true
   rm -f "$tmp_token"
 fi
 

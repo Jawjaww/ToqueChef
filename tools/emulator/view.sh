@@ -23,4 +23,4 @@ SIZE=$(adb shell wm size | tr -d '\r' | awk -F': ' '{print $2}' | tail -1)
 echo "appareil : $SIZE"
 [ "$SIZE" = "1024x600" ] || echo "attention : $SIZE au lieu de 1024x600" >&2
 
-exec scrcpy --window-title "Toque $SIZE" --window-width "$WIDTH" --no-audio --stay-awake
+exec scrcpy --window-title "ToqueChef $SIZE" --window-width "$WIDTH" --no-audio --stay-awake

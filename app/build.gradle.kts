@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "app.toque"
+    namespace = "app.toquechef"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "app.toque"
+        applicationId = "app.toquechef"
         minSdk = 23          // Android 6.0, celui du Monsieur Cuisine Connect
         targetSdk = 28
         // Pour publier une mise à jour : augmenter les deux valeurs puis pousser sur GitHub
@@ -22,8 +22,8 @@ android {
     signingConfigs {
         // Clé du projet, publique exprès : toutes les compilations (PC, GitHub) portent la même
         // signature, donc chaque mise à jour s'installe par-dessus la précédente.
-        create("toque") {
-            storeFile = file("signature/toque.p12")
+        create("toquechef") {
+            storeFile = file("signature/toquechef.p12")
             storeType = "PKCS12"
             storePassword = "toque-public"
             keyAlias = "toque"
@@ -33,12 +33,12 @@ android {
 
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("toque")
+            signingConfig = signingConfigs.getByName("toquechef")
         }
         release {
             // R8 : shrinking et obfuscation de la release installée sur le robot.
             isMinifyEnabled = true
-            signingConfig = signingConfigs.getByName("toque")
+            signingConfig = signingConfigs.getByName("toquechef")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Trouve le robot Toque sur le réseau local et connecte ADB en Wi-Fi.
+# Trouve le robot ToqueChef sur le réseau local et connecte ADB en Wi-Fi.
 #
 #   tools/adb-wifi.sh                  # USB si présent, sinon scan du /24
 #   tools/adb-wifi.sh --serial <serial> # force le robot USB
@@ -7,7 +7,7 @@
 #   tools/adb-wifi.sh --watch          # surveille et reconnecte
 #
 # L'IP du robot change avec le DHCP : ce script ne la code pas en dur.
-# Il vérifie le modèle spm188a et la présence de app.toque avant de retenir
+# Il vérifie le modèle spm188a et la présence de app.toquechef avant de retenir
 # une adresse, pour ne pas se connecter à un téléphone ou à l'émulateur.
 set -u
 PROG="tools/adb-wifi.sh"
@@ -17,11 +17,11 @@ ONLY_IP=""
 SCAN=1
 WATCH=0
 QUIET=0
-CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/toque/robot-ip"
-LOCKDIR="${TMPDIR:-/tmp}/toque-adb-wifi.lock"
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/toquechef/robot-ip"
+LOCKDIR="${TMPDIR:-/tmp}/toquechef-adb-wifi.lock"
 CONTROL_PORT=5556
-TOKEN_FILE="${TOQUE_ADB_TOKEN_FILE:-$HOME/Library/Application Support/Toque/adb.token}"
-LOGFILE="${TOQUE_ADB_LOG:-$HOME/Library/Logs/toque-adb-wifi.log}"
+TOKEN_FILE="${TOQUE_ADB_TOKEN_FILE:-$HOME/Library/Application Support/ToqueChef/adb.token}"
+LOGFILE="${TOQUE_ADB_LOG:-$HOME/Library/Logs/toquechef-adb-wifi.log}"
 
 usage() {
   cat <<EOF
@@ -93,12 +93,12 @@ is_robot() {
   local host=$1 model pkg
   model=$("$ADB" -s "$host:$PORT" shell getprop ro.product.model 2>/dev/null | tr -d '\r')
   [ "$model" = "spm188a" ] || return 1
-  pkg=$("$ADB" -s "$host:$PORT" shell pm path app.toque 2>/dev/null | tr -d '\r')
+  pkg=$("$ADB" -s "$host:$PORT" shell pm path app.toquechef 2>/dev/null | tr -d '\r')
   case "$pkg" in package:*) return 0 ;; *) return 1 ;; esac
 }
 
 remember() {
-  mkdir -p "$(dirname "$CACHE")" 2>/dev/null || CACHE="${TMPDIR:-/tmp}/toque-robot-ip"
+  mkdir -p "$(dirname "$CACHE")" 2>/dev/null || CACHE="${TMPDIR:-/tmp}/toquechef-robot-ip"
   printf '%s\n' "$1" > "$CACHE" 2>/dev/null || true
 }
 
@@ -227,7 +227,7 @@ discover() {
 
 # --ip explicite : on ne scanne pas, on vérifie seulement.
 if [ -n "$ONLY_IP" ]; then
-  connect_ip "$ONLY_IP" || die "Pas de robot Toque sur $ONLY_IP:$PORT (modèle spm188a/app.toque attendu)."
+  connect_ip "$ONLY_IP" || die "Pas de robot ToqueChef sur $ONLY_IP:$PORT (modèle spm188a/app.toquechef attendu)."
   exit 0
 fi
 
@@ -260,6 +260,6 @@ if [ "$WATCH" = 1 ]; then
     fi
   done
 else
-  target=$(discover) || die "Robot Toque introuvable sur le réseau. Vérifiez que le robot et le Mac sont sur le même Wi-Fi."
+  target=$(discover) || die "Robot ToqueChef introuvable sur le réseau. Vérifiez que le robot et le Mac sont sur le même Wi-Fi."
   say "Robot : $target"
 fi

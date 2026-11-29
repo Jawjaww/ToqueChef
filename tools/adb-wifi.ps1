@@ -1,10 +1,10 @@
-# Trouve le robot Toque sur le réseau local et connecte ADB en Wi-Fi.
+# Trouve le robot ToqueChef sur le réseau local et connecte ADB en Wi-Fi.
 # Usage:
 #   powershell -ExecutionPolicy Bypass -File tools\adb-wifi.ps1
 #   ... [-Serial <serial>] [-Ip 10.0.0.42] [-Port 5555] [-NoScan] [-Watch]
 #
 # L'IP du robot change avec le DHCP : ce script ne la code pas en dur.
-# Il vérifie le modèle spm188a et la présence de app.toque avant de retenir
+# Il vérifie le modèle spm188a et la présence de app.toquechef avant de retenir
 # une adresse.
 param(
     [string]$Serial = "",
@@ -14,7 +14,7 @@ param(
     [switch]$Watch
 )
 $ErrorActionPreference = "Stop"
-$cacheDir = Join-Path $env:LOCALAPPDATA "Toque"
+$cacheDir = Join-Path $env:LOCALAPPDATA "ToqueChef"
 $cacheFile = Join-Path $cacheDir "robot-ip.txt"
 $adb = Join-Path $env:LOCALAPPDATA "Android\Sdk\platform-tools\adb.exe"
 if (-not (Test-Path $adb)) { $adb = "adb" }
@@ -28,7 +28,7 @@ function Adb-Device([string]$target) {
 function Is-Robot([string]$target) {
     $model = (& $adb -s $target shell getprop ro.product.model 2>$null | Out-String).Trim()
     if ($model -ne "spm188a") { return $false }
-    $pkg = (& $adb -s $target shell pm path app.toque 2>$null | Out-String).Trim()
+    $pkg = (& $adb -s $target shell pm path app.toquechef 2>$null | Out-String).Trim()
     return $pkg.StartsWith("package:")
 }
 
@@ -118,12 +118,12 @@ function Discover {
 }
 
 if ($Ip -ne "") {
-    if (-not (Connect-Ip $Ip)) { Write-Host "Pas de robot Toque sur $Ip`:$Port (spm188a/app.toque attendu)."; exit 1 }
+    if (-not (Connect-Ip $Ip)) { Write-Host "Pas de robot ToqueChef sur $Ip`:$Port (spm188a/app.toquechef attendu)."; exit 1 }
     exit 0
 }
 
 $target = Discover
-if ($target -eq "") { Write-Host "Robot Toque introuvable sur le réseau. Vérifiez que le robot et le PC sont sur le même Wi-Fi."; exit 1 }
+if ($target -eq "") { Write-Host "Robot ToqueChef introuvable sur le réseau. Vérifiez que le robot et le PC sont sur le même Wi-Fi."; exit 1 }
 Write-Host "Robot : $target"
 
 if ($Watch) {

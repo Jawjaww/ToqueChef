@@ -1,16 +1,16 @@
-# AGENTS.md: install Toque on a Monsieur Cuisine Connect
+# AGENTS.md: install ToqueChef on a Monsieur Cuisine Connect
 
 This file is for an AI agent (Claude, ChatGPT, Copilot…) that a person has pointed at this
-repository with a request such as *"Install Toque on my Monsieur Cuisine Connect"*. It is the
+repository with a request such as *"Install ToqueChef on my Monsieur Cuisine Connect"*. It is the
 complete procedure, written so that the agent does everything it can by itself and asks the person
 only for what needs hands, eyes or an operating-system prompt.
 
-This repository installs **its own application**, package `app.toque`, not an upstream release. The
+This repository installs **its own application**, package `app.toquechef`, not an upstream release. The
 APK is built from this repository or supplied by the person; no step downloads an APK.
 
 Two computers are supported. Read *Choose the computer* first and use only that path:
 
-- **Windows 10/11**: `tools/setup/toque-setup.ps1`, with SP Flash Tool and the MediaTek driver.
+- **Windows 10/11**: `tools/setup/toquechef-setup.ps1`, with SP Flash Tool and the MediaTek driver.
 - **macOS** (Apple silicon or Intel): `tools/setup/mc-connect-macos-install.sh`, with mtkclient and
   the macOS serial fixes.
 
@@ -23,7 +23,7 @@ chain.
 
 | Computer | Script | Work folder | Download mode | Application |
 |---|---|---|---|---|
-| Windows 10/11 | `powershell -ExecutionPolicy Bypass -File tools\setup\toque-setup.ps1 -Step <step>` | `C:\Toque` | SP Flash Tool + MediaTek driver | APK supplied with `-Apk`, or a local build |
+| Windows 10/11 | `powershell -ExecutionPolicy Bypass -File tools\setup\toquechef-setup.ps1 -Step <step>` | `C:\ToqueChef` | SP Flash Tool + MediaTek driver | APK supplied with `-Apk`, or a local build |
 | macOS | `bash tools/setup/mc-connect-macos-install.sh <step>` | `~/mc-connect` | mtkclient + macOS serial fixes | APK supplied with `APP_APK`/`--apk`, or a local build |
 
 Never mix the two paths. Do not run the PowerShell script on macOS or the shell script on Windows.
@@ -32,7 +32,7 @@ Linux is not covered by these scripts.
 ## What you are doing
 
 The Lidl **Monsieur Cuisine Connect** (model **SKMC 1200**) is a cooking robot whose screen is an
-Android 6 tablet (MediaTek MT6580). Toque replaces its stock app. To get there you will:
+Android 6 tablet (MediaTek MT6580). ToqueChef replaces its stock app. To get there you will:
 
 1. back up two partitions of the tablet (boot, recovery) — the only way back;
 2. boot TWRP (a recovery system) and patch the original boot with **Magisk** (root);
@@ -73,7 +73,7 @@ for the person.
   `prepare`.
 - **Never permanently break USB ADB while changing Wi-Fi ADB.** USB ADB is the only way to
   modify, repair or reactivate the robot software. Before any Wi-Fi ADB change
-  (toque-adb-persist module, adbd, service.adb.tcp.port), verify that `adb devices` lists the USB serial,
+  (toquechef-adb-persist module, adbd, service.adb.tcp.port), verify that `adb devices` lists the USB serial,
   keep the change reversible, and after it verify USB again. If USB ADB disappears, roll the
   change back immediately. Never disable USB debugging and never overwrite or remove the USB adbd
   path as a side effect of a Wi-Fi change.
@@ -84,7 +84,7 @@ for the person.
 - Download only from the URLs below, and let the script check the SHA-256 of every file (and the
   mtkclient commit). If a check does not match, stop.
 - **Never download an APK.** Build this repository's APK or ask the person for its path; install
-  only package `app.toque`.
+  only package `app.toquechef`.
 - Ask before each step that writes to the robot. Windows: `flash-twrp`, `root`, `flash-root`.
   macOS: `flash-twrp`, `root`, `flash-root`, `unroot`. Say what it does in one sentence and wait for
   *yes*. On macOS the script itself asks for `YES`; do not pass `--yes` until the person has said
@@ -105,7 +105,7 @@ for the person.
   (female USB-A) or a USB hub between the computer and the A↔A cable.
 - A small Torx screwdriver (maintenance cover under the robot).
 - The APK of this repository: a path given by the person, or a local build. The package is
-  `app.toque`.
+  `app.toquechef`.
 
 ### Windows
 
@@ -132,7 +132,7 @@ Use an APK the person already has, or build this repository:
 
 On Windows pass the file with `-Apk`; on macOS set `APP_APK` (or `--apk`). If the build produces
 another package, set `APP_PACKAGE` to that exact `applicationId`; for this repository it is
-`app.toque`.
+`app.toquechef`.
 
 ## The tool
 
@@ -149,16 +149,16 @@ says what is done and what comes next. Output lines:
 ### Windows
 
 ```
-powershell -ExecutionPolicy Bypass -File tools\setup\toque-setup.ps1 -Step <step>
+powershell -ExecutionPolicy Bypass -File tools\setup\toquechef-setup.ps1 -Step <step>
 ```
 
-Work folder: `C:\Toque` (change with `-Work`). State in `C:\Toque\state.json`, log in
-`C:\Toque\setup-log.txt`. Steps: `status prepare driver backup flash-twrp root flash-root android
+Work folder: `C:\ToqueChef` (change with `-Work`). State in `C:\ToqueChef\state.json`, log in
+`C:\ToqueChef\setup-log.txt`. Steps: `status prepare driver backup flash-twrp root flash-root android
 install wifi cleanup`. Options: `-Apk <file>`, `-Ip <robot IP>`, `-Work <dir>`.
 
 `prepare` downloads adb, Magisk, TWRP and the scatter file, checks their SHA-256, and says which
 manual downloads are missing. It does **not** download an APK: it reports the APK given with `-Apk`
-or found in the local build, or asks for one. `install` needs that APK and verifies `app.toque`.
+or found in the local build, or asks for one. `install` needs that APK and verifies `app.toquechef`.
 
 ### macOS
 
@@ -208,7 +208,7 @@ without `--yes`, the step exits 3 and writes nothing.
 | 5 | `root` | agent | In TWRP: patches the *original* boot with Magisk, enables ADB in Android, authorizes the PC's ADB key, pulls `boot-magisk.img`. |
 | 6 | `flash-root` | agent + person | Writes `boot-magisk.img` into `boot` and TWRP into `recovery`. Power cycle as above → stock app. |
 | 7 | `android` | agent + person | Checks Magisk, installs its app; the person taps **Grant** on the robot once. Checks the boot partition. |
-| 8 | `install` | agent | `-Step install -Apk <file>` installs this repository's APK (`app.toque`), allows it in Magisk, starts it. |
+| 8 | `install` | agent | `-Step install -Apk <file>` installs this repository's APK (`app.toquechef`), allows it in Magisk, starts it. |
 | 9 | first run | person | Empty bowl: Settings › Machine › Real machine › Apply, badge **Ready**, manual cooking 10 s speed 2. |
 | 10 | `wifi` | agent | ADB over Wi-Fi (port 5555), so the cable can go and the cover go back on. |
 | 11 | `cleanup` | agent + person | Removes the MediaTek driver; the person can turn memory integrity back on. |
@@ -224,11 +224,11 @@ without `--yes`, the step exits 3 and writes nothing.
 | 4 | `root` | agent | In TWRP: patches the *original* boot with Magisk, enables ADB in Android, authorizes the Mac's ADB key, pulls `boot-magisk.img`. |
 | 5 | `flash-root` | agent | Still in TWRP: writes TWRP into `recovery` and `boot-magisk.img` into `boot`. Checks first that both partitions hold what they should (else writes nothing), reads each one back. Power cycle as above → stock app. |
 | 6 | `android` | agent + person | Checks Magisk, installs its app; the person taps **Grant** on the robot once. Checks the boot partition. |
-| 7 | `install` | agent | `APP_APK` + `APP_PACKAGE=app.toque` (or `--apk`/`--package`); installs this repository's APK, allows it in Magisk, checks the package, starts it. |
+| 7 | `install` | agent | `APP_APK` + `APP_PACKAGE=app.toquechef` (or `--apk`/`--package`); installs this repository's APK, allows it in Magisk, checks the package, starts it. |
 | 8 | first run | person | Empty bowl: Settings › Machine › Real machine › Apply, badge **Ready**, manual cooking 10 s speed 2. |
 | 9 | `wifi` | agent | ADB over Wi-Fi (port 5555), so the cable can go and the cover go back on. |
 
-Then: Toque › Settings › Lidl recipes › **Sync** (about 15 minutes the first time).
+Then: ToqueChef › Settings › Lidl recipes › **Sync** (about 15 minutes the first time).
 
 ### Power-on rules (the source of most confusion)
 
@@ -270,8 +270,8 @@ In order:
    The step talks through the macOS serial driver (`/dev/cu.usbmodem…`), the way SP Flash Tool uses
    its serial driver on Windows; `--libusb` tries libusb instead.
 3. If it still fails: do **only the two download-mode steps on a Windows PC** with
-   `tools/setup/toque-setup.ps1` (`-Step prepare`, `driver`, `backup`, `flash-twrp`). Copy
-   `C:\Toque\backup\boot-original.img` and `recovery-original.img` into `~/mc-connect/backup/` on
+   `tools/setup/toquechef-setup.ps1` (`-Step prepare`, `driver`, `backup`, `flash-twrp`). Copy
+   `C:\ToqueChef\backup\boot-original.img` and `recovery-original.img` into `~/mc-connect/backup/` on
    the Mac and run `backup` there (it only verifies existing files). With TWRP on the robot's
    screen, continue on the Mac with `root`: every later step uses adb, and `status` will still list
    `flash-twrp`, which is then already done.
@@ -287,9 +287,9 @@ Nothing is ever written when mtkclient cannot connect.
    Pick the update whose download is named
    `20896845_fdc6bb5aa9a9bac99adf85d931d6c21d1130a96e.cab` (the hex part is its SHA-1; SHA-256
    `ce72e97c07582ad41debfaeee6f6284ecd28285df5f9caa05193653fb236561f`). Save it in
-   `C:\Toque\downloads\`.
+   `C:\ToqueChef\downloads\`.
 2. **SP Flash Tool v5.1924 for Windows** — `https://spflashtool.com/download`, file
-   `SP_Flash_Tool_v5.1924_Win.zip`. Extract it into `C:\Toque\SP_Flash_Tool\`. The script checks
+   `SP_Flash_Tool_v5.1924_Win.zip`. Extract it into `C:\ToqueChef\SP_Flash_Tool\`. The script checks
    `flash_tool.exe` (SHA-256 `67e9eb48161087d43eca845b2dc0e9beacac3c0381bd1ce7989d48b17e2084a7`) and
    `MTK_AllInOne_DA.bin` (`9cbf39f3925fe88d18bd4c4e45dd1c01741bf7a31a4f69252dfb318d229c0346`).
 
@@ -298,25 +298,25 @@ Ask the person before downloading (state the file names, sources and sizes: ~130
 ### SP Flash Tool: console mode, and the GUI fallback
 
 The script runs SP Flash Tool in console mode (`flash_tool.exe -i <config>.xml`, configs written to
-`C:\Toque\spft-*.xml`). The reference run in October 2026 used the **SP Flash Tool window** for
+`C:\ToqueChef\spft-*.xml`). The reference run in October 2026 used the **SP Flash Tool window** for
 these three operations; the console configuration is generated from the settings saved by that run
 but has not itself been used on a robot yet. If a console step fails (`STOP:`), do the same
 operation in the window — with a computer-use tool, or by guiding the person:
 
 **GUI fallback: readback** (step `backup`)
-1. Start `C:\Toque\SP_Flash_Tool\flash_tool.exe`. Tab **Download** › *Scatter-loading File* ›
-   choose `C:\Toque\hack\l706_dfbh_v_695scatter.txt`.
+1. Start `C:\ToqueChef\SP_Flash_Tool\flash_tool.exe`. Tab **Download** › *Scatter-loading File* ›
+   choose `C:\ToqueChef\hack\l706_dfbh_v_695scatter.txt`.
 2. Tab **Readback** › **Add** twice. Double-click each row and set: *Region* `EMMC_USER`,
-   *Start Address* `0x1d20000`, *Length* `0x1000000`, file `C:\Toque\backup\boot-original.img`; then
-   `0x2d20000`, `0x1000000`, `C:\Toque\backup\recovery-original.img`.
+   *Start Address* `0x1d20000`, *Length* `0x1000000`, file `C:\ToqueChef\backup\boot-original.img`; then
+   `0x2d20000`, `0x1000000`, `C:\ToqueChef\backup\recovery-original.img`.
 3. Robot off, cable in. Click **Read Back**, then switch the robot on. Wait for the green tick.
 4. Close SP Flash Tool and run `-Step backup` again: it verifies the two files.
 
 **GUI fallback: Download Only** (steps `flash-twrp`, `flash-root`)
 1. Tab **Download**, scatter file loaded as above, top drop-down **Download Only**.
 2. Untick every row, then tick only:
-   - `flash-twrp`: **boot** = `C:\Toque\hack\recovery.img`;
-   - `flash-root`: **boot** = `C:\Toque\boot-magisk.img` and **recovery** = `C:\Toque\hack\recovery.img`.
+   - `flash-twrp`: **boot** = `C:\ToqueChef\hack\recovery.img`;
+   - `flash-root`: **boot** = `C:\ToqueChef\boot-magisk.img` and **recovery** = `C:\ToqueChef\hack\recovery.img`.
    Double-click the *Location* cell to choose the file. Check that no other row is ticked.
 3. Robot off, cable in. Click **Download**, then switch the robot on. Wait for the green tick.
 4. Continue with the next step (`root` after `flash-twrp`, `android` after `flash-root`). Those
@@ -349,17 +349,17 @@ APK to compare it with.
 | Windows | `prepare` says the driver or SP Flash Tool is missing | Files need a browser | Download them as in *Manual downloads*, then `prepare` again |
 | Both | Robot shows a battery picture instead of booting | Switched on with the cable plugged in | Off, unplug, on, plug in after start-up |
 | Both | `adb` shows nothing in TWRP | Cable plugged before TWRP was up, or driver missing | Unplug/replug; `status` |
-| Both | `root` fails during the Magisk patch | Not the original boot, or a corrupt backup | Nothing was flashed. Check the backup folder (`C:\Toque\backup` or `~/mc-connect/backup`), redo `backup` |
+| Both | `root` fails during the Magisk patch | Not the original boot, or a corrupt backup | Nothing was flashed. Check the backup folder (`C:\ToqueChef\backup` or `~/mc-connect/backup`), redo `backup` |
 | Both | `android`: `su` returns nothing | The Magisk prompt was missed (it closes after 10 s and then refuses) | Person taps **Grant** quickly; if refused for good: Magisk app › Superuser › Shell › allow |
-| Both | Toque shows "Base absente" / no motor link, toast « droits de super-utilisateur refusés » | Magisk policy refusée (souvent après un `adb install` direct) ou busybox manquante | `tools/install-robot.sh` (ou `tools/robot/repair-root.sh`) : policy Magisk + busybox |
-| Both | Base absente au démarrage / popup Magisk | Le moteur passait par `su` au boot, avant la policy Magisk | `tools/install-robot.sh` installe le pont série root `97-toque-serial.sh` ; le moteur n'utilise plus `su`, la base est prête dès l'ouverture de l'app |
-| Both | Stuck in the stock app (no Home/Back buttons on this robot) | Normal | Floating **Back to Toque** button, or `adb shell am start -n app.toque/.ui.MainActivity` |
-| Both | `Toque s'est vu refuser les droits` toasts | Magisk policy | `install` again (it allows Toque in Magisk's database) |
+| Both | ToqueChef shows "Base absente" / no motor link, toast « droits de super-utilisateur refusés » | Magisk policy refusée (souvent après un `adb install` direct) ou busybox manquante | `tools/install-robot.sh` (ou `tools/robot/repair-root.sh`) : policy Magisk + busybox |
+| Both | Base absente au démarrage / popup Magisk | Le moteur passait par `su` au boot, avant la policy Magisk | `tools/install-robot.sh` installe le pont série root `97-toquechef-serial.sh` ; le moteur n'utilise plus `su`, la base est prête dès l'ouverture de l'app |
+| Both | Stuck in the stock app (no Home/Back buttons on this robot) | Normal | Floating **Back to ToqueChef** button, or `adb shell am start -n app.toquechef/.ui.MainActivity` |
+| Both | `ToqueChef s'est vu refuser les droits` toasts | Magisk policy | `install` again (it allows ToqueChef in Magisk's database) |
 | Both | `install`: `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | An older version is signed differently | With the person's agreement, uninstall the old version (its data is erased), then `install` again |
-| Both | `install`: package absent from `pm list packages` | `APP_PACKAGE` does not match the APK | Correct `APP_PACKAGE` (`app.toque` for this repository), run `install` again |
+| Both | `install`: package absent from `pm list packages` | `APP_PACKAGE` does not match the APK | Correct `APP_PACKAGE` (`app.toquechef` for this repository), run `install` again |
 | Both | No APK to install | Neither `-Apk` nor a local build | Build `:app:assembleRelease` or ask the person for the APK; nothing is downloaded |
 | Both | After `wifi`, adb lists the robot twice | Cable still in and `IP:5555` also connected | `adb disconnect <ip>:5555`, or unplug the cable for commands without `--ip` |
-| Both | ADB Wi-Fi cannot be reached after a reboot or an IP change | DHCP gave another address; a fixed IP in a script is stale | `tools/adb-wifi.sh` (macOS/Linux) or `tools\adb-wifi.ps1` (Windows) : lit l'IP par USB, sinon scanne le /24 et vérifie `spm188a`/`app.toque` |
+| Both | ADB Wi-Fi cannot be reached after a reboot or an IP change | DHCP gave another address; a fixed IP in a script is stale | `tools/adb-wifi.sh` (macOS/Linux) or `tools\adb-wifi.ps1` (Windows) : lit l'IP par USB, sinon scanne le /24 et vérifie `spm188a`/`app.toquechef` |
 | macOS | mtkclient waits forever (*Waiting for device*) | A↔C cable, wrong port, USB-C port without adapter, or the robot was already on | A↔A cable, right-hand "Android USB" port, USB-C → USB-A adapter; robot off, then on while the step waits |
 | macOS | *Handshake failed, retrying...* every 10 s | Normal while mtkclient waits for the robot (serial driver) | Have the person switch the robot on, once |
 | macOS | mtkclient sees the robot, then *Sync error* or *Failed to upload da* | mtkclient without its macOS serial fixes, or the robot was already in download mode | `prepare`; robot off; run the step again; else the Windows fallback above |
@@ -369,30 +369,30 @@ APK to compare it with.
 | macOS | Battery screen between `root` and `flash-root` (TWRP gone) | The robot restarted with the cable in | Off, unplug, on: `boot` still holds TWRP, which comes back; plug in, run the next step |
 | macOS | `flash-root`: *holds something unexpected* | A partition holds neither what was backed up nor TWRP / the Magisk boot | Nothing was written. Do not continue; check `status` and the backups |
 | macOS | `flash-root`: *write failed* or *read-back differs* | Write error in TWRP | Do **not** switch the robot off: TWRP is still running. Run `flash-root` again |
-| macOS | `unroot` refuses: unknown application package | No `APP_PACKAGE` and no package recorded by `install` | Pass `--package app.toque` (or set `APP_PACKAGE`) so `unroot` can check the app was restored first |
-| macOS | `install`: `APP_APK` / `APP_PACKAGE` missing | The APK is not downloaded; both must be supplied | Set `APP_APK=/path/to/app-release.apk` and `APP_PACKAGE=app.toque` |
+| macOS | `unroot` refuses: unknown application package | No `APP_PACKAGE` and no package recorded by `install` | Pass `--package app.toquechef` (or set `APP_PACKAGE`) so `unroot` can check the app was restored first |
+| macOS | `install`: `APP_APK` / `APP_PACKAGE` missing | The APK is not downloaded; both must be supplied | Set `APP_APK=/path/to/app-release.apk` and `APP_PACKAGE=app.toquechef` |
 
 ## Undo
 
-### Use the stock app again (without uninstalling Toque)
+### Use the stock app again (without uninstalling ToqueChef)
 
-- From Toque: **Settings › Tools › Appli d'origine › Revenir**. Toque sends the serial-bridge
+- From ToqueChef: **Settings › Tools › Appli d'origine › Revenir**. ToqueChef sends the serial-bridge
   `stop`, releases the motor, opens the stock Monsieur Cuisine app and stops opening at boot (it
-  switches to Demo mode). Toque stays installed: launch it again to come back; the bridge `start`
+  switches to Demo mode). ToqueChef stays installed: launch it again to come back; the bridge `start`
   is requested automatically, then set *Settings › Machine › Real machine › Apply*.
 - From the computer, keeping root: Windows
   `powershell -ExecutionPolicy Bypass -File tools\restore-robot.ps1`; macOS
-  `bash tools/restore-robot.sh --package app.toque`. This calls the serial bridge `stop`, removes
-  `97-toque-serial.sh`, gives the motor back to `de.silpion.mc2` and disables Toque. To re-enable
-  Toque: `adb shell pm enable app.toque` then run `tools/install-robot.sh` (it reinstalls and
-  starts the bridge). To remove Toque as well, add `-Uninstall` (Windows) or `--uninstall` (macOS):
+  `bash tools/restore-robot.sh --package app.toquechef`. This calls the serial bridge `stop`, removes
+  `97-toquechef-serial.sh`, gives the motor back to `de.silpion.mc2` and disables ToqueChef. To re-enable
+  ToqueChef: `adb shell pm enable app.toquechef` then run `tools/install-robot.sh` (it reinstalls and
+  starts the bridge). To remove ToqueChef as well, add `-Uninstall` (Windows) or `--uninstall` (macOS):
   its data is erased.
 - Do this **before** `unroot`: the stock app needs root to take the motor back.
 
 ### Windows
 
 - Remove root and TWRP: SP Flash Tool *Download Only* with **boot** =
-  `C:\Toque\backup\boot-original.img` and **recovery** = `C:\Toque\backup\recovery-original.img`.
+  `C:\ToqueChef\backup\boot-original.img` and **recovery** = `C:\ToqueChef\backup\recovery-original.img`.
 
 ### macOS
 
@@ -404,7 +404,7 @@ APK to compare it with.
   app. Running `root` again afterwards overwrites the saved `system-originals/orig/build.prop` with
   the already modified one: copy that folder elsewhere first.
 - `unroot` refuses to continue if it does not know the application package (neither `APP_PACKAGE`
-  nor the package recorded by `install`); pass `--package app.toque` in that case.
+  nor the package recorded by `install`); pass `--package app.toquechef` in that case.
 - After `wifi`, with the cable still in, adb lists the robot twice and commands without `--ip`
   fail with *more than one device/emulator*: `adb disconnect <ip>:5555`, or have the cable
   unplugged.
@@ -436,20 +436,20 @@ The script prints the `adb` target. Then:
 
 ```bash
 adb -s <ip>:5555 install -r app/build/outputs/apk/release/app-release.apk
-adb -s <ip>:5555 shell am start -n app.toque/.ui.MainActivity
+adb -s <ip>:5555 shell am start -n app.toquechef/.ui.MainActivity
 ```
 
-`tools/install-robot.sh` also installs two robot-side helpers: `97-toque-serial.sh` (root opens
-`/dev/ttyMT0` and exposes two FIFO in Toque's data; the motor no longer calls `su`, so no Magisk
-prompt and no 60 s wait) and `toque-adb-persist` (Magisk module: ADB port 5555, foreground supervisor and local control port 5556). If you install the APK
+`tools/install-robot.sh` also installs two robot-side helpers: `97-toquechef-serial.sh` (root opens
+`/dev/ttyMT0` and exposes two FIFO in ToqueChef's data; the motor no longer calls `su`, so no Magisk
+prompt and no 60 s wait) and `toquechef-adb-persist` (Magisk module: ADB port 5555, foreground supervisor and local control port 5556). If you install the APK
 with plain `adb install`, the Magisk policy is not refreshed: run `tools/robot/repair-root.sh`
-afterwards (one Shell grant in Magisk, then Toque is allowed for its remaining root features).
+afterwards (one Shell grant in Magisk, then ToqueChef is allowed for its remaining root features).
 
 Use `-s <ip>:5555` whenever adb lists two devices (cable still in). The APK must be signed with the
 project key; otherwise `INSTALL_FAILED_UPDATE_INCOMPATIBLE`: rebuild correctly, or uninstall the
-old version with the person's agreement (its data is erased). If Toque was disabled by
-`restore-robot.sh`, run `adb shell pm enable app.toque` before starting it. *Settings › Updates*
-follows this repository's own releases (`Jawjaww/MrCuisineVibeConnect`), not the upstream app: it
+old version with the person's agreement (its data is erased). If ToqueChef was disabled by
+`restore-robot.sh`, run `adb shell pm enable app.toquechef` before starting it. *Settings › Updates*
+follows this repository's own releases (`Jawjaww/ToqueChef`), not the upstream app: it
 proposes nothing until a release is published here. ADB on port 5555 gives access to every
 authorized computer, with a root
 shell while Magisk is installed: home network only, and remove the port/cover when the person is
@@ -457,7 +457,7 @@ done.
 
 ## Working on the code
 
-If you were asked to change Toque rather than install it: `core/` is pure Kotlin (no Android) and
+If you were asked to change ToqueChef rather than install it: `core/` is pure Kotlin (no Android) and
 holds the protocol, the safety rules, the controller and the recipe parsing; `app/` is the Android
 app (minSdk 23, no AndroidX, views built in code). Run `./gradlew :core:test` on macOS (`gradlew
 :core:test` on Windows); the unit tests include a check that every interface text has an English
@@ -509,7 +509,7 @@ The step card (`CookScreen`) is the most regression-prone screen. Keep these inv
 - Before shipping, capture steps 6 (4-line context + weighing), 9 (Turbo), 5 (short) and one
   active/stopped state; check that no text or button is clipped and the three centres line up.
 
-Colours live only in `app/src/main/kotlin/app/toque/ui/design/` — `DesignTest.noLiteralColorsOutsideDesignPackage`
+Colours live only in `app/src/main/kotlin/app/toquechef/ui/design/` — `DesignTest.noLiteralColorsOutsideDesignPackage`
 fails the build on any `0xRRGGBB`/`#RRGGBB` literal anywhere else. When a change seems to need a
 colour outside that package, do not add the literal: name it in the design package, and tell the
 person first — they want to be warned and to decide, because the palette has to follow the project's

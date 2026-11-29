@@ -1,12 +1,12 @@
 #!/system/bin/sh
-# Run as root on the robot (tools\install-robot.ps1 does it after installing Toque).
-# 1. Allows Toque in Magisk, without the on-screen prompt: that prompt closes by itself after
-#    10 s and Magisk then refuses Toque for good (the robot has no way to reach Magisk's settings).
-# 2. Makes sure Magisk's busybox is in /data/adb/magisk: Toque needs it for the serial port.
-U=$(stat -c %u /data/data/app.toque 2>/dev/null)
-[ -n "$U" ] || { echo "Toque is not installed"; exit 1; }
+# Run as root on the robot (tools\install-robot.ps1 does it after installing ToqueChef).
+# 1. Allows ToqueChef in Magisk, without the on-screen prompt: that prompt closes by itself after
+#    10 s and Magisk then refuses ToqueChef for good (the robot has no way to reach Magisk's settings).
+# 2. Makes sure Magisk's busybox is in /data/adb/magisk: ToqueChef needs it for the serial port.
+U=$(stat -c %u /data/data/app.toquechef 2>/dev/null)
+[ -n "$U" ] || { echo "ToqueChef is not installed"; exit 1; }
 if magisk --sqlite "REPLACE INTO policies (uid,policy,until,logging,notification) VALUES($U,2,0,0,0)"; then
-  echo "Toque allowed in Magisk"
+  echo "ToqueChef allowed in Magisk"
 fi
 if [ ! -x /data/adb/magisk/busybox ]; then
   for b in /data/app/com.topjohnwu.magisk*/lib/arm*/libbusybox.so; do

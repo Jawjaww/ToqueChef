@@ -1,11 +1,15 @@
-# Publishes a Toque release automatically when versionName changes in app/build.gradle.kts.
-# Robots then find it in Settings › Updates.
+# Publishes a ToqueChef release when run by hand (Actions › Publish a release › Run workflow).
+# Robots find it in Settings › Updates. A prerelease is NOT served: GitHub's "latest release"
+# ignores prereleases, so the app only offers a version once it is promoted.
 name: Publish a release
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
+    inputs:
+      prerelease:
+        description: "Publish as a prerelease (not offered to robots until promoted)"
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -50,8 +54,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           v="${{ steps.version.outputs.name }}"
-          cp app/build/outputs/apk/release/app-release.apk "Toque-$v.apk"
+          cp app/build/outputs/apk/release/app-release.apk "ToqueChef-$v.apk"
           prev=$(git describe --tags --abbrev=0 2>/dev/null || true)
           if [ -n "$prev" ]; then range="$prev..HEAD"; else range="HEAD"; fi
           git log --no-merges --pretty='- %s' $range > notes.md
-          gh release create "v$v" "Toque-$v.apk" --title "Toque $v" --notes-file notes.md --target "$GITHUB_SHA"
+          flag=""
+          if [ "${{ inputs.prerelease }}" = "true" ]; then flag="--prerelease"; fi
+          gh release create "v$v" "ToqueChef-$v.apk" --title "ToqueChef $v" \
+            --notes-file notes.md --target "$GITHUB_SHA" $flag

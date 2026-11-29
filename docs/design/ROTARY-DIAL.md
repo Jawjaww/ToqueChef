@@ -2,7 +2,7 @@
 
 ![Référence officielle des molettes — Monsieur Cuisine Connect](rotary-dial-reference-clean.jpg)
 
-La photographie ci-dessus est **le modèle visuel de référence** des trois boutons rotatifs de Toque.
+La photographie ci-dessus est **le modèle visuel de référence** des trois boutons rotatifs de ToqueChef.
 Elle est conservée dans la documentation, jamais dans les ressources de l'application : le dessin
 reste vectoriel/procédural et s'adapte aux dimensions de l'écran.
 
@@ -40,5 +40,5 @@ Ce document décrit le modèle visuel **en vigueur**. Les décisions prises en l
   cliquables — ce sont des afficheurs, pas des commandes.
 - **Aucun élément de la page ne bouge** quand un programme démarre ou s'arrête : seule la barre
   machine apparaît, et le bouton Démarrer disparaît pendant une cuisson.
-- Toute couleur vit dans `app/src/main/kotlin/app/toque/ui/design/` ; `DesignTest` fait échouer la
+- Toute couleur vit dans `app/src/main/kotlin/app/toquechef/ui/design/` ; `DesignTest` fait échouer la
   construction sinon.

@@ -2,7 +2,7 @@
 
 🇫🇷 **[Version française](README.fr.md)**
 
-**Toque** is a fast, modern replacement interface for the Lidl **Monsieur Cuisine Connect**
+**ToqueChef** is a fast, modern replacement interface for the Lidl **Monsieur Cuisine Connect**
 kitchen robot (SKMC 1200). It runs on the robot's own tablet instead of the stock app and still
 uses **the official Lidl recipes**.
 
@@ -19,14 +19,14 @@ uses **the official Lidl recipes**.
 The easiest way: let an AI agent that can operate your Windows PC or your Mac (Claude, ChatGPT,
 Copilot…) do the install. Give it this message:
 
-> Install Toque on my Monsieur Cuisine Connect by following AGENTS.md in this repository.
+> Install ToqueChef on my Monsieur Cuisine Connect by following AGENTS.md in this repository.
 
 [AGENTS.md](AGENTS.md) describes the whole procedure, with one path per computer:
 
-- **Windows**: [`tools/setup/toque-setup.ps1`](tools/setup/toque-setup.ps1) (SP Flash Tool, MediaTek driver, PowerShell);
+- **Windows**: [`tools/setup/toquechef-setup.ps1`](tools/setup/toquechef-setup.ps1) (SP Flash Tool, MediaTek driver, PowerShell);
 - **macOS**: [`tools/setup/mc-connect-macos-install.sh`](tools/setup/mc-connect-macos-install.sh) (mtkclient, no driver, Homebrew).
 
-Both install **this repository's APK** (package `app.toque`), built locally or supplied by you;
+Both install **this repository's APK** (package `app.toquechef`), built locally or supplied by you;
 no APK is downloaded. The agent only asks you for what it cannot do itself:
 
 - have a **USB-A male ↔ USB-A male** cable and a small Torx screwdriver;
@@ -43,7 +43,7 @@ Allow 1 to 2 hours. Without an agent: [docs/INSTALLATION.md](docs/INSTALLATION.m
 
 - **Dark interface** designed for the robot's 7" screen and rotary knob, and smooth on its
   original tablet (1 GB RAM, Android 6): no heavy libraries, downsampled images, recycled views.
-- **Lidl recipes, straight from monsieur-cuisine.com.** Toque downloads the official Monsieur
+- **Lidl recipes, straight from monsieur-cuisine.com.** ToqueChef downloads the official Monsieur
   Cuisine connect recipes (about 1,700 in French, with each step's machine settings) from the
   site's public API, nightly or on demand: no account, no server to run, no need for the stock app.
   Requests are spaced out and only new or changed recipes are downloaded again. The recipes already
@@ -60,18 +60,18 @@ Allow 1 to 2 hours. Without an agent: [docs/INSTALLATION.md](docs/INSTALLATION.m
 - **Offline**: everything works without a network (no more "server unreachable" at startup).
 - **Always the right time**: the time zone comes from the Internet connection and the time from
   the network (the robot has no clock battery); can be set by hand in *Settings › Date and time*.
-- **Made for a robot without Android buttons**: Toque opens at startup, and a **Back to Toque**
+- **Made for a robot without Android buttons**: ToqueChef opens at startup, and a **Back to ToqueChef**
   button stays on top of the stock app when you open it.
 - **Updates from GitHub**: *Settings › Updates* checks this repository's
-  [Releases](https://github.com/Jawjaww/MrCuisineVibeConnect/releases) and installs the new version
-  (silently on a rooted robot, then Toque restarts). Refused while a program is running.
+  [Releases](https://github.com/Jawjaww/ToqueChef/releases) and installs the new version
+  (silently on a rooted robot, then ToqueChef restarts). Refused while a program is running.
 
 ## Safety: what changes compared to the stock app
 
 All original limits are kept (speed 3 max when heating and in reverse, maximum durations,
 Turbo conditions…). Several flaws found while analysing the protocol are fixed:
 
-| Stock app flaw | Toque |
+| Stock app flaw | ToqueChef |
 |---|---|
 | Start was requested before checking the lid | Lid, errors and data freshness are checked **before** any start |
 | No detection of a silent motor board | No reply for 1.5 s: everything stops and an alert is shown |
@@ -96,7 +96,7 @@ app/    Android app (minSdk 23), no AndroidX
         machine/   motor control service (":machine" process) and IPC
         recipes/   local catalogue, Lidl sync
         ui/        screens
-tools/  setup/toque-setup.ps1 (full install, can be driven by an AI agent), root (TWRP), install,
+tools/  setup/toquechef-setup.ps1 (full install, can be driven by an AI agent), root (TWRP), install,
         restore and release scripts, twin.py (digital twin for testing on a PC)
 docs/   INSTALLATION.md, INSTALLATION.fr.md
 AGENTS.md  install procedure for an AI agent
@@ -117,8 +117,8 @@ From the command line: `gradlew assembleDebug` (and `gradlew :core:test` for the
    diagnostics* lets you open the lid or trigger an error to see the safety
    features. *Settings › Lidl recipes › Sync* downloads the recipes on any device too.
 2. **Digital twin**: the twin from the [Monsieur Cuisine Developer SDK](https://github.com/antrea/monsieur-cuisine-developer-sdk)
-   reproduces the real protocol independently of Toque.
-   Run `python tools/twin.py --sdk <SDK folder>`, then in Toque choose *Settings › Machine ›
+   reproduces the real protocol independently of ToqueChef.
+   Run `python tools/twin.py --sdk <SDK folder>`, then in ToqueChef choose *Settings › Machine ›
    Twin (PC)* (emulator: host `10.0.2.2`; real device: `adb reverse tcp:8765 tcp:8765` and host
    `127.0.0.1`). `python tools/twin.py --send "lid 1"` opens the lid, etc.
 
@@ -130,8 +130,8 @@ The app is written in French; each other language is one file in
 1. Copy `en.json` to `<code>.json` (for example `de.json`), set `"_name"` (for example `"Deutsch"`)
    and translate the values. Keys are the French texts; keep the `%s` / `%d` placeholders.
    Missing texts stay in French.
-2. Rebuild the app, or, without rebuilding, copy the file to `Android/data/app.toque/files/lang/`
-   on the device and restart Toque.
+2. Rebuild the app, or, without rebuilding, copy the file to `Android/data/app.toquechef/files/lang/`
+   on the device and restart ToqueChef.
 
 The language then appears in *Settings › Langue · Language*. `gradlew :core:test` checks
 every language file.

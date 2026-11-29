@@ -36,7 +36,7 @@ un recadrage de l'écran.
 | Fichier | Carte | Source | Licence |
 |---|---|---|---|
 | `menus/recipes.webp` | Recettes | Gemini, fournie par le propriétaire | — |
-| `menus/manual.webp` | Cuisson manuelle | Capture de l'écran Cuisson manuelle de Toque | — |
+| `menus/manual.webp` | Cuisson manuelle | Capture de l'écran Cuisson manuelle de ToqueChef | — |
 | `menus/programs.webp` | Programmes | Fournie par le propriétaire | — |
 | `menus/scale.webp` | Balance | Fournie par le propriétaire | — |
 

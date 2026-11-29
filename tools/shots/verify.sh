@@ -17,9 +17,9 @@ echo "appareil : $SIZE, densité $DENSITY"
 [ "$DENSITY" = "160" ] || { echo "ATTENTION : densité $DENSITY au lieu de 160 (l'appli reste juste, mais 1 unité ≠ 1 px)" >&2; }
 
 # Relance l'appli pour avoir une trace fraîche, puis lit la dernière ligne.
-adb shell am start -S -n app.toque/.ui.MainActivity >/dev/null 2>&1 || true
+adb shell am start -S -n app.toquechef/.ui.MainActivity >/dev/null 2>&1 || true
 sleep 4
-CANVAS=$(adb logcat -d -s toque 2>/dev/null | grep "canvas " | tail -1)
+CANVAS=$(adb logcat -d -s toquechef 2>/dev/null | grep "canvas " | tail -1)
 
 if [ -z "$CANVAS" ]; then
   echo "ÉCHEC : aucune trace 'canvas' — l'appli n'a pas démarré ?" >&2

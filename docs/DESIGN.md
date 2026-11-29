@@ -1,4 +1,4 @@
-# Design system Toque — Clair & Vert vif
+# Design system ToqueChef — Clair & Vert vif
 
 ## Périmètre
 
@@ -41,7 +41,7 @@ La palette de référence est définie dans `core/.../design/Palette.kt` et expo
 Le vert du milieu #00B85C est l'**encre unique** : `BRAND` = `ACCENT` = #00B85C, pour le cerclage
 du curseur, les icônes, les polices d'accent et l'essentiel des contours. C'est le juste milieu
 entre l'ancien contour sombre et la flèche claire ; le halo clair de l'overlay garde le focus
-visible. L'icône Toque prend l'aplat plus lumineux #00C853. Les aplats vifs portent une encre
+visible. L'icône ToqueChef prend l'aplat plus lumineux #00C853. Les aplats vifs portent une encre
 **blanche** (`ON_BLOOM`) : `BLOOM` (#00C853) pour les aplats d'icônes et `BLOOM_DEEP` (#00B85C)
 pour ceux qui portent un libellé (boutons, filtres, interrupteurs). Le blanc y tient 2,6:1, le
 choix de marque pour garder l'éclat du vert ; les textes courants restent sur les fonds clairs et
@@ -120,7 +120,7 @@ les contrôles se posent sur le contenu (photo ou fond clair). Les textes passen
 sombre, l'action en pastille claire ; la maison reste un carré vert vif à icône blanche.
 
 - à gauche, le chevron, la destination et un « Retour » discret sur une deuxième ligne ;
-- au centre, la marque « Toque » sur les écrans ordinaires, ou le contexte en cours
+- au centre, la marque « ToqueChef » sur les écrans ordinaires, ou le contexte en cours
   (titre + (titre + sous-titre) sur une cuisson ;
 - à droite, une action facultative (le Sommaire d'une recette), l'état de la base, l'heure,
   un filet et un peu d'air, puis la maison. L'heure ne touche plus le bouton d'accueil ;
@@ -223,7 +223,7 @@ Le ring est un indicateur d'usage de la molette : le tactile le masque, les snap
 
 La molette de température verrouille le sens sur un cran lent confirmé (F6 monte, F7 descend), applique 1 niveau (5 °C), avale le compagnon, puis accélère dans ce sens verrouillé par paliers de 3 niveaux (15 °C) toutes les 180 ms. Une phase après un trou n'est qu'une candidate : elle ne change le sens qu'après 250 ms de calme ; si des phases rapides suivent, elle est ignorée. La première phase qui arrive après 450 ms de calme ouvre une nouvelle session dans le décodeur (pas de timer : aucune course avec le premier front) : le sens verrouillé est oublié sans toucher à l'édition ni au ring, le prochain geste choisit son sens, et les phases opposées d'un même geste restent ignorées. Le cadran Durée en édition verrouille le sens sur le premier cran, filtre chaque cran décodé (les crans opposés sont ignorés même dans la même fenêtre) et applique des paliers progressifs selon le nombre cumulé de crans : 1 minute, puis 4 (2e), 8 (3e-4e) et 12 (5e+). Seulement après 12 crans, un paquet de ≥ 8 crans ou deux paquets à < 60 ms envoie au bout du cadran ; les crans opposés restent ignorés jusqu'à 650 ms de calme, qui réarme le sens et le compteur. Une rotation rapide ne peut donc plus osciller, et un arrêt permet de changer de sens sans sortir du cadran.
 
-Le clavier système est un composant distinct : Toque ne prétend pas parcourir ses touches. Les champs Hôte, Port et Recherche sont des cibles de navigation ; l'appui ouvre le clavier existant. Pendant que le clavier est visible, Toque suspend sa navigation, masque son ring et ne déclenche aucune action derrière le clavier. Aucune fermeture automatique n'est ajoutée ; la saisie et la fermeture se font avec le clavier/tactile, et les limites réelles sont constatées sur l'émulateur.
+Le clavier système est un composant distinct : ToqueChef ne prétend pas parcourir ses touches. Les champs Hôte, Port et Recherche sont des cibles de navigation ; l'appui ouvre le clavier existant. Pendant que le clavier est visible, ToqueChef suspend sa navigation, masque son ring et ne déclenche aucune action derrière le clavier. Aucune fermeture automatique n'est ajoutée ; la saisie et la fermeture se font avec le clavier/tactile, et les limites réelles sont constatées sur l'émulateur.
 
 La calibration du bouton rotatif mémorise le `deviceId` et les deux phases de la molette ; les touches d'un autre périphérique restent au système. Les répétitions d'appui (`repeatCount > 0`) sont ignorées. La molette calibrée envoie deux phases par cran : `F6 → F7` = droite, `F7 → F6` = gauche, une phase isolée après 200 ms = un cran dans son sens, une phase répétée = rebond ; `F5` est l'appui ; sans calibration, `F6`/`F7`/`F5` sont reconnus par défaut. Un `F5` reçu pendant la fenêtre de rotation active est ignoré comme parasite, le clic normal reste actif. La lecture se fait dans une fenêtre de 150 ms, sans direction devinée ni cran annulé. Sur le cadran Durée, chaque cran de molette avance de 15 minutes sur la grille 15, 30, 45, 60, 75, 90, 99 ; la valeur glisse vers le palier en ~220 ms et le réglage fin reste tactile. Le maximum est 99 min (15 min à vitesse > 6). Vitesse et température restent à ±1. Une pression qui ouvre un écran ou un dialogue ne peut pas activer une commande dans la nouvelle fenêtre.
 

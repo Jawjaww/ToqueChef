@@ -1,6 +1,6 @@
 # Recettes en ligne — monsieur-cuisine.com
 
-Ce document décrit la source des recettes du site, comment Toque les récupère et ce qui
+Ce document décrit la source des recettes du site, comment ToqueChef les récupère et ce qui
 n’est **pas** disponible. La page
 [`/fr/rechercher`](https://www.monsieur-cuisine.com/fr/rechercher) est une application
 Vue : elle n’expose ni JSON statique, ni CSV, ni ZIP. Les données passent par une API
@@ -64,7 +64,7 @@ GET /api/v1/recipes/search/page/{page}
   `data.totalPage`) ;
 - le détail se lit toujours sur `/api/v2/recipes/{id}`.
 
-Pour un import complet, Toque utilise donc `/api/v2/.../size/100` (17 pages pour
+Pour un import complet, ToqueChef utilise donc `/api/v2/.../size/100` (17 pages pour
 1 667 recettes) plutôt que la recherche paginée à 20.
 
 ## Volumes constatés
@@ -77,12 +77,12 @@ Pour un import complet, Toque utilise donc `/api/v2/.../size/100` (17 pages pour
 | Toutes les recettes du site, tous appareils | 4 102 |
 
 La page de recherche affiche par défaut les 4 102 recettes, y compris des recettes
-MC3.0. Toque ne garde que les MC2.0.
+MC3.0. ToqueChef ne garde que les MC2.0.
 
 ## Structure et conversion
 
-La structure est identique à celle déjà lue par Toque dans
-[`McOnline.kt`](../core/src/main/kotlin/app/toque/core/recipes/McOnline.kt) :
+La structure est identique à celle déjà lue par ToqueChef dans
+[`McOnline.kt`](../core/src/main/kotlin/app/toquechef/core/recipes/McOnline.kt) :
 
 - liste → `data.recipes` ;
 - fiche → `data.recipe` ;
@@ -93,7 +93,7 @@ La structure est identique à celle déjà lue par Toque dans
 Aucun HTML n’est scrapé. Le sitemap WordPress ne contient que des URL de pages, pas les
 fiches ; il n’est pas utilisé.
 
-## Import dans Toque
+## Import dans ToqueChef
 
 `OnlineSync` télécharge le catalogue, les fiches nouvelles ou modifiées, puis les photos
 manquantes. Il reprend après une interruption et espace les requêtes.
@@ -114,14 +114,14 @@ Il n’existe **pas** de ZIP, CSV ou JSON global officiel. Le site ne propose qu
 - les images sur le CDN ;
 - un sitemap XML de pages, sans données de recette.
 
-Toque stocke les recettes dans sa base SQLite locale ; ce n’est pas un export public.
+ToqueChef stocke les recettes dans sa base SQLite locale ; ce n’est pas un export public.
 Un export ZIP/JSON autonome serait un développement séparé, non couvert ici.
 
 ## Limites et précautions
 
 - API publique non documentée : elle peut changer sans préavis. Le parser tolère les
   champs absents et ignore les recettes illisibles.
-- Respecter le débit : Toque espace les requêtes (300 ms pour la liste, 250 ms pour les
+- Respecter le débit : ToqueChef espace les requêtes (300 ms pour la liste, 250 ms pour les
   fiches) et reprend après HTTP 429/5xx.
 - Les recettes communautaires ne sont pas éditorialisées par Lidl ; ne pas lancer leurs
   réglages machine sans vérification.

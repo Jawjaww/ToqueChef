@@ -9,10 +9,10 @@
 set -u
 PROG="tools/install-adb-watcher.sh"
 DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-LABEL="app.toque.adb-wifi"
+LABEL="app.toquechef.adb-wifi"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
-LOG="$HOME/Library/Logs/toque-adb-wifi.log"
-SUPPORT="$HOME/Library/Application Support/Toque"
+LOG="$HOME/Library/Logs/toquechef-adb-wifi.log"
+SUPPORT="$HOME/Library/Application Support/ToqueChef"
 
 usage() {
   cat <<'USAGE'
@@ -29,7 +29,7 @@ die() { echo "ERROR: $*" >&2; exit 1; }
 if [ "${1:-}" = "--uninstall" ]; then
   launchctl unload "$PLIST" >/dev/null 2>&1 || true
   rm -f "$PLIST"
-  rm -rf "${TMPDIR:-/tmp}/toque-adb-wifi.lock"
+  rm -rf "${TMPDIR:-/tmp}/toquechef-adb-wifi.lock"
   echo "Lanceur ADB Wi-Fi retiré."
   exit 0
 fi

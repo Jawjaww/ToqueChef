@@ -1,10 +1,10 @@
-# Installing Toque on the Monsieur Cuisine Connect
+# Installing ToqueChef on the Monsieur Cuisine Connect
 
 🇫🇷 **[Version française](INSTALLATION.fr.md)**
 
 > **With an AI agent** (Claude, ChatGPT…) that operates your PC or Mac: give it the repository link
 > and ask it to follow [AGENTS.md](../AGENTS.md). On Windows,
-> [`tools/setup/toque-setup.ps1`](../tools/setup/toque-setup.ps1) automates the steps below; you can
+> [`tools/setup/toquechef-setup.ps1`](../tools/setup/toquechef-setup.ps1) automates the steps below; you can
 > also run it yourself (`-Step status` tells you where you are). On macOS, see
 > [INSTALLATION-MACOS.md](INSTALLATION-MACOS.md).
 
@@ -68,7 +68,7 @@ Menu names below are those of the English interface (*Settings › Langue · Lan
    `hacks/recovery.img`, click **Download**, switch the robot off and on again.
 3. Switch the robot off, unplug the cable, switch it on: the stock app starts. Plug the cable in.
 4. `adb install Magisk-v31.0.apk`, then `adb shell su -c id` and tap **Grant** on the robot: it
-   must print `uid=0`. Toque uses the **busybox** shipped with Magisk (`/data/adb/magisk/busybox`).
+   must print `uid=0`. ToqueChef uses the **busybox** shipped with Magisk (`/data/adb/magisk/busybox`).
 
 To undo the root: flash `boot-original.img` into `boot` with SP Flash Tool (and
 `recovery-original.img` into `recovery` to remove TWRP).
@@ -82,20 +82,20 @@ adb reboot
 
 Only do this on your home network: anyone on it could then connect to the robot.
 
-## 3. Install Toque
+## 3. Install ToqueChef
 
 1. Build **this repository's** APK (`gradlew.bat :app:assembleRelease`) or use an APK you already
-   have. No APK is downloaded. The package is `app.toque`.
-2. `powershell -ExecutionPolicy Bypass -File tools\setup\toque-setup.ps1 -Step install -Apk <path to the APK>`
+   have. No APK is downloaded. The package is `app.toquechef`.
+2. `powershell -ExecutionPolicy Bypass -File tools\setup\toquechef-setup.ps1 -Step install -Apk <path to the APK>`
    (over Wi-Fi: add `-Ip <robot IP address>`). You can also run
    `tools\install-robot.ps1 -Apk <path to the APK>` directly.
-3. The script also allows Toque in Magisk (no prompt on the robot: Magisk's prompt closes by
-   itself after 10 s and then refuses for good) and checks that Magisk's busybox, which Toque
+3. The script also allows ToqueChef in Magisk (no prompt on the robot: Magisk's prompt closes by
+   itself after 10 s and then refuses for good) and checks that Magisk's busybox, which ToqueChef
    needs for the serial port, is in place.
 
 ## 4. First run — EMPTY bowl
 
-1. In Toque: **Settings › Machine › Real machine › Apply**. Toque turns off the stock app's motor service (reversible) and opens the
+1. In ToqueChef: **Settings › Machine › Real machine › Apply**. ToqueChef turns off the stock app's motor service (reversible) and opens the
    serial port.
 2. The badge at the top right must switch to **Ready**. If not: Settings › Tools › Motor base
    diagnostics (are frames received?) and Log.
@@ -108,31 +108,31 @@ Only do this on your home network: anyone on it could then connect to the robot.
      enable Settings › Safety › Require bowl detection.
 4. At the slightest abnormal behaviour: **main switch**, then `tools\restore-robot.ps1`.
 
-## 5. Toque at startup
+## 5. ToqueChef at startup
 
-The robot has no Android Home or Back button. Toque opens by itself when the robot starts, and
-whenever it opens another app (the stock app, the Android settings), a **Back to Toque** button
+The robot has no Android Home or Back button. ToqueChef opens by itself when the robot starts, and
+whenever it opens another app (the stock app, the Android settings), a **Back to ToqueChef** button
 stays on top of it (you can drag it). Hidden access to the Android settings: tap the clock at the
 top right 5 times quickly.
 
-To open Toque from the PC: `adb shell am start -n app.toque/.ui.MainActivity`.
+To open ToqueChef from the PC: `adb shell am start -n app.toquechef/.ui.MainActivity`.
 
 ## 6. Lidl recipes
 
-**Settings › Lidl recipes › Sync** (the robot needs Wi-Fi). Toque downloads the official
+**Settings › Lidl recipes › Sync** (the robot needs Wi-Fi). ToqueChef downloads the official
 Monsieur Cuisine connect recipes from monsieur-cuisine.com, then their photos: about 15 minutes the
 first time, then only new or changed recipes. After that, the sync runs every night at 3:30 am.
 Recipes are in the interface language (French by default).
 
 Other source: **Import from the stock app** copies the recipes already in the stock app (they
 replace the website's). If the stock app has none yet, **Open the stock app** lets it sync with
-Lidl's servers; come back with the **Back to Toque** button. If that import fails, the file
-`Android/data/app.toque/files/diagnostic-recettes.txt` describes the stock database.
+Lidl's servers; come back with the **Back to ToqueChef** button. If that import fails, the file
+`Android/data/app.toquechef/files/diagnostic-recettes.txt` describes the stock database.
 
 ## Going back to the stock app
 
-- From Toque: Settings › Tools › Back to the stock app.
+- From ToqueChef: Settings › Tools › Back to the stock app.
 - From the PC: `powershell -ExecutionPolicy Bypass -File tools\restore-robot.ps1 -Uninstall`
 
-Toque changes neither the system nor the stock app: it only disables its motor service, which
-both methods undo. Toque then no longer opens at startup.
+ToqueChef changes neither the system nor the stock app: it only disables its motor service, which
+both methods undo. ToqueChef then no longer opens at startup.

@@ -72,8 +72,8 @@ apparaît net après un cran ou un appui.
 ## Clavier système
 
 Les champs Hôte, Port et Recherche sont des cibles de navigation. L'appui ouvre le clavier natif.
-Pendant que le clavier est visible, Toque suspend sa navigation, masque son ring et ne déclenche
-aucune action derrière le clavier. Aucun geste de fermeture automatique n'est ajouté : Toque ne
+Pendant que le clavier est visible, ToqueChef suspend sa navigation, masque son ring et ne déclenche
+aucune action derrière le clavier. Aucun geste de fermeture automatique n'est ajouté : ToqueChef ne
 prétend pas parcourir un clavier système distinct. Si ses touches/commande de fermeture sont
 accessibles aux événements de la molette, elles sont utilisées telles quelles ; sinon la saisie et
 la fermeture se font au tactile. Aucun clavier personnalisé.
