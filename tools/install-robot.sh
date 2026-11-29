@@ -101,6 +101,19 @@ prep=0
 adb_ shell "su -c 'sh /data/local/tmp/mc-connect-prepare.sh $PKG'" || prep=1
 adb_ shell "rm -f /data/local/tmp/mc-connect-prepare.sh" > /dev/null 2>&1
 
+# Legacy install: the fork was called Toque (app.toque) before ToqueChef. Its serial bridge keeps
+# /dev/ttyMT0 open and its Magisk module supervises ADB, so both must go before the new ones —
+# otherwise the ToqueChef bridge cannot open the port and two supervisors fight over 5555.
+adb_ shell "su -c 'if [ -f /data/adb/service.d/97-toque-serial.sh ]; then sh /data/adb/service.d/97-toque-serial.sh stop; fi'" > /dev/null 2>&1 || true
+adb_ shell "su -c 'for b in /data/adb/magisk/busybox /system/xbin/busybox /system/bin/busybox; do [ -x \$b ] && \$b pkill -f /data/data/app.toque/files/serial.in; done'" > /dev/null 2>&1 || true
+adb_ shell "su -c 'rm -f /data/adb/service.d/97-toque-serial.sh /data/local/tmp/toque-serial-rx.pid /data/local/tmp/toque-serial-tx.pid'" > /dev/null 2>&1 || true
+adb_ shell "su -c 'for b in /data/adb/magisk/busybox /system/xbin/busybox /system/bin/busybox; do [ -x \$b ] && \$b pkill -f /data/adb/modules/toque-adb-persist; done'" > /dev/null 2>&1 || true
+adb_ shell "su -c 'rm -rf /data/adb/modules/toque-adb-persist'" > /dev/null 2>&1 || true
+if adb_ shell "pm list packages app.toque" 2>/dev/null | tr -d '\r' | grep -qx 'package:app.toque'; then
+  echo "NOTE: the old app.toque is still installed (a separate app now). Remove it when you are"
+  echo "      ready — its data is erased: adb shell pm uninstall app.toque"
+fi
+
 # Serial bridge: root opens /dev/ttyMT0 once and exposes it as two FIFO in ToqueChef's data.
 # The app then needs no `su` for the motor (no Magisk prompt, no 60 s wait).
 BRIDGE="$DIR/robot/97-toquechef-serial.sh"
