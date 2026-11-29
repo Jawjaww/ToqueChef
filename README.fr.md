@@ -1,4 +1,4 @@
-# MrCuisineVibeConnect
+# ToqueChef
 
 🇬🇧 **[English version](README.md)**
 

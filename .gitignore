@@ -26,3 +26,5 @@ diagnostic-recettes.txt
 
 # Sauvegardes locales du robot (images boot/recovery), à ne jamais committer
 /backups/
+__pycache__/
+*.pyc
