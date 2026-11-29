@@ -61,14 +61,20 @@ start_bridge() {
   [ -n "$U" ] || { log_msg "UID ToqueChef introuvable"; return 1; }
 
   mkdir -p "$DIR"
+  # Ce dossier peut avoir été créé par root avant le premier lancement de l'application : il doit
+  # alors lui appartenir et porter ses catégories SELinux, sinon elle reçoit EACCES en le lisant
+  # (pas de journal, pas de FIFO, donc pas de moteur). On copie le contexte du dossier de l'appli.
+  CTX=$(/system/bin/ls -ldZ /data/data/$PKG 2>/dev/null | "$BB" awk '{print $(NF-1)}')
+  chown "$U:$U" "$DIR" 2>/dev/null
+  chmod 700 "$DIR" 2>/dev/null
+  [ -n "$CTX" ] && chcon "$CTX" "$DIR" 2>/dev/null
   "$BB" mkfifo "$DIR/serial.in" "$DIR/serial.out" || { log_msg "mkfifo impossible"; return 1; }
   chown "$U:$U" "$DIR/serial.in" "$DIR/serial.out" 2>/dev/null
   chmod 600 "$DIR/serial.in" "$DIR/serial.out" 2>/dev/null
 
   # Un FIFO créé par root n'hérite pas des catégories SELinux de l'application : sans ce
-  # contexte, l'appli reçoit EACCES à l'ouverture. On copie celui d'un fichier de ToqueChef.
-  CTX=$(/system/bin/ls -lZ "$DIR/journal.txt" 2>/dev/null | "$BB" awk '{print $(NF-1)}')
-  [ -n "$CTX" ] || CTX=$(/system/bin/ls -ldZ "$DIR" 2>/dev/null | "$BB" awk '{print $(NF-1)}')
+  # contexte, l'appli reçoit EACCES à l'ouverture. On reprend celui du dossier de l'appli.
+  [ -n "$CTX" ] || CTX=$(/system/bin/ls -lZ "$DIR/journal.txt" 2>/dev/null | "$BB" awk '{print $(NF-1)}')
   [ -n "$CTX" ] && chcon "$CTX" "$DIR/serial.in" "$DIR/serial.out" 2>/dev/null
 
   "$BB" stty -F /dev/ttyMT0 4800 raw -echo cs8 -cstopb -parenb -crtscts clocal cread ||
