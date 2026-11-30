@@ -671,6 +671,7 @@
   "Import impossible : %s": "Import failed: %s",
   "Écran d'accueil": "Home screen",
   "Choisis ToqueChef comme écran d'accueil : le robot y reviendra même après un plantage.": "Choose ToqueChef as your home app: the robot will come back to it even after a crash.",
-  "MC3 adaptée": "MC3 adapted",
-  "Doublons…": "Duplicates…"
+  "Doublons…": "Duplicates…",
+  "Adaptée du MC3": "Adapted from the MC3",
+  "D'origine MC0.5": "From the MC0.5"
 }

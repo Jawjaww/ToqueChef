@@ -159,23 +159,23 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
         // Voile bas court : il ne doit pas remonter sur la carte ni sur « Cuisiner ».
         val scrim = View(c)
         scrim.background = Ui.bottomScrim()
-        overlay.addView(scrim, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, Ui.u(140), Gravity.BOTTOM))
+        overlay.addView(scrim, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, Ui.u(170), Gravity.BOTTOM))
 
         val info = Ui.vertical(c)
-        info.setPadding(Ui.u(24), Ui.u(20), Ui.u(24), Ui.u(24))
+        info.setPadding(Ui.u(24), Ui.u(18), Ui.u(24), Ui.u(20))
 
         val meta = Ui.horizontal(c)
         // Origine de la fiche : un badge discret sur la photo, pas un pavé explicatif. Sur sa
-        // propre ligne pour ne pas pousser les pastilles durée/personnes hors de l'écran.
+        // propre ligne pour que les pastilles durée/personnes/difficulté tiennent sur une seule.
         val originLabel = when (recipe.origin) {
-            app.toquechef.core.recipes.RecipeOrigin.MC3_ADAPTED -> tr("MC3 adaptée")
-            app.toquechef.core.recipes.RecipeOrigin.MC05 -> "MC0.5"
+            app.toquechef.core.recipes.RecipeOrigin.MC3_ADAPTED -> tr("Adaptée du MC3")
+            app.toquechef.core.recipes.RecipeOrigin.MC05 -> tr("D'origine MC0.5")
             else -> null
         }
         if (originLabel != null) {
             val badge = Ui.horizontal(c, Gravity.END)
-            badge.addView(Ui.chip(c, originLabel, null, Ui.ACCENT, T.LABEL_GLASS, 20f))
-            info.addView(badge, Ui.lp(Ui.MATCH, Ui.WRAP, b = 8))
+            badge.addView(Ui.chip(c, originLabel, Icon.Kind.SYNC, Ui.ACCENT, T.LABEL_GLASS, 20f))
+            info.addView(badge, Ui.lp(Ui.MATCH, Ui.WRAP, b = 6))
         }
         if (recipe.totalMinutes > 0) {
             meta.addView(
@@ -201,13 +201,13 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
         if (byline.isNotEmpty()) {
             info.addView(
                 Ui.ellipsize(Ui.text(c, byline.joinToString("\n"), 20f, Ui.SURFACE), 2),
-                Ui.lp(t = 10),
+                Ui.lp(t = 2),
             )
         }
 
         overlay.addView(
             info,
-            FrameLayout.LayoutParams(Ui.u(440), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.END).apply {
+            FrameLayout.LayoutParams(Ui.u(500), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.END).apply {
                 rightMargin = Ui.u(24)
                 bottomMargin = Ui.u(24)
             },
