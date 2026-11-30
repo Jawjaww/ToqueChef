@@ -88,7 +88,6 @@
   "Avec le fouet, vitesse %d maximum": "With the whisk, speed %d maximum",
   "Avis": "Reviews",
   "Avis indisponibles (pas de connexion ?)": "Reviews unavailable (no connection?)",
-  "Avis · %s/5 (%d notes)": "Reviews · %s/5 (%d ratings)",
   "BASE SIMULÉE": "SIMULATED BASE",
   "Balance": "Scale",
   "Balance : %d g": "Scale: %d g",
@@ -673,5 +672,6 @@
   "Choisis ToqueChef comme écran d'accueil : le robot y reviendra même après un plantage.": "Choose ToqueChef as your home app: the robot will come back to it even after a crash.",
   "Doublons…": "Duplicates…",
   "Adaptée du MC3": "Adapted from the MC3",
-  "D'origine MC0.5": "From the MC0.5"
+  "D'origine MC0.5": "From the MC0.5",
+  "(%d photos manquantes, reprise au prochain passage)": "(%d pictures missing, retried next time)"
 }

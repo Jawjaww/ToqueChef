@@ -67,19 +67,8 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
             )
         }
 
-        val apiId = McOnline.apiIdOf(recipe.id)
-        if (apiId != null) {
-            val label = if (recipe.ratingCount > 0)
-                tr("Avis · %s/5 (%d notes)", rating(recipe.rating), recipe.ratingCount)
-            else tr("Avis")
-            card.addView(
-                Ui.button(c, label, Ui.Style.SECONDARY, Icon.Kind.STAR, height = 56, textSize = 20f) {
-                    showReviews(apiId)
-                },
-                Ui.lp(Ui.MATCH, Ui.WRAP, t = 10),
-            )
-        }
-
+        // Les avis ne sont plus répétés dans la carte : ils vivent déjà en bas à droite, sur la
+        // photo. Le texte de signature y reste cliquable pour ouvrir la liste des avis.
         // Progression guidée : deux actions discrètes, au-dessus du vert.
         val progressActions = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
         progressActions.addView(
@@ -164,7 +153,7 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
         val info = Ui.vertical(c)
         info.setPadding(Ui.u(24), Ui.u(18), Ui.u(24), Ui.u(20))
 
-        val meta = Ui.horizontal(c)
+        val meta = Ui.horizontal(c, Gravity.END)
         // Origine de la fiche : un badge discret sur la photo, pas un pavé explicatif. Sur sa
         // propre ligne pour que les pastilles durée/personnes/difficulté tiennent sur une seule.
         val originLabel = when (recipe.origin) {
@@ -199,10 +188,15 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
         if (recipe.author.isNotBlank()) byline += tr("Par %s", authorName(recipe.author))
         if (recipe.ratingCount > 0) byline += "★ " + tr("%s/5 · %d notes", rating(recipe.rating), recipe.ratingCount)
         if (byline.isNotEmpty()) {
-            info.addView(
-                Ui.ellipsize(Ui.text(c, byline.joinToString("\n"), 20f, Ui.SURFACE), 2),
-                Ui.lp(t = 2),
-            )
+            val line = Ui.ellipsize(Ui.text(c, byline.joinToString("\n"), 20f, Ui.SURFACE), 2)
+            val apiId = McOnline.apiIdOf(recipe.id)
+            if (apiId != null) {
+                // Toucher la signature ouvre les avis : plus de bouton « Avis » dans la carte.
+                line.isClickable = true
+                line.isFocusable = true
+                line.setOnClickListener { showReviews(apiId) }
+            }
+            info.addView(line, Ui.lp(t = 2))
         }
 
         overlay.addView(

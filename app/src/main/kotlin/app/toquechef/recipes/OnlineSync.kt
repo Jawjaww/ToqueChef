@@ -97,6 +97,7 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
         save(rescored, index, language)
         val batch = ArrayList<Recipe>()
         val seen = HashSet<String>()
+        var photoFailed = 0
         var failures = 0
         var inARow = 0
         for ((i, e) in todo.withIndex()) {
@@ -124,7 +125,7 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
                 // de fiches sans image, la passe finale n'ayant jamais lieu.
                 val ids = batch.map { it.id }
                 save(batch, index, language)
-                photos(ids, progress)
+                photoFailed += photos(ids, progress)
             }
             pause(250)
         }
@@ -136,7 +137,7 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
         repo.refresh()
 
         // 4. Photos manquantes.
-        photos(keep, progress)
+        photoFailed += photos(keep, progress)
 
         // 5. Doublons : le site ré-upload la même recette sous un autre identifiant. On garde une
         // fiche par empreinte (titre, durée, ingrédients), y compris pour les synchros passées.
@@ -145,7 +146,8 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
 
         val n = repo.count
         val note = if (failures > 0) " " + tr("(%d en échec, réessayées à la prochaine synchro)", failures) else ""
-        return LidlSync.Report(true, tr("%d recettes Lidl à jour", n) + note, n)
+        val photoNote = if (photoFailed > 0) " " + tr("(%d photos manquantes, reprise au prochain passage)", photoFailed) else ""
+        return LidlSync.Report(true, tr("%d recettes Lidl à jour", n) + note + photoNote, n)
     }
 
     private fun save(batch: MutableList<Recipe>, index: Map<String, String>, language: String) {
@@ -154,12 +156,25 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
         writeIndex(language, index)
     }
 
-    private fun photos(ids: Collection<String>, progress: (String) -> Unit) {
+    /**
+     * Télécharge les photos manquantes de [ids] et renvoie le nombre d'échecs. Un échec isolé ne
+     * doit pas interrompre la passe : sur 3000 fiches, un trou réseau laissait sinon des centaines
+     * de recettes sans image jusqu'à la synchro suivante.
+     */
+    private fun photos(ids: Collection<String>, progress: (String) -> Unit): Int {
         val missing = ArrayList<String>()
         for (id in ids) {
             val url = repo.get(id)?.image ?: continue
             if (url.startsWith("http") && repo.imageFile(url) == null) missing += url
         }
+        if (missing.isEmpty()) return 0
+        // Stockage presque plein : chaque écriture échouerait, inutile de marteler le réseau.
+        val free = repo.imagesDir.usableSpace
+        if (free in 1 until MIN_FREE_BYTES) {
+            log.write("synchro", "photos : stockage presque plein (${free / 1_048_576} Mo libres)")
+            return missing.size
+        }
+        var failed = 0
         var inARow = 0
         for ((i, url) in missing.withIndex()) {
             progress(tr("Photos : %d / %d", i + 1, missing.size))
@@ -175,14 +190,17 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
             }
             if (saved) {
                 inARow = 0
-            } else if (++inARow >= 20) {
-                // Vingt échecs de suite : le réseau est tombé. On s'arrête là ; la prochaine
-                // synchro reprendra les photos manquantes (la liste est recalculée à chaque fois).
-                log.write("synchro", "photos : arrêt après 20 échecs de suite")
-                return
+            } else {
+                failed++
+                // Cinquante échecs d'affilée : le réseau est tombé, on reprendra au passage suivant.
+                if (++inARow >= 50) {
+                    log.write("synchro", "photos : arrêt après 50 échecs de suite (réseau ?)")
+                    break
+                }
             }
             pause(150)
         }
+        return failed
     }
 
     /** Photo réduite (800 px de large au plus), enregistrée sous le nom de fichier de l'URL. */
@@ -279,6 +297,8 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
 
     companion object {
         private const val MAX_WIDTH = 800
+        /** En dessous de 30 Mo libres, on ne tente plus d'écrire des photos. */
+        private const val MIN_FREE_BYTES = 30L * 1024 * 1024
         private val running = AtomicBoolean(false)
     }
 }
