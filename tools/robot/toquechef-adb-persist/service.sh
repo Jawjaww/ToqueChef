@@ -102,7 +102,13 @@ while [ -z "$ip" ] && [ "$i" -lt 150 ]; do
 done
 
 if [ -n "$ip" ]; then
-  restart_adbd "IP $ip"
+  # Ne pas redémarrer adbd s'il écoute déjà : le forcer ajoutait ~16 s au démarrage
+  # alors qu'init l'a lancé tôt avec persist.adb.tcp.port=5555.
+  if adbd_listening; then
+    log_msg "adbd écoute déjà sur 5555 (IP $ip)"
+  else
+    restart_adbd "IP $ip"
+  fi
 else
   log_msg "aucune IP Wi-Fi après 300 s"
 fi
