@@ -390,8 +390,12 @@ class SettingsPageScreen(a: MainActivity, private val page: SettingsPage) : Scre
     /** Lance tout de suite la passe photos de fond (elle tourne aussi seule, 60 s après le démarrage). */
     private fun completePhotos() {
         Thread {
-            val n = app.toquechef.recipes.OnlineSync(a, a.prefs, a.app.recipes, a.app.log).completePhotos(200)
-            a.runOnUiThread { a.toast(tr("%d photos récupérées", n), if (n > 0) Ui.OK else Ui.WARN) }
+            val sync = app.toquechef.recipes.OnlineSync(a, a.prefs, a.app.recipes, a.app.log)
+            val n = sync.completePhotos(1000)
+            val st = a.app.recipes.photoStats()
+            a.runOnUiThread {
+                a.toast(tr("%d photos récupérées · %d manquantes", n, st[2]), if (st[2] == 0) Ui.OK else Ui.WARN)
+            }
         }.start()
     }
 

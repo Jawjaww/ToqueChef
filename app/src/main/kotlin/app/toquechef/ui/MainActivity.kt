@@ -245,7 +245,7 @@ class MainActivity : Activity() {
             if (snapshot.busy || OnlineSync.isRunning()) return
             Thread {
                 try {
-                    val n = OnlineSync(this@MainActivity, prefs, app.recipes, app.log).completePhotos(200)
+                    val n = OnlineSync(this@MainActivity, prefs, app.recipes, app.log).completePhotos(1000)
                     if (n > 0) app.log.write("synchro", "photos complétées : $n")
                 } catch (t: Throwable) {
                     app.log.write("synchro", "photos : $t")

@@ -235,14 +235,13 @@ class RecipeRepo(private val context: Context) : IngredientIndex {
     }
 
     /**
-     * Diagnostic des photos : [total, sans URL, fichier absent, fichier illisible]. Permet de
-     * distinguer un problème de parsing, de téléchargement ou de décodage au lieu de deviner.
+     * Diagnostic rapide des photos : [total, sans URL, fichier absent, présent]. Sans décodage
+     * d'image, pour rester utilisable sur 3400 recettes.
      */
     fun photoStats(): IntArray = exec.submit<IntArray> {
         var total = 0
         var empty = 0
         var missing = 0
-        var bad = 0
         helper.readableDatabase.rawQuery("SELECT json FROM recipes", null).use { c ->
             while (c.moveToNext()) {
                 val r = try {
@@ -255,17 +254,10 @@ class RecipeRepo(private val context: Context) : IngredientIndex {
                     empty++
                     continue
                 }
-                val f = imageFile(r.image)
-                if (f == null) {
-                    missing++
-                    continue
-                }
-                val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                android.graphics.BitmapFactory.decodeFile(f.absolutePath, o)
-                if (o.outWidth <= 0) bad++
+                if (imageFile(r.image) == null) missing++ else Unit
             }
         }
-        intArrayOf(total, empty, missing, bad)
+        intArrayOf(total, empty, missing, total - empty - missing)
     }.get()
 
     /** Identifiants des recettes dont la photo est annoncée mais absente du disque. */

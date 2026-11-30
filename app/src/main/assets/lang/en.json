@@ -682,5 +682,5 @@
   "Catalogue réparé : %d recettes": "Catalogue repaired: %d recipes",
   "Compléter les photos": "Complete the pictures",
   "Télécharger": "Download",
-  "%d photos récupérées": "%d pictures downloaded"
+  "%d photos récupérées · %d manquantes": "%d pictures downloaded · %d missing"
 }

@@ -160,8 +160,11 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
      * Passe de complétion des photos, indépendante d'une synchro : elle récupère les images
      * annoncées mais absentes du disque, par petits lots et sans bloquer l'interface.
      */
-    fun completePhotos(max: Int = 200, progress: (String) -> Unit = {}): Int {
+    fun completePhotos(max: Int = 1000, progress: (String) -> Unit = {}): Int {
         if (running.get()) return 0
+        // Une seule passe à la fois : la passe planifiée et le bouton Outils se doublonnaient.
+        if (!photoBusy.compareAndSet(false, true)) return 0
+        try {
         val ids = repo.missingPhotoIds(max)
         var done = 0
         for ((i, id) in ids.withIndex()) {
@@ -173,10 +176,13 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
                 log.write("synchro", "photo $url : ${e.message}")
             }
             progress(tr("Photos : %d / %d", i + 1, ids.size))
-            pause(250)
+            pause(150)
         }
         if (done > 0) log.write("synchro", "photos complétées : $done")
         return done
+        } finally {
+            photoBusy.set(false)
+        }
     }
 
     /**
@@ -325,6 +331,7 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
         /** En dessous de 30 Mo libres, on ne tente plus d'écrire des photos. */
         private const val MIN_FREE_BYTES = 30L * 1024 * 1024
         private val running = AtomicBoolean(false)
+        private val photoBusy = AtomicBoolean(false)
 
         /** Vrai pendant une synchro : la passe photos de fond doit alors s'abstenir. */
         fun isRunning(): Boolean = running.get()
