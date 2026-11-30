@@ -60,7 +60,7 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
         progress(tr("Liste des recettes…"))
         // MC2 + MC3 : les secondes sont adaptées par McOnline ; les doublons sont écartés par id.
         val entriesById = LinkedHashMap<Long, McOnline.Entry>()
-        for (device in listOf("MC2.0", "MC3.0")) {
+        for (device in listOf("MC2.0", "MC3.0", "MC0.5")) {
             var page = 1
             var pages = 1
             while (page <= pages) {
@@ -150,12 +150,23 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
         var inARow = 0
         for ((i, url) in missing.withIndex()) {
             progress(tr("Photos : %d / %d", i + 1, missing.size))
-            try {
-                savePhoto(url)
+            var saved = false
+            for (attempt in 1..2) {
+                try {
+                    savePhoto(url)
+                    saved = true
+                    break
+                } catch (e: IOException) {
+                    if (attempt == 2) log.write("synchro", "photo $url : ${e.message}")
+                }
+            }
+            if (saved) {
                 inARow = 0
-            } catch (e: IOException) {
-                log.write("synchro", "photo $url : ${e.message}")
-                if (++inARow >= 5) return
+            } else if (++inARow >= 20) {
+                // Vingt échecs de suite : le réseau est tombé. On s'arrête là ; la prochaine
+                // synchro reprendra les photos manquantes (la liste est recalculée à chaque fois).
+                log.write("synchro", "photos : arrêt après 20 échecs de suite")
+                return
             }
             pause(150)
         }
@@ -176,7 +187,7 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
             if (scaled !== bmp) bmp.recycle()
             bmp = scaled
         }
-        val name = url.substringAfterLast('/').substringBefore('?')
+        val name = McOnline.localPhotoName(url)
         val tmp = File(repo.imagesDir, "$name.part")
         FileOutputStream(tmp).use { bmp.compress(Bitmap.CompressFormat.JPEG, 85, it) }
         bmp.recycle()

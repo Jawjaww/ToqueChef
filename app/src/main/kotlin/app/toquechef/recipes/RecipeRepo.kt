@@ -7,6 +7,7 @@ import android.database.sqlite.SQLiteOpenHelper
 import android.os.Handler
 import android.os.Looper
 import app.toquechef.core.recipes.Recipe
+import app.toquechef.core.recipes.McOnline
 import app.toquechef.core.recipes.RecipeCodec
 import app.toquechef.core.recipes.RecipeSource
 import app.toquechef.core.recipes.SearchIndex
@@ -182,8 +183,15 @@ class RecipeRepo(private val context: Context) {
 
     fun imageFile(name: String): File? {
         if (name.isBlank()) return null
-        val clean = name.substringAfterLast('/')
-        for (candidate in listOf("large-$clean", clean, "small-$clean")) {
+        val clean = name.substringAfterLast('/').substringBefore('?')
+        // D'abord le nom propre à l'URL (deux recettes peuvent partager « aioli.jpg »), puis les
+        // anciens noms : fichiers déjà téléchargés, et photos copiées de l'appli d'origine.
+        val candidates = ArrayList<String>(4)
+        if (name.startsWith("http")) candidates += McOnline.localPhotoName(name)
+        candidates += "large-$clean"
+        candidates += clean
+        candidates += "small-$clean"
+        for (candidate in candidates) {
             val f = File(imagesDir, candidate)
             if (f.exists() && f.length() > 0) return f
         }

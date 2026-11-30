@@ -54,6 +54,16 @@ object McOnline {
 
     fun toqueId(apiId: Long): String = ID_PREFIX + apiId
 
+    /**
+     * Nom de fichier local d'une photo. Deux recettes peuvent partager le même dernier segment
+     * d'URL (« aioli.jpg ») tout en étant deux images différentes : sans l'empreinte de l'URL
+     * complète, la seconde écrasait la première et les deux fiches montraient la même photo.
+     */
+    fun localPhotoName(url: String): String {
+        val base = url.substringAfterLast('/').substringBefore('?')
+        return "$base-${Integer.toHexString(url.hashCode())}"
+    }
+
     /** Langue des recettes d'après celle de l'interface (le français par défaut). */
     fun languageFor(uiCode: String): String = when (uiCode.substringBefore('-').lowercase()) {
         "fr" -> "fr-FR"
@@ -150,7 +160,14 @@ object McOnline {
 
         val devices = r["deviceTypes"].list().mapNotNull { (it as? String)?.trim() }
         val origin = if (devices.contains("MC3.0") && !devices.contains("MC2.0")) RecipeOrigin.MC3_ADAPTED else RecipeOrigin.MC2
+        // MC0.5 : ancien Monsieur Cuisine. Mêmes modes de réglage que le Connect (machine() les
+        // couvre : customized, steaming, roasting, kneading, turbo, scale), mais on ne reprend pas
+        // les réglages sans les faire vérifier : durées, températures et vitesses datent d'un autre
+        // appareil, seul le contrôle de sécurité du Connect tranchera au démarrage.
+        val legacy05 = devices.contains("MC0.5") && !devices.contains("MC2.0") && !devices.contains("MC3.0")
+        val finalSteps = if (legacy05) steps.map { if (it.machine != null) it.copy(needsReview = true) else it } else steps
         val adaptationNotes = ArrayList<String>()
+        if (legacy05) adaptationNotes += tr("Recette Monsieur Cuisine (MC0.5) : réglages repris tels quels, à vérifier avant cuisson.")
         if (origin == RecipeOrigin.MC3_ADAPTED && target == DeviceTarget.MC3) {
             adaptationNotes += tr("Recette MC3 importée en passthrough : aucune adaptation MC2 appliquée.")
         } else if (origin == RecipeOrigin.MC3_ADAPTED) {
@@ -171,7 +188,7 @@ object McOnline {
             totalMinutes = r.int("duration") ?: 0,
             difficulty = (r.int("complexityLevel") ?: 1).coerceIn(1, 3),
             ingredients = ingredientGroups,
-            steps = steps,
+            steps = finalSteps,
             source = if (r.str("source").orEmpty().equals("member", ignoreCase = true)) {
                 RecipeSource.COMMUNITY
             } else {

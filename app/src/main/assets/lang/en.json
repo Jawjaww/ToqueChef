@@ -672,5 +672,6 @@
   "La boucle de la base moteur ne répond plus : arrêt d'urgence": "The motor base loop is no longer responding: emergency stop",
   "Import impossible : %s": "Import failed: %s",
   "Écran d'accueil": "Home screen",
-  "Choisis ToqueChef comme écran d'accueil : le robot y reviendra même après un plantage.": "Choose ToqueChef as your home app: the robot will come back to it even after a crash."
+  "Choisis ToqueChef comme écran d'accueil : le robot y reviendra même après un plantage.": "Choose ToqueChef as your home app: the robot will come back to it even after a crash.",
+  "Recette Monsieur Cuisine (MC0.5) : réglages repris tels quels, à vérifier avant cuisson.": "Monsieur Cuisine (MC0.5) recipe: settings used as-is, review them before cooking."
 }
