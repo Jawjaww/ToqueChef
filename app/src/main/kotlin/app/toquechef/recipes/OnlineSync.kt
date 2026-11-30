@@ -96,6 +96,7 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
         }
         save(rescored, index, language)
         val batch = ArrayList<Recipe>()
+        val seen = HashSet<String>()
         var failures = 0
         var inARow = 0
         for ((i, e) in todo.withIndex()) {
@@ -105,7 +106,8 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
                     get(McOnline.recipeUrl(e.apiId), language),
                     prefs.deviceTarget,
                 )
-                if (r != null) batch += r
+                // Le site publie parfois la même recette sous deux identifiants : une seule fiche.
+                if (r != null && seen.add(r.duplicateKey())) batch += r
                 index[e.apiId.toString()] = e.stamp
                 inARow = 0
             } catch (ex: IOException) {
@@ -129,6 +131,11 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
 
         // 4. Photos manquantes.
         photos(keep, progress)
+
+        // 5. Doublons : le site ré-upload la même recette sous un autre identifiant. On garde une
+        // fiche par empreinte (titre, durée, ingrédients), y compris pour les synchros passées.
+        progress(tr("Doublons…"))
+        repo.purgeDuplicates()
 
         val n = repo.count
         val note = if (failures > 0) " " + tr("(%d en échec, réessayées à la prochaine synchro)", failures) else ""

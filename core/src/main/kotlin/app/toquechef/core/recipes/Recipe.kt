@@ -26,7 +26,7 @@ import app.toquechef.core.protocol.Operation
 enum class RecipeSource { IMPORTED, COMMUNITY, USER }
 
 /** Appareil d'origine de la recette, pour le libellé et l'adaptation. */
-enum class RecipeOrigin { MC2, MC3_ADAPTED, USER }
+enum class RecipeOrigin { MC2, MC3_ADAPTED, MC05, USER }
 
 /** Étape qui ne peut pas être exécutée par le MC2 et doit être faite manuellement. */
 enum class ExternalAction {
@@ -209,6 +209,16 @@ data class Recipe(
 ) {
     val machineSteps: Int get() = steps.count { it.machine != null }
     val allIngredients: List<Ingredient> get() = ingredients.flatMap { it.items }
+
+    /**
+     * Empreinte de contenu : le site publie la même recette sous plusieurs identifiants
+     * (ré-uploads). Deux fiches de même titre, même durée et mêmes ingrédients sont la même
+     * recette ; on garde la meilleure et on écarte les autres.
+     */
+    fun duplicateKey(): String {
+        val ings = allIngredients.map { TextNorm.normalize(it.name) }.filter { it.isNotEmpty() }.sorted().joinToString("|")
+        return TextNorm.normalize(title) + "#" + totalMinutes + "#" + ings
+    }
 }
 
 /** Format de fichier « toquechef-recettes-1 » (JSON lisible et éditable). */

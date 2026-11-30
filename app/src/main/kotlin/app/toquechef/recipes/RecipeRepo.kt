@@ -181,6 +181,54 @@ class RecipeRepo(private val context: Context) {
         exec.submit { rebuild() }.get()
     }
 
+    /**
+     * Le site ré-upload la même recette sous un autre identifiant : titre, durée et ingrédients
+     * identiques. On ne garde qu'une fiche par empreinte — la favorite, puis celle qui porte le
+     * plus d'étapes machine et de notes — et on déplace le favori sur la fiche gardée.
+     */
+    fun purgeDuplicates() = exec.submit {
+        val db = helper.writableDatabase
+        val all = ArrayList<Recipe>()
+        db.rawQuery("SELECT json FROM recipes", null).use { c ->
+            while (c.moveToNext()) {
+                val r = try {
+                    RecipeCodec.decode(c.getString(0), RecipeSource.IMPORTED)
+                } catch (_: Exception) {
+                    null
+                } ?: continue
+                all += r.copy(favorite = isFavorite(r.id))
+            }
+        }
+        val groups = LinkedHashMap<String, MutableList<Recipe>>()
+        for (r in all) groups.getOrPut(r.duplicateKey()) { ArrayList() } += r
+        val drop = ArrayList<String>()
+        db.beginTransaction()
+        try {
+            for (g in groups.values) {
+                if (g.size < 2) continue
+                val keep = g.maxByOrNull {
+                    (if (it.favorite) 1_000_000 else 0) + it.machineSteps * 1_000 + it.ratingCount
+                } ?: continue
+                for (r in g) {
+                    if (r.id == keep.id) continue
+                    drop += r.id
+                    if (r.favorite && !keep.favorite) {
+                        db.execSQL("INSERT OR IGNORE INTO favorites (id) VALUES (?)", arrayOf(keep.id))
+                    }
+                    db.delete("favorites", "id = ?", arrayOf(r.id))
+                    db.delete("recipes", "id = ?", arrayOf(r.id))
+                }
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        if (drop.isNotEmpty()) {
+            rebuild()
+            notifyChanged()
+        }
+    }.get()
+
     fun imageFile(name: String): File? {
         if (name.isBlank()) return null
         val clean = name.substringAfterLast('/').substringBefore('?')

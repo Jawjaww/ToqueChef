@@ -159,15 +159,18 @@ object McOnline {
         if (steps.isEmpty()) plain(size.str("instruction"))?.let { notes += it }
 
         val devices = r["deviceTypes"].list().mapNotNull { (it as? String)?.trim() }
-        val origin = if (devices.contains("MC3.0") && !devices.contains("MC2.0")) RecipeOrigin.MC3_ADAPTED else RecipeOrigin.MC2
         // MC0.5 : ancien Monsieur Cuisine. Mêmes modes de réglage que le Connect (machine() les
         // couvre : customized, steaming, roasting, kneading, turbo, scale), mais on ne reprend pas
         // les réglages sans les faire vérifier : durées, températures et vitesses datent d'un autre
         // appareil, seul le contrôle de sécurité du Connect tranchera au démarrage.
         val legacy05 = devices.contains("MC0.5") && !devices.contains("MC2.0") && !devices.contains("MC3.0")
+        val origin = when {
+            legacy05 -> RecipeOrigin.MC05
+            devices.contains("MC3.0") && !devices.contains("MC2.0") -> RecipeOrigin.MC3_ADAPTED
+            else -> RecipeOrigin.MC2
+        }
         val finalSteps = if (legacy05) steps.map { if (it.machine != null) it.copy(needsReview = true) else it } else steps
         val adaptationNotes = ArrayList<String>()
-        if (legacy05) adaptationNotes += tr("Recette Monsieur Cuisine (MC0.5) : réglages repris tels quels, à vérifier avant cuisson.")
         if (origin == RecipeOrigin.MC3_ADAPTED && target == DeviceTarget.MC3) {
             adaptationNotes += tr("Recette MC3 importée en passthrough : aucune adaptation MC2 appliquée.")
         } else if (origin == RecipeOrigin.MC3_ADAPTED) {

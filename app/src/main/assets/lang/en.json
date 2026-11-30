@@ -318,7 +318,6 @@
   "Molette": "Knob",
   "Mollet": "Medium-boiled",
   "Monsieur Cuisine (recette officielle)": "Monsieur Cuisine (official recipe)",
-  "Monsieur Cuisine Smart adaptée pour le Connect": "Monsieur Cuisine Smart adapted for the Connect",
   "Montée progressive de la vitesse si le contenu est chaud": "Gradual speed-up when the contents are hot",
   "Moteur / chauffe": "Motor / heater",
   "Moteur en surchauffe : laissez refroidir": "Motor overheating: let it cool down",
@@ -656,7 +655,6 @@
   "Fermentation : lame arrêtée, %d °C maximum": "Fermentation: blade stopped, %d °C maximum",
   "Yaourt": "Yoghurt",
   "Recette MC3 importée en passthrough : aucune adaptation MC2 appliquée.": "MC3 recipe imported as passthrough: no MC2 adaptation applied.",
-  "Monsieur Cuisine Smart (passthrough)": "Monsieur Cuisine Smart (passthrough)",
   "erreur interne : %s": "Internal error: %s",
   "Sans mélange, %d °C maximum": "Without stirring, %d °C maximum",
   "Sans mélange : sens normal uniquement": "Without stirring: normal direction only",
@@ -673,5 +671,6 @@
   "Import impossible : %s": "Import failed: %s",
   "Écran d'accueil": "Home screen",
   "Choisis ToqueChef comme écran d'accueil : le robot y reviendra même après un plantage.": "Choose ToqueChef as your home app: the robot will come back to it even after a crash.",
-  "Recette Monsieur Cuisine (MC0.5) : réglages repris tels quels, à vérifier avant cuisson.": "Monsieur Cuisine (MC0.5) recipe: settings used as-is, review them before cooking."
+  "MC3 adaptée": "MC3 adapted",
+  "Doublons…": "Duplicates…"
 }
