@@ -58,6 +58,20 @@ class LidlSync(private val context: Context, private val prefs: Prefs, private v
     }
 
     /** Coupe (ou rétablit) l'accès de l'appli d'origine au moteur. */
+    /**
+     * L'appli d'origine est désactivée au démarrage (script de boot) : il faut la réactiver
+     * explicitement avant de la lancer ou d'importer ses recettes.
+     */
+    fun ensureVendorEnabled(): Boolean {
+        su("pm enable $pkg")
+        val c = components().hardwareService
+        return if (c != null) su("pm enable $pkg/$c").ok else true
+    }
+
+    /** Re-neutralise l'appli d'origine après une réactivation explicite. */
+    fun disableVendor(): Boolean =
+        su("pm disable-user --user 0 $pkg").ok || su("pm disable $pkg").ok
+
     fun setVendorHardware(enabled: Boolean): Boolean {
         val c = components().hardwareService ?: return false
         return su("pm ${if (enabled) "enable" else "disable"} $pkg/$c").ok
@@ -118,6 +132,8 @@ class LidlSync(private val context: Context, private val prefs: Prefs, private v
 
     private fun importInner(progress: (String) -> Unit): Report {
         if (!RootShell.available()) return finish(Report(false, tr("Accès root indisponible")))
+        // L'appli d'origine peut être désactivée : on la réactive juste pour l'import.
+        ensureVendorEnabled()
         progress(tr("Copie des recettes…"))
         val work = File(context.cacheDir, "lidl").apply { mkdirs() }
         work.listFiles()?.forEach { it.delete() }

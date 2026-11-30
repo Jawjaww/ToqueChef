@@ -9,6 +9,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
+import android.os.PowerManager
 import android.os.IBinder
 import android.os.Looper
 import android.os.Message
@@ -80,6 +81,7 @@ class MachineService : Service() {
         startForeground(NOTIFICATION_ID, notification(tr("Base moteur"), tr("Démarrage…")))
         createLoop()
         maybeRelaunchAfterCrash()
+        main.postDelayed(watch, 10_000)
     }
 
     /**
@@ -93,11 +95,8 @@ class MachineService : Service() {
         val crashed = prefs.crashAt
         if (crashed <= 0 || now - crashed !in 1..15_000L) return
         prefs.crashAt = 0
+        // Plus de plafond définitif : ToqueChef est l'écran d'accueil, il doit revenir.
         if (now - prefs.relaunchAt > 120_000L) prefs.relaunchCount = 0
-        if (prefs.relaunchCount >= 3) {
-            log.write("machine", "relance après plantage ignorée : trois de suite")
-            return
-        }
         prefs.relaunchAt = now
         prefs.relaunchCount += 1
         Handler(Looper.getMainLooper()).postDelayed({
@@ -111,11 +110,62 @@ class MachineService : Service() {
         }, 1_200)
     }
 
+    private var watchAttempts = 0
+    private var nextWatchAt = 0L
+
+    /** Surveille le battement de l'interface : si elle meurt, ce processus-ci la relance. */
+    private val watch = object : Runnable {
+        override fun run() {
+            try {
+                checkUi()
+            } catch (t: Throwable) {
+                log.write("machine", "watchdog : $t")
+            }
+            main.postDelayed(this, 5_000)
+        }
+    }
+
+    private fun checkUi() {
+        val now = System.currentTimeMillis()
+        val am = getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+        val mainAlive = am.runningAppProcesses?.any { it.processName == packageName } == true
+        val beat = java.io.File(filesDir, "ui.alive")
+        val beatAt = if (beat.exists()) beat.lastModified() else 0L
+        // Interface vivante et battement frais : rien à faire.
+        if (mainAlive && beatAt > now - 20_000) {
+            watchAttempts = 0
+            return
+        }
+        // Processus absent, ou interface figée depuis plus de 20 s : on la ramène.
+        if (mainAlive && beatAt == 0L) {
+            // Démarrage en cours : on laisse une chance au premier battement.
+            if (++watchAttempts <= 6) return
+        }
+        // Session avec l'appli d'origine : c'est elle qui doit être devant, pas ToqueChef.
+        if (prefs.vendorSession) return
+        val power = getSystemService(Context.POWER_SERVICE) as PowerManager
+        if (!power.isInteractive) return
+        if (now < nextWatchAt) return
+        watchAttempts += 1
+        nextWatchAt = now + when {
+            watchAttempts <= 3 -> 0L
+            watchAttempts <= 6 -> 10_000L
+            else -> 60_000L
+        }
+        try {
+            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            log.write("machine", "interface relancée par le watchdog (battement périmé)")
+        } catch (t: Throwable) {
+            log.write("machine", "watchdog : relance impossible : $t")
+        }
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
 
     override fun onBind(intent: Intent?): IBinder = messenger.binder
 
     override fun onDestroy() {
+        main.removeCallbacks(watch)
         loop?.shutdown()
         loop = null
         super.onDestroy()

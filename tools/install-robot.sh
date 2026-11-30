@@ -159,6 +159,21 @@ if [ "$prep" = 0 ] && [ -d "$PERSIST" ]; then
   rm -f "$tmp_token"
 fi
 
+# Neutralisation de l'appli d'origine + watchdog ToqueChef : deux scripts de démarrage.
+FOREGROUND="$DIR/robot/98-toquechef-foreground.sh"
+WATCH="$DIR/robot/99-toquechef-watch.sh"
+if [ "$prep" = 0 ] && [ -f "$FOREGROUND" ] && [ -f "$WATCH" ]; then
+  echo "Installing the stock-app neutralisation and the ToqueChef watchdog..."
+  adb_ push "$FOREGROUND" /data/local/tmp/98-toquechef-foreground.sh > /dev/null || die "Could not push the foreground script."
+  adb_ push "$WATCH" /data/local/tmp/99-toquechef-watch.sh > /dev/null || die "Could not push the watchdog script."
+  if adb_ shell "su -c 'mkdir -p /data/adb/service.d && cp /data/local/tmp/98-toquechef-foreground.sh /data/adb/service.d/98-toquechef-foreground.sh && cp /data/local/tmp/99-toquechef-watch.sh /data/adb/service.d/99-toquechef-watch.sh && chmod 755 /data/adb/service.d/98-toquechef-foreground.sh /data/adb/service.d/99-toquechef-watch.sh && chown 0:0 /data/adb/service.d/98-toquechef-foreground.sh /data/adb/service.d/99-toquechef-watch.sh; rm -f /data/local/tmp/98-toquechef-foreground.sh /data/local/tmp/99-toquechef-watch.sh; sh /data/adb/service.d/98-toquechef-foreground.sh >/dev/null 2>&1 </dev/null &'" > /dev/null 2>&1; then
+    echo "Stock-app neutralisation and watchdog installed (active at the next boot)."
+    adb_ shell "su -c '/data/adb/magisk/busybox setsid sh /data/adb/service.d/99-toquechef-watch.sh >/dev/null 2>&1 </dev/null &'" > /dev/null 2>&1 || true
+  else
+    echo "WARNING: could not install the foreground/watchdog scripts (root refused?)."
+  fi
+fi
+
 if [ "$START" = 1 ]; then
   if adb_ shell "monkey -p $PKG -c android.intent.category.LAUNCHER 1" > /dev/null 2>&1; then
     echo "$PKG started."

@@ -257,6 +257,7 @@ class SettingsPageScreen(a: MainActivity, private val page: SettingsPage) : Scre
             Item(tr("Journal"), tr("Activité"), Icon.Kind.BOOK) { a.push(LogScreen(a)) },
             Item(tr("Android"), tr("Réglages système"), Icon.Kind.SETTINGS) { a.openAndroidSettings() },
             Item(tr("Écran d'accueil"), "ToqueChef", Icon.Kind.HOME) { a.openHomeSettings() },
+            Item(tr("Réparer le catalogue"), tr("Recettes"), Icon.Kind.BOOK) { repairCatalogue() },
             Item(tr("Appli d'origine"), tr("Revenir"), Icon.Kind.BACK) { restoreVendor() },
         )
         // Largeur fixe : une rangée incomplète garde des tuiles de la même taille.
@@ -374,6 +375,14 @@ class SettingsPageScreen(a: MainActivity, private val page: SettingsPage) : Scre
                     a.confirm(tr("Machine réelle indisponible"), problems.joinToString("\n") { "• $it" }, "OK", tr("Fermer")) {}
                 } else save()
             }
+        }.start()
+    }
+
+    /** Reconstruit l'index et le FTS des ingrédients depuis la base, sans re-télécharger. */
+    private fun repairCatalogue() {
+        Thread {
+            a.app.recipes.repairCatalogue()
+            a.runOnUiThread { a.toast(tr("Catalogue réparé : %d recettes", a.app.recipes.count), Ui.OK) }
         }.start()
     }
 

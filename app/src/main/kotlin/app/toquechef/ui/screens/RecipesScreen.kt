@@ -43,6 +43,7 @@ class RecipesScreen(a: MainActivity, private val focusSearch: Boolean = false, f
 
     private var filter = RecipeFilter(favoritesOnly = favorites)
     private var query = ""
+    private var ingredientMode = false
     private var results: List<SearchIndex.Hit> = emptyList()
     private var generation = 0
     private lateinit var input: EditText
@@ -150,6 +151,15 @@ class RecipesScreen(a: MainActivity, private val focusSearch: Boolean = false, f
             chips.addView(Ui.toggleChip(c, label, selected) { filter = f; buildChips(); search() }, Ui.lp(Ui.WRAP, Ui.WRAP, r = 10))
         }
         val base = RecipeFilter()
+        // Recherche par ingrédients séparée : elle interroge le FTS de la base, pas l'index mémoire.
+        chips.addView(
+            Ui.toggleChip(c, tr("Par ingrédients"), ingredientMode) {
+                ingredientMode = !ingredientMode
+                buildChips()
+                search()
+            },
+            Ui.lp(Ui.WRAP, Ui.WRAP, r = 10),
+        )
         chip(tr("Toutes"), filter == base, base)
         chip(tr("Favoris"), filter.favoritesOnly, base.copy(favoritesOnly = true))
         chip(tr("30 min max"), filter.maxMinutes == 30, base.copy(maxMinutes = 30))
@@ -163,7 +173,7 @@ class RecipesScreen(a: MainActivity, private val focusSearch: Boolean = false, f
         val f = filter
         val index = a.app.recipes.index
         searchExec.execute {
-            val hits = if (q.contains(',')) index.withIngredients(q.split(','), f) else index.search(q, f)
+            val hits = if (ingredientMode || q.contains(',')) index.withIngredients(q.split(','), f) else index.search(q, f)
             view.post {
                 if (gen != generation) return@post
                 results = hits
@@ -185,6 +195,7 @@ class RecipesScreen(a: MainActivity, private val focusSearch: Boolean = false, f
                 tr("Les recettes Lidl apparaîtront après la première synchronisation.\nRéglages › Recettes Lidl › Synchroniser.")
             none -> tr("Les recettes Lidl apparaîtront après la première synchronisation, une fois ToqueChef installé sur le robot.")
             filter.favoritesOnly && query.isBlank() -> tr("Aucun favori pour l'instant.\nTouchez l'étoile d'une recette pour l'ajouter.")
+            ingredientMode && query.isBlank() -> tr("Par ingrédients : tapez ce que vous avez, séparé par des virgules (poulet, curry).")
             else -> tr("Aucune recette ne correspond.\nAstuce : séparez plusieurs ingrédients par des virgules.")
         }
     }

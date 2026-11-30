@@ -56,8 +56,24 @@ class RecipesTest {
         assertEquals(1, TextNorm.distance("risoto", "risotto", 2))
     }
 
+    /** Petit index d'ingrédients en mémoire pour les tests, à la place du FTS de la base. */
+    private fun ingredientIndex(recipes: List<Recipe>): app.toquechef.core.recipes.IngredientIndex =
+        object : app.toquechef.core.recipes.IngredientIndex {
+            override fun idsFor(terms: List<String>): Map<String, Int> {
+                val wanted = terms.map { TextNorm.tokens(it) }
+                val out = HashMap<String, Int>()
+                for (r in recipes) {
+                    val ing = r.allIngredients.flatMap { TextNorm.tokens(it.name) }.toSet()
+                    val n = wanted.count { toks -> toks.isNotEmpty() && toks.all { it in ing } }
+                    if (n > 0) out[r.id] = n
+                }
+                return out
+            }
+        }
+
     @Test fun searchIsForgiving() {
-        val idx = SearchIndex(builtin())
+        val base = builtin()
+        val idx = SearchIndex.of(base, ingredientIndex(base))
         fun top(q: String) = idx.search(q).firstOrNull()?.entry?.id
         assertEquals("bechamel", top("bechamel"))
         assertEquals("bechamel", top("BÉCHAMEL"))
@@ -79,7 +95,7 @@ class RecipesTest {
     @Test fun searchSpeed() {
         val base = builtin()
         val many = (0 until 80).flatMap { n -> base.map { it.copy(id = it.id + n, title = it.title + " $n") } }
-        val idx = SearchIndex(many)
+        val idx = SearchIndex.of(many)
         val t0 = System.nanoTime()
         repeat(50) { idx.search("soupe potiro creme") }
         val ms = (System.nanoTime() - t0) / 1e6 / 50

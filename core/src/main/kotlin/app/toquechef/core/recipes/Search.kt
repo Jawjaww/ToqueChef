@@ -74,12 +74,26 @@ data class RecipeFilter(
     val maxMinutes: Int = 0,
 )
 
+/** Recherche par ingrédients hors mémoire : renvoie l'identifiant de recette -> nombre de termes trouvés. */
+interface IngredientIndex {
+    fun idsFor(terms: List<String>): Map<String, Int>
+}
+
 /**
- * Index de recherche en mémoire : tolérant aux accents, aux pluriels et aux fautes de frappe,
- * pondéré (titre > catégorie/tags > ingrédients > étapes). Quelques millisecondes pour
- * des milliers de recettes, même sur la tablette d'origine.
+ * Index de recherche en mémoire, volontairement réduit : titre, catégories et tags.
+ *
+ * Les ingrédients et les étapes ne sont plus indexés ici : c'était l'essentiel du tas sur
+ * cette tablette d'1 Go, et la cause des OutOfMemoryError. La recherche par ingrédients est
+ * déléguée à [IngredientIndex] (FTS de la base, sur disque) ; celle des étapes n'est plus
+ * proposée. On construit l'index recette par recette avec [Builder], sans jamais garder la
+ * liste complète des recettes en mémoire.
  */
-class SearchIndex(recipes: List<Recipe>) {
+class SearchIndex private constructor(
+    val entries: List<Entry>,
+    private val vocabulary: Array<String>,
+    private val postings: HashMap<String, HashMap<Int, Int>>,
+    private val ingredients: IngredientIndex?,
+) {
 
     class Entry(
         val id: String,
@@ -98,38 +112,46 @@ class SearchIndex(recipes: List<Recipe>) {
 
     data class Hit(val entry: Entry, val score: Double, val matched: Int)
 
-    val entries: List<Entry>
-    private val vocabulary: Array<String>
-    /** terme -> (index d'entrée -> poids) */
-    private val postings: HashMap<String, HashMap<Int, Int>> = HashMap()
-
-    private companion object {
-        const val W_TITLE = 10
-        const val W_TAG = 5
-        const val W_INGREDIENT = 4
-        const val W_STEP = 1
+    private val byId: HashMap<String, Entry> = HashMap<String, Entry>().apply {
+        for (e in this@SearchIndex.entries) put(e.id, e)
     }
 
-    init {
-        val list = ArrayList<Entry>(recipes.size)
-        for ((index, r) in recipes.withIndex()) {
+    /** Construit l'index recette par recette : pic mémoire = une recette + les postings. */
+    class Builder(private val ingredients: IngredientIndex? = null) {
+        private val list = ArrayList<Entry>()
+        private val postings = HashMap<String, HashMap<Int, Int>>()
+
+        val size: Int get() = list.size
+
+        fun add(r: Recipe): Builder {
+            val index = list.size
             list += Entry(r.id, r.title, r.category, r.tags, r.favorite, r.source, r.totalMinutes, r.image,
                 r.machineSteps, TextNorm.normalize(r.title), r.rating, r.ratingCount)
-            fun add(text: String, w: Int) {
+            fun addText(text: String, w: Int) {
                 for (t in TextNorm.tokens(text)) {
                     val p = postings.getOrPut(t) { HashMap(4) }
                     val old = p[index] ?: 0
                     if (w > old) p[index] = w
                 }
             }
-            add(r.title, W_TITLE)
-            add(r.category, W_TAG)
-            for (t in r.tags) add(t, W_TAG)
-            for (i in r.allIngredients) add(i.name, W_INGREDIENT)
-            for (s in r.steps) add(s.text, W_STEP)
+            addText(r.title, W_TITLE)
+            addText(r.category, W_TAG)
+            for (t in r.tags) addText(t, W_TAG)
+            return this
         }
-        entries = list
-        vocabulary = postings.keys.toTypedArray().also { java.util.Arrays.sort(it) }
+
+        fun build(): SearchIndex {
+            val vocabulary = postings.keys.toTypedArray().also { java.util.Arrays.sort(it) }
+            return SearchIndex(ArrayList(list), vocabulary, postings, ingredients)
+        }
+    }
+
+    companion object {
+        private const val W_TITLE = 10
+        private const val W_TAG = 5
+
+        fun of(recipes: List<Recipe>, ingredients: IngredientIndex? = null): SearchIndex =
+            Builder(ingredients).apply { for (r in recipes) add(r) }.build()
     }
 
     val categories: List<String> by lazy {
@@ -215,22 +237,21 @@ class SearchIndex(recipes: List<Recipe>) {
         return result.sortedWith(compareByDescending<Hit> { it.score }.thenBy { it.entry.normTitle }).take(limit)
     }
 
-    /** « Qu'est-ce que je peux faire avec… » : classe par nombre d'ingrédients présents. */
-    fun withIngredients(list: List<String>, filter: RecipeFilter = RecipeFilter()): List<Hit> {
+    /**
+     * « Qu'est-ce que je peux faire avec… » : cherche les ingrédients dans le FTS de la base et
+     * classe par nombre d'ingrédients présents. Séparé de [search] pour ne pas peser sur la RAM.
+     */
+    fun withIngredients(list: List<String>, filter: RecipeFilter = RecipeFilter(), limit: Int = 500): List<Hit> {
         val wanted = list.map { it.trim() }.filter { it.isNotEmpty() }
         if (wanted.isEmpty()) return emptyList()
-        val counts = HashMap<Int, Int>()
-        for (w in wanted) {
-            val docs = HashSet<Int>()
-            for (tok in TextNorm.tokens(w)) for ((term, q) in candidates(tok)) {
-                if (q < 0.5) continue
-                val p = postings[term] ?: continue
-                for ((doc, weight) in p) if (weight >= W_INGREDIENT) docs += doc
-            }
-            for (d in docs) counts[d] = (counts[d] ?: 0) + 1
+        val lookup = ingredients ?: return emptyList()
+        val matched = lookup.idsFor(wanted)
+        val out = ArrayList<Hit>(matched.size)
+        for ((id, count) in matched) {
+            val e = byId[id] ?: continue
+            if (!accepts(e, filter)) continue
+            out += Hit(e, count.toDouble(), count)
         }
-        return counts.filter { accepts(entries[it.key], filter) }
-            .map { Hit(entries[it.key], it.value.toDouble(), it.value) }
-            .sortedWith(compareByDescending<Hit> { it.matched }.thenBy { it.entry.normTitle })
+        return out.sortedWith(compareByDescending<Hit> { it.matched }.thenBy { it.entry.normTitle }).take(limit)
     }
 }

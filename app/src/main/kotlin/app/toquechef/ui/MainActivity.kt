@@ -232,9 +232,27 @@ class MainActivity : Activity() {
         topBar.startClock()
     }
 
+    private val heartbeat = object : Runnable {
+        override fun run() {
+            // Fichier et non SharedPreferences : le service tourne dans un autre processus et
+            // ne verrait pas une valeur écrite ici.
+            try {
+                java.io.File(filesDir, "ui.alive").writeText(System.currentTimeMillis().toString())
+            } catch (_: Throwable) {
+            }
+            main.postDelayed(this, 5_000)
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         visible = true
+        try {
+            java.io.File(filesDir, "ui.alive").writeText(System.currentTimeMillis().toString())
+        } catch (_: Throwable) {
+        }
+        main.removeCallbacks(heartbeat)
+        main.postDelayed(heartbeat, 5_000)
         immersive()
         prefs.returnBubble = false
         ReturnBubble.stop(this)
@@ -243,6 +261,7 @@ class MainActivity : Activity() {
 
     override fun onStop() {
         visible = false
+        main.removeCallbacks(heartbeat)
         knobReset()
         // Une calibration interrompue ne doit pas continuer à avaler les touches au retour.
         knobListener = null
@@ -881,6 +900,8 @@ class MainActivity : Activity() {
                 }
             }
             val r = sync.importNow()
+            // L'appli d'origine a été réactivée pour la session : on la re-neutralise aussitôt.
+            sync.disableVendor()
             main.post { toast(r.message, if (r.ok) Ui.OK else Ui.WARN) }
         }.start()
     }
@@ -891,11 +912,18 @@ class MainActivity : Activity() {
             return
         }
         confirm(
-            tr("Ouvrir l'appli d'origine"),
-            tr("ToqueChef libère le moteur et lance l'appli Monsieur Cuisine d'origine, qui se synchronise avec les serveurs Lidl comme d'habitude.\n\n" +
-                "Revenez ensuite à ToqueChef avec le bouton « Retour à ToqueChef » affiché par-dessus (vous pouvez le déplacer) : les recettes seront importées automatiquement."),
-            tr("Ouvrir"), icon = Icon.Kind.SYNC,
+            tr("Réactiver l'appli d'origine"),
+            tr("L'appli Monsieur Cuisine d'origine est désactivée pour libérer la mémoire du robot.\n\n" +
+                "La réactiver l'ouvre et se synchronise avec les serveurs Lidl comme d'habitude. Elle sera " +
+                "re-désactivée dès votre retour à ToqueChef."),
+            tr("Continuer"), icon = Icon.Kind.SYNC, danger = true,
         ) {
+            confirm(
+                tr("Confirmer la réactivation"),
+                tr("ToqueChef libère le moteur. Revenez ensuite avec le bouton « Retour à ToqueChef » : " +
+                    "les recettes seront importées et l'appli d'origine re-désactivée."),
+                tr("Réactiver l'appli d'origine"), danger = true,
+            ) {
             machine.suspendPort { v ->
                 if (!v.ok) { refusal(v); return@suspendPort }
                 Thread {
@@ -917,6 +945,7 @@ class MainActivity : Activity() {
                         return@Thread
                     }
                     val sync = LidlSync(this, prefs, app.recipes, app.log)
+                    sync.ensureVendorEnabled()
                     val enabled = sync.setVendorHardware(true)
                     val launch = sync.components().launch
                     val failed = !enabled || launch == null
@@ -933,6 +962,7 @@ class MainActivity : Activity() {
                         }
                     }
                 }.start()
+            }
             }
         }
     }

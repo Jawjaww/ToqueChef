@@ -334,7 +334,6 @@
   "Opération incohérente avec le programme": "Operation does not match the program",
   "Oui": "Yes",
   "Outils": "Tools",
-  "Ouvrir": "Open",
   "Ouvrir couvercle": "Open lid",
   "Ouvrir l'appli d'origine": "Open the stock app",
   "Pain": "Bread",
@@ -509,7 +508,6 @@
   "Tiédir": "Warm",
   "ToqueChef %s · protocole d'après le Monsieur Cuisine Developer SDK (licence MIT). Projet indépendant, non affilié à Lidl ni à SilverCrest.": "ToqueChef %s · protocol based on the Monsieur Cuisine Developer SDK (MIT licence). Independent project, not affiliated with Lidl or SilverCrest.",
   "ToqueChef est à jour.": "ToqueChef is up to date.",
-  "ToqueChef libère le moteur et lance l'appli Monsieur Cuisine d'origine, qui se synchronise avec les serveurs Lidl comme d'habitude.\n\nRevenez ensuite à ToqueChef avec le bouton « Retour à ToqueChef » affiché par-dessus (vous pouvez le déplacer) : les recettes seront importées automatiquement.": "ToqueChef releases the motor and opens the stock Monsieur Cuisine app, which syncs with Lidl's servers as usual.\n\nThen come back to ToqueChef with the “Back to ToqueChef” button shown on top of it (you can drag it): the recipes will be imported automatically.",
   "ToqueChef libère le moteur, rend l'accès à l'appli Monsieur Cuisine d'origine et passe en mode Démo. ToqueChef ne s'ouvrira plus au démarrage du robot.": "ToqueChef releases the motor, gives access back to the stock Monsieur Cuisine app and switches to Demo mode. ToqueChef will no longer open when the robot starts.",
   "ToqueChef télécharge lui-même les recettes officielles du Monsieur Cuisine connect sur monsieur-cuisine.com (sans compte).": "ToqueChef downloads the official Monsieur Cuisine connect recipes from monsieur-cuisine.com itself (no account needed).",
   "ToqueChef va la télécharger depuis GitHub, l'installer puis redémarrer (environ une minute). Le moteur reste arrêté pendant l'opération.": "ToqueChef will download it from GitHub, install it and restart (about a minute). The motor stays stopped meanwhile.",
@@ -673,5 +671,13 @@
   "Doublons…": "Duplicates…",
   "Adaptée du MC3": "Adapted from the MC3",
   "D'origine MC0.5": "From the MC0.5",
-  "(%d photos manquantes, reprise au prochain passage)": "(%d pictures missing, retried next time)"
+  "(%d photos manquantes, reprise au prochain passage)": "(%d pictures missing, retried next time)",
+  "Par ingrédients": "By ingredients",
+  "Par ingrédients : tapez ce que vous avez, séparé par des virgules (poulet, curry).": "By ingredients: type what you have, comma-separated (chicken, curry).",
+  "Réactiver l'appli d'origine": "Reactivate the stock app",
+  "L'appli Monsieur Cuisine d'origine est désactivée pour libérer la mémoire du robot.\n\nLa réactiver l'ouvre et se synchronise avec les serveurs Lidl comme d'habitude. Elle sera re-désactivée dès votre retour à ToqueChef.": "The stock Monsieur Cuisine app is disabled to free the robot's memory.\n\nReactivating it opens it and it syncs with the Lidl servers as usual. It will be disabled again as soon as you return to ToqueChef.",
+  "Confirmer la réactivation": "Confirm reactivation",
+  "ToqueChef libère le moteur. Revenez ensuite avec le bouton « Retour à ToqueChef » : les recettes seront importées et l'appli d'origine re-désactivée.": "ToqueChef releases the motor. Then come back with the \"Back to ToqueChef\" button: the recipes will be imported and the stock app disabled again.",
+  "Réparer le catalogue": "Repair the catalogue",
+  "Catalogue réparé : %d recettes": "Catalogue repaired: %d recipes"
 }

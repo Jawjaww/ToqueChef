@@ -7,10 +7,13 @@ import android.database.sqlite.SQLiteOpenHelper
 import android.os.Handler
 import android.os.Looper
 import app.toquechef.core.recipes.Recipe
+import android.util.Log
+import app.toquechef.core.recipes.IngredientIndex
 import app.toquechef.core.recipes.McOnline
 import app.toquechef.core.recipes.RecipeCodec
 import app.toquechef.core.recipes.RecipeSource
 import app.toquechef.core.recipes.SearchIndex
+import app.toquechef.core.recipes.TextNorm
 import java.io.File
 import java.util.concurrent.Executors
 
@@ -18,20 +21,28 @@ import java.util.concurrent.Executors
  * Recettes Lidl copiées localement (SQLite) + index de recherche en mémoire.
  * L'appli fonctionne entièrement hors ligne ; seule la synchro passe par le réseau.
  */
-class RecipeRepo(private val context: Context) {
-    private val helper = object : SQLiteOpenHelper(context, "recettes.db", null, 1) {
+class RecipeRepo(private val context: Context) : IngredientIndex {
+    private val helper = object : SQLiteOpenHelper(context, "recettes.db", null, 2) {
         override fun onCreate(db: SQLiteDatabase) {
-            db.execSQL("CREATE TABLE recipes (id TEXT PRIMARY KEY, title TEXT NOT NULL, json TEXT NOT NULL, updated INTEGER NOT NULL)")
+            db.execSQL("CREATE TABLE recipes (id TEXT PRIMARY KEY, title TEXT NOT NULL, json TEXT NOT NULL, updated INTEGER NOT NULL, dedupe_key TEXT NOT NULL DEFAULT '', machine_steps INTEGER NOT NULL DEFAULT 0, rating_count INTEGER NOT NULL DEFAULT 0)")
             db.execSQL("CREATE TABLE favorites (id TEXT PRIMARY KEY)")
+            db.execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS ingredients_fts USING fts4(recipe_id, text)")
         }
 
-        override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {}
+        override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+            if (oldVersion < 2) {
+                db.execSQL("ALTER TABLE recipes ADD COLUMN dedupe_key TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE recipes ADD COLUMN machine_steps INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE recipes ADD COLUMN rating_count INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS ingredients_fts USING fts4(recipe_id, text)")
+            }
+        }
     }
     private val exec = Executors.newSingleThreadExecutor { r -> Thread(r, "toquechef-recettes").apply { priority = Thread.NORM_PRIORITY - 1 } }
     private val main = Handler(Looper.getMainLooper())
     private val listeners = ArrayList<() -> Unit>()
 
-    @Volatile var index: SearchIndex = SearchIndex(emptyList())
+    @Volatile var index: SearchIndex = SearchIndex.of(emptyList())
         private set
     @Volatile var loaded = false
         private set
@@ -46,28 +57,70 @@ class RecipeRepo(private val context: Context) {
 
     private fun notifyChanged() = main.post { for (l in ArrayList(listeners)) l() }
 
-    fun load() = exec.execute { rebuild() }
+    fun load() = exec.execute {
+        rebuild()
+        // Base migrée depuis la v1 : le FTS des ingrédients est vide, on le remplit en fond.
+        backfillIngredients()
+    }
 
+    /** Remplit `ingredients_fts` s'il est vide (première ouverture après la migration v2). */
+    private fun backfillIngredients() {
+        val db = helper.writableDatabase
+        val n = db.rawQuery("SELECT count(*) FROM ingredients_fts", null).use { if (it.moveToFirst()) it.getInt(0) else 0 }
+        if (n > 0) return
+        var done = 0
+        db.beginTransaction()
+        try {
+            db.rawQuery("SELECT id, json FROM recipes", null).use { c ->
+                while (c.moveToNext()) {
+                    val r = try {
+                        RecipeCodec.decode(c.getString(1), RecipeSource.IMPORTED)
+                    } catch (_: Exception) {
+                        null
+                    }
+                    if (r == null) continue
+                    db.execSQL("INSERT INTO ingredients_fts (recipe_id, text) VALUES (?, ?)", arrayOf(c.getString(0), ingredientText(r)))
+                    done++
+                }
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        Log.i("ToqueChef", "ingredients_fts rempli : $done recettes indexées")
+    }
+
+    /**
+     * Reconstruit l'index recette par recette, sans jamais garder la liste complète : sur cette
+     * tablette d'1 Go, c'est ce qui a provoqué les OutOfMemoryError. Un échec mémoire conserve
+     * l'index précédent au lieu de publier un catalogue vide.
+     */
     private fun rebuild() {
         val db = helper.readableDatabase
         val favs = HashSet<String>()
         db.rawQuery("SELECT id FROM favorites", null).use { c -> while (c.moveToNext()) favs += c.getString(0) }
-        val list = ArrayList<Recipe>()
-        db.rawQuery("SELECT json FROM recipes", null).use { c ->
-            while (c.moveToNext()) {
-                val r = try {
-                    RecipeCodec.decode(c.getString(0), RecipeSource.IMPORTED)
-                } catch (_: Exception) {
-                    null
-                } ?: continue
-                list += r.copy(favorite = r.id in favs)
-            }
-        }
         synchronized(favorites) {
             favorites.clear()
             favorites += favs
         }
-        index = SearchIndex(list)
+        try {
+            val builder = SearchIndex.Builder(this)
+            db.rawQuery("SELECT json FROM recipes", null).use { c ->
+                while (c.moveToNext()) {
+                    val r = try {
+                        RecipeCodec.decode(c.getString(0), RecipeSource.IMPORTED)
+                    } catch (_: Exception) {
+                        null
+                    }
+                    if (r == null) continue
+                    builder.add(r.copy(favorite = r.id in favs))
+                }
+            }
+            index = builder.build()
+        } catch (t: Throwable) {
+            // On ne remplace pas un index utilisable par rien : la réparation reste possible.
+            Log.e("ToqueChef", "index non reconstruit (${t.javaClass.simpleName}) : ${index.entries.size} recettes conservées")
+        }
         loaded = true
         notifyChanged()
     }
@@ -142,7 +195,13 @@ class RecipeRepo(private val context: Context) {
                     v.put("title", r.title)
                     v.put("json", RecipeCodec.encode(r.copy(favorite = false)))
                     v.put("updated", now)
+                    v.put("dedupe_key", r.duplicateKey())
+                    v.put("machine_steps", r.machineSteps)
+                    v.put("rating_count", r.ratingCount)
                     db.insertWithOnConflict("recipes", null, v, SQLiteDatabase.CONFLICT_REPLACE)
+                    // Ingrédients hors mémoire : le FTS sert la recherche « par ingrédients ».
+                    db.delete("ingredients_fts", "recipe_id = ?", arrayOf(r.id))
+                    db.execSQL("INSERT INTO ingredients_fts (recipe_id, text) VALUES (?, ?)", arrayOf(r.id, ingredientText(r)))
                 }
                 db.setTransactionSuccessful()
             } finally {
@@ -167,7 +226,10 @@ class RecipeRepo(private val context: Context) {
             db.rawQuery("SELECT id FROM recipes", null).use { c -> while (c.moveToNext()) c.getString(0).let { if (it !in keep) gone += it } }
             db.beginTransaction()
             try {
-                for (id in gone) db.delete("recipes", "id = ?", arrayOf(id))
+                for (id in gone) {
+                    db.delete("recipes", "id = ?", arrayOf(id))
+                    db.delete("ingredients_fts", "recipe_id = ?", arrayOf(id))
+                }
                 db.setTransactionSuccessful()
             } finally {
                 db.endTransaction()
@@ -182,41 +244,37 @@ class RecipeRepo(private val context: Context) {
     }
 
     /**
-     * Le site ré-upload la même recette sous un autre identifiant : titre, durée et ingrédients
-     * identiques. On ne garde qu'une fiche par empreinte — la favorite, puis celle qui porte le
-     * plus d'étapes machine et de notes — et on déplace le favori sur la fiche gardée.
+     * Le site ré-upload la même recette sous un autre identifiant. On ne garde qu'une fiche par
+     * empreinte, en lisant seulement les colonnes utiles : plus de liste de Recipe en mémoire.
      */
     fun purgeDuplicates() = exec.submit {
         val db = helper.writableDatabase
-        val all = ArrayList<Recipe>()
-        db.rawQuery("SELECT json FROM recipes", null).use { c ->
+        val groups = LinkedHashMap<String, MutableList<String>>()
+        val score = HashMap<String, Int>()
+        db.rawQuery("SELECT id, dedupe_key, machine_steps, rating_count FROM recipes", null).use { c ->
             while (c.moveToNext()) {
-                val r = try {
-                    RecipeCodec.decode(c.getString(0), RecipeSource.IMPORTED)
-                } catch (_: Exception) {
-                    null
-                } ?: continue
-                all += r.copy(favorite = isFavorite(r.id))
+                val id = c.getString(0)
+                val key = c.getString(1) ?: ""
+                if (key.isEmpty()) continue
+                groups.getOrPut(key) { ArrayList(2) } += id
+                score[id] = (if (isFavorite(id)) 1_000_000 else 0) + c.getInt(2) * 1_000 + c.getInt(3)
             }
         }
-        val groups = LinkedHashMap<String, MutableList<Recipe>>()
-        for (r in all) groups.getOrPut(r.duplicateKey()) { ArrayList() } += r
         val drop = ArrayList<String>()
         db.beginTransaction()
         try {
-            for (g in groups.values) {
-                if (g.size < 2) continue
-                val keep = g.maxByOrNull {
-                    (if (it.favorite) 1_000_000 else 0) + it.machineSteps * 1_000 + it.ratingCount
-                } ?: continue
-                for (r in g) {
-                    if (r.id == keep.id) continue
-                    drop += r.id
-                    if (r.favorite && !keep.favorite) {
-                        db.execSQL("INSERT OR IGNORE INTO favorites (id) VALUES (?)", arrayOf(keep.id))
+            for (ids in groups.values) {
+                if (ids.size < 2) continue
+                val keep = ids.maxByOrNull { score[it] ?: 0 } ?: continue
+                for (id in ids) {
+                    if (id == keep) continue
+                    drop += id
+                    if (isFavorite(id) && !isFavorite(keep)) {
+                        db.execSQL("INSERT OR IGNORE INTO favorites (id) VALUES (?)", arrayOf(keep))
                     }
-                    db.delete("favorites", "id = ?", arrayOf(r.id))
-                    db.delete("recipes", "id = ?", arrayOf(r.id))
+                    db.delete("favorites", "id = ?", arrayOf(id))
+                    db.delete("recipes", "id = ?", arrayOf(id))
+                    db.delete("ingredients_fts", "recipe_id = ?", arrayOf(id))
                 }
             }
             db.setTransactionSuccessful()
@@ -227,6 +285,37 @@ class RecipeRepo(private val context: Context) {
             rebuild()
             notifyChanged()
         }
+    }.get()
+
+    /** Texte FTS d'une recette : ingrédients normalisés (accents et pluriels neutralisés). */
+    private fun ingredientText(r: Recipe): String =
+        r.allIngredients.joinToString(" ") { i -> TextNorm.tokens(i.name).joinToString(" ") }
+
+    /** Recherche par ingrédients dans le FTS : id -> nombre de termes voulus présents. */
+    override fun idsFor(terms: List<String>): Map<String, Int> {
+        val wanted = terms.map { TextNorm.tokens(it) }.filter { it.isNotEmpty() }
+        if (wanted.isEmpty()) return emptyMap()
+        val counts = HashMap<String, Int>()
+        val db = helper.readableDatabase
+        for (tokens in wanted) {
+            val match = tokens.joinToString(" ") { "$it*" }
+            val ids = HashSet<String>()
+            try {
+                db.rawQuery("SELECT recipe_id FROM ingredients_fts WHERE text MATCH ?", arrayOf(match)).use { c ->
+                    while (c.moveToNext()) ids += c.getString(0)
+                }
+            } catch (_: Exception) {
+                continue
+            }
+            for (id in ids) counts[id] = (counts[id] ?: 0) + 1
+        }
+        return counts
+    }
+
+    /** « Réparer le catalogue » : remplit le FTS s'il est vide, puis reconstruit l'index. */
+    fun repairCatalogue() = exec.submit {
+        backfillIngredients()
+        rebuild()
     }.get()
 
     fun imageFile(name: String): File? {

@@ -82,6 +82,11 @@ done
 rm -f /data/data/app.toquechef/files/serial.in /data/data/app.toquechef/files/serial.out
 rm -f /data/local/tmp/toquechef-serial-supervisor.pid /data/data/app.toquechef/files/serial.request
 rm -f /data/adb/service.d/97-toquechef-serial.sh /data/adb/toquechef-serial.disabled
+# Neutralisation de l'appli d'origine et watchdog ToqueChef : on rend la main au robot.
+rm -f /data/adb/service.d/98-toquechef-foreground.sh /data/adb/service.d/99-toquechef-watch.sh
+pm enable de.silpion.mc2 > /dev/null 2>&1 || true
+pm enable de.silpion.mcupdater > /dev/null 2>&1 || true
+pm enable com.example.endurancetest > /dev/null 2>&1 || true
 
 pm enable "$P" > /dev/null 2>&1 || { echo "ERROR: could not enable $P"; exit 1; }
 for c in $(dumpsys package "$P" | $BB grep -oE '[A-Za-z0-9_./$]*HardwareMachineService' | $BB sort -u); do
