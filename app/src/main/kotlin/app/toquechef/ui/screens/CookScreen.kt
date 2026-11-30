@@ -342,7 +342,7 @@ class CookScreen(
             val photo = ImageView(c)
             photo.scaleType = ImageView.ScaleType.CENTER_CROP
             addView(photo, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
-            ImageLoader.load(photo, a.app.recipes.imageFile(recipe.image), Ui.u(560))
+            ImageLoader.load(photo, a.app.recipes.imageFile(recipe.image), Ui.u(560), a.app.recipes.fallbackPhoto(recipe.id))
         }.also { bgView = it }
         return v
     }

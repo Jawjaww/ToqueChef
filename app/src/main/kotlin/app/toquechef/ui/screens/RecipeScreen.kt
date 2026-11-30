@@ -137,7 +137,7 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
             val image = ImageView(c)
             image.scaleType = ImageView.ScaleType.CENTER_CROP
             addView(image, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
-            ImageLoader.load(image, a.app.recipes.imageFile(recipe.image), Ui.u(560))
+            ImageLoader.load(image, a.app.recipes.imageFile(recipe.image), Ui.u(560), a.app.recipes.fallbackPhoto(recipe.id))
         }.also { bgView = it }
         return v
     }

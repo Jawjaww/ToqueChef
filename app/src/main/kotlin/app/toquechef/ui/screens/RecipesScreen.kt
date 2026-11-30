@@ -361,7 +361,7 @@ class RecipesScreen(a: MainActivity, private val focusSearch: Boolean = false, f
             star.visibility = if (a.app.recipes.isFavorite(e.id)) View.VISIBLE else View.GONE
             root.background = Ui.gradient(Ui.placeholderColors(e.title), 22f)
             initials.text = Ui.initials(e.title)
-            ImageLoader.load(image, a.app.recipes.imageFile(e.image), Ui.u(320))
+            ImageLoader.load(image, a.app.recipes.imageFile(e.image), Ui.u(320), a.app.recipes.fallbackPhoto(e.id))
         }
     }
 }

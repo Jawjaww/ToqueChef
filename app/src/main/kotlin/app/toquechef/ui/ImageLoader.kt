@@ -17,16 +17,24 @@ object ImageLoader {
     private val exec = Executors.newFixedThreadPool(2) { r -> Thread(r, "toquechef-images").apply { priority = Thread.MIN_PRIORITY } }
     private val main = Handler(Looper.getMainLooper())
 
-    fun load(view: ImageView, file: File?, targetWidth: Int) {
-        view.tag = file?.absolutePath
+    /**
+     * Affiche [file] ; si elle manque ou ne se décode pas, affiche [fallback]. Une carte ne doit
+     * jamais rester vide, même quand deux recettes se partagent un nom de fichier.
+     */
+    fun load(view: ImageView, file: File?, targetWidth: Int, fallback: File? = null) {
+        val tag = file?.absolutePath
+        view.tag = tag
         view.setImageDrawable(null)
-        if (file == null) return
-        val key = file.absolutePath + "@" + targetWidth
+        val target = file ?: fallback
+        if (target == null) return
+        val key = target.absolutePath + "@" + targetWidth
         cache.get(key)?.let { view.setImageBitmap(it); return }
         exec.execute {
-            val bmp = decode(file, targetWidth) ?: return@execute
+            var bmp = decode(target, targetWidth)
+            if (bmp == null && fallback != null && fallback != target) bmp = decode(fallback, targetWidth)
+            if (bmp == null) return@execute
             cache.put(key, bmp)
-            main.post { if (view.tag == file.absolutePath) view.setImageBitmap(bmp) }
+            main.post { if (view.tag == tag) view.setImageBitmap(bmp) }
         }
     }
 

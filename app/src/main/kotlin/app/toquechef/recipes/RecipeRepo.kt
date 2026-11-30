@@ -383,6 +383,30 @@ class RecipeRepo(private val context: Context) : IngredientIndex {
         rebuild()
     }.get()
 
+    @Volatile private var photoPool: List<File> = emptyList()
+    @Volatile private var photoPoolAt = 0L
+
+    /**
+     * Photo de repli quand la photo exacte manque : n'importe laquelle du disque, choisie de
+     * façon stable pour une recette donnée. Une carte ne doit jamais rester vide.
+     */
+    fun fallbackPhoto(seed: String): File? {
+        val now = System.currentTimeMillis()
+        if (now - photoPoolAt > 60_000) {
+            synchronized(this) {
+                if (now - photoPoolAt > 60_000) {
+                    photoPool = imagesDir.listFiles()?.filter { it.isFile && it.length() > 0 } ?: emptyList()
+                    photoPoolAt = now
+                }
+            }
+        }
+        val pool = photoPool
+        if (pool.isEmpty()) return null
+        val h = seed.hashCode().toLong()
+        val i = ((if (h < 0) -h else h) % pool.size).toInt()
+        return pool[i]
+    }
+
     fun imageFile(name: String): File? {
         if (name.isBlank()) return null
         val clean = name.substringAfterLast('/').substringBefore('?')
