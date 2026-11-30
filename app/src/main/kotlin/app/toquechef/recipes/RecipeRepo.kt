@@ -254,7 +254,7 @@ class RecipeRepo(private val context: Context) : IngredientIndex {
                     empty++
                     continue
                 }
-                if (imageFile(r.image) == null) missing++ else Unit
+                if (imageFileExact(r.image) == null) missing++ else Unit
             }
         }
         intArrayOf(total, empty, missing, total - empty - missing)
@@ -270,7 +270,7 @@ class RecipeRepo(private val context: Context) : IngredientIndex {
                 } catch (_: Exception) {
                     null
                 } ?: continue
-                if (r.image.startsWith("http") && imageFile(r.image) == null) out += r.id
+                if (r.image.startsWith("http") && imageFileExact(r.image) == null) out += r.id
             }
         }
         out
@@ -405,6 +405,17 @@ class RecipeRepo(private val context: Context) : IngredientIndex {
         val h = seed.hashCode().toLong()
         val i = ((if (h < 0) -h else h) % pool.size).toInt()
         return pool[i]
+    }
+
+    /**
+     * Fichier **propre à cette URL** (nom + empreinte). C'est lui que la passe photos doit
+     * exiger : deux recettes peuvent partager un nom de fichier avec des images différentes,
+     * et l'ancien fichier au nom simple appartient à l'une des deux seulement.
+     */
+    fun imageFileExact(url: String): File? {
+        if (!url.startsWith("http")) return null
+        val f = File(imagesDir, McOnline.localPhotoName(url))
+        return if (f.exists() && f.length() > 0) f else null
     }
 
     fun imageFile(name: String): File? {
