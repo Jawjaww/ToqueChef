@@ -148,15 +148,28 @@ if [ "$prep" = 0 ] && [ -d "$PERSIST" ]; then
     echo "ADB Wi-Fi persistence module installed."
     if [ "$(uname -s)" = "Darwin" ]; then
       support="$HOME/Library/Application Support/ToqueChef"
-      mkdir -p "$support" 2>/dev/null || true
-      printf '%s\n' "$TOKEN" > "$support/adb.token" 2>/dev/null || true
-      chmod 600 "$support/adb.token" 2>/dev/null || true
+      mkdir -p "$support" || die "Could not create $support."
+      printf '%s\n' "$TOKEN" > "$support/adb.token" || die "Could not write the ADB control token."
+      chmod 600 "$support/adb.token" || die "Could not protect the ADB control token."
+      [ -s "$support/adb.token" ] || die "The ADB control token is empty."
+      echo "ADB control token written to $support/adb.token.".
     fi
   else
     echo "WARNING: could not install the ADB Wi-Fi persistence module (root refused?)."
   fi
   adb_ shell "rm -rf /data/local/tmp/toquechef-adb-persist" > /dev/null 2>&1 || true
   rm -f "$tmp_token"
+fi
+
+# adbd en TCP dès post-fs-data : avant les déclencheurs USB qui le lancent normalement.
+EARLY="$DIR/robot/98-toquechef-adb-early.sh"
+if [ "$prep" = 0 ] && [ -f "$EARLY" ]; then
+  adb_ push "$EARLY" /data/local/tmp/98-toquechef-adb-early.sh > /dev/null || die "Could not push the early adbd script."
+  if adb_ shell "su -c 'mkdir -p /data/adb/post-fs-data.d && cp /data/local/tmp/98-toquechef-adb-early.sh /data/adb/post-fs-data.d/98-toquechef-adb-early.sh && chmod 755 /data/adb/post-fs-data.d/98-toquechef-adb-early.sh && chown 0:0 /data/adb/post-fs-data.d/98-toquechef-adb-early.sh; rm -f /data/local/tmp/98-toquechef-adb-early.sh'" > /dev/null 2>&1; then
+    echo "Early adbd script installed (active at the next boot)."
+  else
+    echo "WARNING: could not install the early adbd script (root refused?)."
+  fi
 fi
 
 # Neutralisation de l'appli d'origine + watchdog ToqueChef : deux scripts de démarrage.

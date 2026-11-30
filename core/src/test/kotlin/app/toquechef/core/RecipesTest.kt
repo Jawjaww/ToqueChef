@@ -92,6 +92,18 @@ class RecipesTest {
         assertTrue(withWhat.first().matched == 2)
     }
 
+    @Test fun appendedRecipeIsImmediatelySearchable() {
+        val base = builtin()
+        val idx = SearchIndex.of(base, ingredientIndex(base))
+        val extra = base.first().copy(id = "extra-poulet", title = "Poulet au curry maison")
+        idx.append(extra)
+        assertTrue(idx.contains("extra-poulet"))
+        assertTrue(idx.search("curry").any { it.entry.id == "extra-poulet" })
+        // Une deuxième fois ne doit pas dupliquer l'entrée.
+        idx.append(extra)
+        assertEquals(1, idx.entries.count { it.id == "extra-poulet" })
+    }
+
     @Test fun searchSpeed() {
         val base = builtin()
         val many = (0 until 80).flatMap { n -> base.map { it.copy(id = it.id + n, title = it.title + " $n") } }

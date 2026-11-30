@@ -41,6 +41,7 @@ import app.toquechef.core.ui.TemperatureLock
 import app.toquechef.machine.SerialBridge
 import app.toquechef.core.ui.TemperatureTurn
 import app.toquechef.recipes.LidlSync
+import app.toquechef.recipes.OnlineSync
 import app.toquechef.recipes.SyncService
 import app.toquechef.ui.design.T
 import app.toquechef.ui.screens.HomeScreen
@@ -232,6 +233,27 @@ class MainActivity : Activity() {
         topBar.startClock()
     }
 
+    private var photoPassScheduled = false
+
+    /**
+     * Passe de fond qui complète les photos manquantes. Volontairement différée (60 s), une image
+     * à la fois, priorité basse et plafonnée : elle ne doit jamais peser sur le démarrage.
+     */
+    private val photoPass = object : Runnable {
+        override fun run() {
+            app.log.write("synchro", "passe photos : busy=${snapshot.busy} sync=${OnlineSync.isRunning()}")
+            if (snapshot.busy || OnlineSync.isRunning()) return
+            Thread {
+                try {
+                    val n = OnlineSync(this@MainActivity, prefs, app.recipes, app.log).completePhotos(200)
+                    if (n > 0) app.log.write("synchro", "photos complétées : $n")
+                } catch (t: Throwable) {
+                    app.log.write("synchro", "photos : $t")
+                }
+            }.apply { priority = Thread.MIN_PRIORITY }.start()
+        }
+    }
+
     private val heartbeat = object : Runnable {
         override fun run() {
             // Fichier et non SharedPreferences : le service tourne dans un autre processus et
@@ -253,6 +275,10 @@ class MainActivity : Activity() {
         }
         main.removeCallbacks(heartbeat)
         main.postDelayed(heartbeat, 5_000)
+        if (!photoPassScheduled) {
+            photoPassScheduled = true
+            main.postDelayed(photoPass, 60_000)
+        }
         immersive()
         prefs.returnBubble = false
         ReturnBubble.stop(this)

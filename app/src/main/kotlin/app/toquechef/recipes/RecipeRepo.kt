@@ -46,6 +46,7 @@ class RecipeRepo(private val context: Context) : IngredientIndex {
         private set
     @Volatile var loaded = false
         private set
+    @Volatile private var pendingRebuild = false
     private val favorites = HashSet<String>()
 
     val imagesDir: File get() = File(context.filesDir, "images").apply { mkdirs() }
@@ -182,14 +183,22 @@ class RecipeRepo(private val context: Context) : IngredientIndex {
         rebuild()
     }
 
-    /** Ajoute ou met à jour des recettes (favoris conservés). [rebuild] : recharger l'index tout de suite. */
+    /**
+     * Ajoute ou met à jour des recettes (favoris conservés). Les **ajouts** entrent dans l'index
+     * vivant aussitôt, sans reconstruction : une recette synchronisée est visible et cherchable
+     * immédiatement. Seules les **mises à jour** marquent le catalogue à reconstruire, et ce
+     * rebuild est groupé (fin de synchro via [flushIndex], ou tout de suite si [rebuild]).
+     */
     fun upsertAll(recipes: List<Recipe>, rebuild: Boolean = true) {
         exec.submit {
             val db = helper.writableDatabase
+            val added = ArrayList<Recipe>()
+            var changed = false
             db.beginTransaction()
             try {
                 val now = System.currentTimeMillis()
                 for (r in recipes) {
+                    if (index.contains(r.id)) changed = true else added += r.copy(favorite = isFavorite(r.id))
                     val v = ContentValues()
                     v.put("id", r.id)
                     v.put("title", r.title)
@@ -207,9 +216,73 @@ class RecipeRepo(private val context: Context) : IngredientIndex {
             } finally {
                 db.endTransaction()
             }
-            if (rebuild) rebuild()
+            for (r in added) index.append(r)
+            if (added.isNotEmpty()) notifyChanged()
+            if (changed) {
+                if (rebuild) rebuild() else pendingRebuild = true
+            }
         }.get()
     }
+
+    /** Reconstruit l'index seulement si des recettes ont été mises à jour (pas pour un ajout). */
+    fun flushIndex() {
+        exec.submit {
+            if (pendingRebuild) {
+                pendingRebuild = false
+                rebuild()
+            }
+        }.get()
+    }
+
+    /**
+     * Diagnostic des photos : [total, sans URL, fichier absent, fichier illisible]. Permet de
+     * distinguer un problème de parsing, de téléchargement ou de décodage au lieu de deviner.
+     */
+    fun photoStats(): IntArray = exec.submit<IntArray> {
+        var total = 0
+        var empty = 0
+        var missing = 0
+        var bad = 0
+        helper.readableDatabase.rawQuery("SELECT json FROM recipes", null).use { c ->
+            while (c.moveToNext()) {
+                val r = try {
+                    RecipeCodec.decode(c.getString(0), RecipeSource.IMPORTED)
+                } catch (_: Exception) {
+                    null
+                } ?: continue
+                total++
+                if (r.image.isBlank()) {
+                    empty++
+                    continue
+                }
+                val f = imageFile(r.image)
+                if (f == null) {
+                    missing++
+                    continue
+                }
+                val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                android.graphics.BitmapFactory.decodeFile(f.absolutePath, o)
+                if (o.outWidth <= 0) bad++
+            }
+        }
+        intArrayOf(total, empty, missing, bad)
+    }.get()
+
+    /** Identifiants des recettes dont la photo est annoncée mais absente du disque. */
+    fun missingPhotoIds(max: Int): List<String> = exec.submit<List<String>> {
+        val out = ArrayList<String>()
+        helper.readableDatabase.rawQuery("SELECT id, json FROM recipes", null).use { c ->
+            while (c.moveToNext() && out.size < max) {
+                val r = try {
+                    RecipeCodec.decode(c.getString(1), RecipeSource.IMPORTED)
+                } catch (_: Exception) {
+                    null
+                } ?: continue
+                if (r.image.startsWith("http") && imageFile(r.image) == null) out += r.id
+            }
+        }
+        out
+    }.get()
 
     /** Identifiants de toutes les recettes enregistrées. */
     fun ids(): Set<String> = exec.submit<Set<String>> {

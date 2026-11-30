@@ -34,6 +34,13 @@ if [ "${1:-}" = "--uninstall" ]; then
   exit 0
 fi
 
+# L'ancien lanceur (app.toque) pointait sur un script et un jeton périmés : on le retire
+# définitivement. Il n'est jamais conservé ni restauré en secours.
+OLD_PLIST="$HOME/Library/LaunchAgents/app.toque.adb-wifi.plist"
+launchctl unload "$OLD_PLIST" >/dev/null 2>&1 || true
+rm -f "$OLD_PLIST"
+rm -rf "$HOME/Library/Application Support/Toque"
+
 mkdir -p "$HOME/Library/LaunchAgents" "$HOME/Library/Logs" "$SUPPORT" || die "Impossible de créer le dossier LaunchAgents."
 # Le lanceur ne doit pas lire le dépôt : ~/Documents est protégé par TCC (Full Disk Access).
 cp "$DIR/adb-wifi.sh" "$SUPPORT/adb-wifi.sh" || die "Impossible de copier adb-wifi.sh dans $SUPPORT."

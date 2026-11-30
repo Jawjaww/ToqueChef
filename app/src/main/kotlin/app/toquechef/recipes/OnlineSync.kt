@@ -157,6 +157,29 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
     }
 
     /**
+     * Passe de complétion des photos, indépendante d'une synchro : elle récupère les images
+     * annoncées mais absentes du disque, par petits lots et sans bloquer l'interface.
+     */
+    fun completePhotos(max: Int = 200, progress: (String) -> Unit = {}): Int {
+        if (running.get()) return 0
+        val ids = repo.missingPhotoIds(max)
+        var done = 0
+        for ((i, id) in ids.withIndex()) {
+            val url = repo.get(id)?.image ?: continue
+            try {
+                savePhoto(url)
+                done++
+            } catch (e: IOException) {
+                log.write("synchro", "photo $url : ${e.message}")
+            }
+            progress(tr("Photos : %d / %d", i + 1, ids.size))
+            pause(250)
+        }
+        if (done > 0) log.write("synchro", "photos complétées : $done")
+        return done
+    }
+
+    /**
      * Télécharge les photos manquantes de [ids] et renvoie le nombre d'échecs. Un échec isolé ne
      * doit pas interrompre la passe : sur 3000 fiches, un trou réseau laissait sinon des centaines
      * de recettes sans image jusqu'à la synchro suivante.
@@ -234,6 +257,8 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
         while (true) {
             attempt++
             val c = URL(url).openConnection() as HttpURLConnection
+            // Android 6 ne connaît pas la racine Sectigo R46 du CDN des photos communautaires.
+            if (c is javax.net.ssl.HttpsURLConnection) c.sslSocketFactory = ExtraTls.socketFactory(context)
             try {
                 c.connectTimeout = 20_000
                 c.readTimeout = 30_000
@@ -300,5 +325,8 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
         /** En dessous de 30 Mo libres, on ne tente plus d'écrire des photos. */
         private const val MIN_FREE_BYTES = 30L * 1024 * 1024
         private val running = AtomicBoolean(false)
+
+        /** Vrai pendant une synchro : la passe photos de fond doit alors s'abstenir. */
+        fun isRunning(): Boolean = running.get()
     }
 }

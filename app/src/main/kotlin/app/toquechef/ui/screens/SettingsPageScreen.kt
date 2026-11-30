@@ -258,6 +258,7 @@ class SettingsPageScreen(a: MainActivity, private val page: SettingsPage) : Scre
             Item(tr("Android"), tr("Réglages système"), Icon.Kind.SETTINGS) { a.openAndroidSettings() },
             Item(tr("Écran d'accueil"), "ToqueChef", Icon.Kind.HOME) { a.openHomeSettings() },
             Item(tr("Réparer le catalogue"), tr("Recettes"), Icon.Kind.BOOK) { repairCatalogue() },
+            Item(tr("Compléter les photos"), tr("Télécharger"), Icon.Kind.SYNC) { completePhotos() },
             Item(tr("Appli d'origine"), tr("Revenir"), Icon.Kind.BACK) { restoreVendor() },
         )
         // Largeur fixe : une rangée incomplète garde des tuiles de la même taille.
@@ -383,6 +384,14 @@ class SettingsPageScreen(a: MainActivity, private val page: SettingsPage) : Scre
         Thread {
             a.app.recipes.repairCatalogue()
             a.runOnUiThread { a.toast(tr("Catalogue réparé : %d recettes", a.app.recipes.count), Ui.OK) }
+        }.start()
+    }
+
+    /** Lance tout de suite la passe photos de fond (elle tourne aussi seule, 60 s après le démarrage). */
+    private fun completePhotos() {
+        Thread {
+            val n = app.toquechef.recipes.OnlineSync(a, a.prefs, a.app.recipes, a.app.log).completePhotos(200)
+            a.runOnUiThread { a.toast(tr("%d photos récupérées", n), if (n > 0) Ui.OK else Ui.WARN) }
         }.start()
     }
 

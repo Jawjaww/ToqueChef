@@ -89,11 +89,17 @@ interface IngredientIndex {
  * liste complète des recettes en mémoire.
  */
 class SearchIndex private constructor(
-    val entries: List<Entry>,
-    private val vocabulary: Array<String>,
+    private val entryList: MutableList<Entry>,
+    private var vocabulary: Array<String>,
     private val postings: HashMap<String, HashMap<Int, Int>>,
     private val ingredients: IngredientIndex?,
 ) {
+
+    val entries: List<Entry> get() = entryList
+
+    /** Ajout et recherche partagent ce verrou : l'index peut grandir pendant qu'on cherche. */
+    private val lock = Any()
+    private var vocabDirty = false
 
     class Entry(
         val id: String,
@@ -113,7 +119,43 @@ class SearchIndex private constructor(
     data class Hit(val entry: Entry, val score: Double, val matched: Int)
 
     private val byId: HashMap<String, Entry> = HashMap<String, Entry>().apply {
-        for (e in this@SearchIndex.entries) put(e.id, e)
+        for (e in this@SearchIndex.entryList) put(e.id, e)
+    }
+
+    fun contains(id: String): Boolean = synchronized(lock) { byId.containsKey(id) }
+
+    /**
+     * Ajoute une recette à l'index vivant, sans reconstruction : c'est ce qui rend une recette
+     * nouvellement synchronisée immédiatement visible et cherchable.
+     */
+    fun append(r: Recipe) {
+        synchronized(lock) {
+            if (byId.containsKey(r.id)) return
+            val index = entryList.size
+            val e = Entry(r.id, r.title, r.category, r.tags, r.favorite, r.source, r.totalMinutes, r.image,
+                r.machineSteps, TextNorm.normalize(r.title), r.rating, r.ratingCount)
+            entryList += e
+            byId[r.id] = e
+            fun addText(text: String, w: Int) {
+                for (t in TextNorm.tokens(text)) {
+                    val p = postings.getOrPut(t) { HashMap(4) }
+                    val old = p[index] ?: 0
+                    if (w > old) p[index] = w
+                }
+            }
+            addText(r.title, W_TITLE)
+            addText(r.category, W_TAG)
+            for (t in r.tags) addText(t, W_TAG)
+            vocabDirty = true
+        }
+    }
+
+    private fun vocab(): Array<String> {
+        if (vocabDirty) {
+            vocabulary = postings.keys.toTypedArray().also { java.util.Arrays.sort(it) }
+            vocabDirty = false
+        }
+        return vocabulary
     }
 
     /** Construit l'index recette par recette : pic mémoire = une recette + les postings. */
@@ -154,17 +196,17 @@ class SearchIndex private constructor(
             Builder(ingredients).apply { for (r in recipes) add(r) }.build()
     }
 
-    val categories: List<String> by lazy {
-        entries.map { it.category }.filter { it.isNotBlank() }.distinct().sortedBy { TextNorm.normalize(it) }
-    }
+    val categories: List<String>
+        get() = entries.map { it.category }.filter { it.isNotBlank() }.distinct().sortedBy { TextNorm.normalize(it) }
 
     private fun prefixMatches(token: String): List<String> {
-        var lo = java.util.Arrays.binarySearch(vocabulary, token)
+        val vocab = vocab()
+        var lo = java.util.Arrays.binarySearch(vocab, token)
         if (lo < 0) lo = -lo - 1
         val out = ArrayList<String>()
         var i = lo
-        while (i < vocabulary.size && vocabulary[i].startsWith(token) && out.size < 64) {
-            out += vocabulary[i]
+        while (i < vocab.size && vocab[i].startsWith(token) && out.size < 64) {
+            out += vocab[i]
             i++
         }
         return out
@@ -177,7 +219,7 @@ class SearchIndex private constructor(
         if (token.length >= 2) for (t in prefixMatches(token)) if (t != token) c[t] = maxOf(c[t] ?: 0.0, 0.75)
         if (token.length >= 4) {
             val max = if (token.length >= 8) 2 else 1
-            for (t in vocabulary) {
+            for (t in vocab()) {
                 if (c.containsKey(t)) continue
                 if (kotlin.math.abs(t.length - token.length) > max) continue
                 if (t[0] != token[0] && token.length < 6) continue
@@ -196,7 +238,7 @@ class SearchIndex private constructor(
         return true
     }
 
-    fun search(query: String, filter: RecipeFilter = RecipeFilter(), limit: Int = 500): List<Hit> {
+    fun search(query: String, filter: RecipeFilter = RecipeFilter(), limit: Int = 500): List<Hit> = synchronized(lock) {
         val tokens = TextNorm.tokens(query).distinct()
         if (tokens.isEmpty()) {
             return entries.filter { accepts(it, filter) }
@@ -241,7 +283,7 @@ class SearchIndex private constructor(
      * « Qu'est-ce que je peux faire avec… » : cherche les ingrédients dans le FTS de la base et
      * classe par nombre d'ingrédients présents. Séparé de [search] pour ne pas peser sur la RAM.
      */
-    fun withIngredients(list: List<String>, filter: RecipeFilter = RecipeFilter(), limit: Int = 500): List<Hit> {
+    fun withIngredients(list: List<String>, filter: RecipeFilter = RecipeFilter(), limit: Int = 500): List<Hit> = synchronized(lock) {
         val wanted = list.map { it.trim() }.filter { it.isNotEmpty() }
         if (wanted.isEmpty()) return emptyList()
         val lookup = ingredients ?: return emptyList()
