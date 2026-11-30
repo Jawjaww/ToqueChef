@@ -162,6 +162,13 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
      */
     fun completePhotos(max: Int = 1000, progress: (String) -> Unit = {}): Int {
         if (running.get()) return 0
+        // Une seule fois : les images téléchargées avec l'ancien User-Agent étaient identiques
+        // pour des URL différentes. On reprend les noms partagés, puis on ne re-télécharge plus.
+        if (prefs.photoFormat < 3) {
+            val n = repo.clearCollidingPhotos()
+            prefs.photoFormat = 3
+            log.write("synchro", "photos : $n fichiers homonymes repris")
+        }
         // Une seule passe à la fois : la passe planifiée et le bouton Outils se doublonnaient.
         if (!photoBusy.compareAndSet(false, true)) return 0
         try {
@@ -234,7 +241,8 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
 
     /** Photo réduite (800 px de large au plus), enregistrée sous le nom de fichier de l'URL. */
     private fun savePhoto(url: String) {
-        val bytes = download(url, emptyMap(), 8 * 1024 * 1024)
+        // Sans User-Agent : avec, le CDN renvoie une image générique identique pour des URL différentes.
+        val bytes = download(url, mapOf("User-Agent" to "Toque/$version"), 8 * 1024 * 1024, sendAgent = false)
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
         if (bounds.outWidth <= 0) throw IOException(tr("image illisible"))
@@ -258,7 +266,7 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
         String(download(url, McOnline.headers(language), 4 * 1024 * 1024), Charsets.UTF_8)
 
     /** GET avec reprises espacées si le serveur demande de ralentir (429) ou est indisponible (5xx). */
-    private fun download(url: String, headers: Map<String, String>, maxBytes: Int): ByteArray {
+    private fun download(url: String, headers: Map<String, String>, maxBytes: Int, sendAgent: Boolean = true): ByteArray {
         var attempt = 0
         while (true) {
             attempt++
@@ -268,7 +276,7 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
             try {
                 c.connectTimeout = 20_000
                 c.readTimeout = 30_000
-                c.setRequestProperty("User-Agent", "ToqueChef/$version (Android; +https://github.com/Jawjaww/ToqueChef)")
+                if (sendAgent) c.setRequestProperty("User-Agent", "ToqueChef/$version (Android; +https://github.com/Jawjaww/ToqueChef)")
                 for ((k, v) in headers) c.setRequestProperty(k, v)
                 val code = c.responseCode
                 if ((code == 429 || code >= 500) && attempt < 4) {

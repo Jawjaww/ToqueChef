@@ -383,6 +383,41 @@ class RecipeRepo(private val context: Context) : IngredientIndex {
         rebuild()
     }.get()
 
+    /**
+     * Supprime les fichiers des noms de base portés par plusieurs URL : leurs images ont été
+     * téléchargées avec un User-Agent qui faisait renvoyer la même image générique. La passe
+     * suivante les reprend, une fois, sans User-Agent.
+     */
+    fun clearCollidingPhotos(): Int = exec.submit<Int> {
+        val urlsByBase = HashMap<String, MutableList<String>>()
+        helper.readableDatabase.rawQuery("SELECT json FROM recipes", null).use { c ->
+            while (c.moveToNext()) {
+                val r = try {
+                    RecipeCodec.decode(c.getString(0), RecipeSource.IMPORTED)
+                } catch (_: Exception) {
+                    null
+                } ?: continue
+                if (!r.image.startsWith("http")) continue
+                val base = r.image.substringAfterLast('/').substringBefore('?')
+                urlsByBase.getOrPut(base) { ArrayList(2) } += r.image
+            }
+        }
+        var removed = 0
+        for ((base, urls) in urlsByBase) {
+            if (urls.size < 2) continue
+            for (u in urls) {
+                val f = File(imagesDir, McOnline.localPhotoName(u))
+                if (f.exists() && f.delete()) removed++
+            }
+            for (n in listOf(base, "large-$base", "small-$base")) {
+                val f = File(imagesDir, n)
+                if (f.exists() && f.delete()) removed++
+            }
+        }
+        photoPoolAt = 0
+        removed
+    }.get()
+
     @Volatile private var photoPool: List<File> = emptyList()
     @Volatile private var photoPoolAt = 0L
 

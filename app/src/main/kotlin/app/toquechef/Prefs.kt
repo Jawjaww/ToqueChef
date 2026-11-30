@@ -149,6 +149,13 @@ class Prefs(context: Context) {
      * après la mort du processus, s'en sert pour ramener l'interface au lieu de laisser l'écran
      * d'accueil (l'appli d'origine) reprendre la main.
      */
+    /** Version du format des photos téléchargées (2 = sans User-Agent, images réelles). */
+    var photoFormat: Int
+        get() = p.getInt("photoFormat", 3)
+        set(v) {
+            p.edit().putInt("photoFormat", v).commit()
+        }
+
     var crashAt: Long
         get() = p.getLong("crashAt", 0)
         set(v) {

@@ -241,7 +241,9 @@ class MainActivity : Activity() {
      */
     private val photoPass = object : Runnable {
         override fun run() {
-            if (!snapshot.busy && !OnlineSync.isRunning()) {
+            app.log.write("synchro", "passe photos : busy=${snapshot.busy} sync=${OnlineSync.isRunning()}")
+            // Une synchro en cours a la priorité ; sinon la passe tourne en fond, même pendant la cuisson.
+            if (!OnlineSync.isRunning()) {
                 Thread {
                     try {
                         val n = OnlineSync(this@MainActivity, prefs, app.recipes, app.log).completePhotos(1000)
