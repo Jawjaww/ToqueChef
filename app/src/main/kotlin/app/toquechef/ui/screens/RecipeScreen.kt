@@ -165,14 +165,17 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
         info.setPadding(Ui.u(24), Ui.u(20), Ui.u(24), Ui.u(24))
 
         val meta = Ui.horizontal(c)
-        // Origine de la fiche : un badge discret sur la photo, pas un pavé explicatif.
+        // Origine de la fiche : un badge discret sur la photo, pas un pavé explicatif. Sur sa
+        // propre ligne pour ne pas pousser les pastilles durée/personnes hors de l'écran.
         val originLabel = when (recipe.origin) {
             app.toquechef.core.recipes.RecipeOrigin.MC3_ADAPTED -> tr("MC3 adaptée")
             app.toquechef.core.recipes.RecipeOrigin.MC05 -> "MC0.5"
             else -> null
         }
         if (originLabel != null) {
-            meta.addView(Ui.chip(c, originLabel, null, Ui.ACCENT, T.LABEL_GLASS, 20f), Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
+            val badge = Ui.horizontal(c, Gravity.END)
+            badge.addView(Ui.chip(c, originLabel, null, Ui.ACCENT, T.LABEL_GLASS, 20f))
+            info.addView(badge, Ui.lp(Ui.MATCH, Ui.WRAP, b = 8))
         }
         if (recipe.totalMinutes > 0) {
             meta.addView(
