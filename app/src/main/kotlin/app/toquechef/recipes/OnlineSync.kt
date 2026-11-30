@@ -119,7 +119,13 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
                     return LidlSync.Report(false, tr("Serveur de recettes injoignable : %s", ex.message ?: ex.toString()))
                 }
             }
-            if (batch.size >= 25) save(batch, index, language)
+            if (batch.size >= 25) {
+                // Photos au fil de l'eau : une synchro interrompue laissait sinon des centaines
+                // de fiches sans image, la passe finale n'ayant jamais lieu.
+                val ids = batch.map { it.id }
+                save(batch, index, language)
+                photos(ids, progress)
+            }
             pause(250)
         }
         save(batch, index, language)
