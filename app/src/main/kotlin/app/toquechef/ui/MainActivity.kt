@@ -241,16 +241,18 @@ class MainActivity : Activity() {
      */
     private val photoPass = object : Runnable {
         override fun run() {
-            app.log.write("synchro", "passe photos : busy=${snapshot.busy} sync=${OnlineSync.isRunning()}")
-            if (snapshot.busy || OnlineSync.isRunning()) return
-            Thread {
-                try {
-                    val n = OnlineSync(this@MainActivity, prefs, app.recipes, app.log).completePhotos(1000)
-                    if (n > 0) app.log.write("synchro", "photos complétées : $n")
-                } catch (t: Throwable) {
-                    app.log.write("synchro", "photos : $t")
-                }
-            }.apply { priority = Thread.MIN_PRIORITY }.start()
+            if (!snapshot.busy && !OnlineSync.isRunning()) {
+                Thread {
+                    try {
+                        val n = OnlineSync(this@MainActivity, prefs, app.recipes, app.log).completePhotos(1000)
+                        if (n > 0) app.log.write("synchro", "photos complétées : $n")
+                    } catch (t: Throwable) {
+                        app.log.write("synchro", "photos : $t")
+                    }
+                }.apply { priority = Thread.MIN_PRIORITY }.start()
+            }
+            // Reprise automatique : rien à toucher, même après une coupure ou une synchro.
+            main.postDelayed(this, 15 * 60_000L)
         }
     }
 

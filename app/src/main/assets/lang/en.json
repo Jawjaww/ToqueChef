@@ -677,10 +677,5 @@
   "Réactiver l'appli d'origine": "Reactivate the stock app",
   "L'appli Monsieur Cuisine d'origine est désactivée pour libérer la mémoire du robot.\n\nLa réactiver l'ouvre et se synchronise avec les serveurs Lidl comme d'habitude. Elle sera re-désactivée dès votre retour à ToqueChef.": "The stock Monsieur Cuisine app is disabled to free the robot's memory.\n\nReactivating it opens it and it syncs with the Lidl servers as usual. It will be disabled again as soon as you return to ToqueChef.",
   "Confirmer la réactivation": "Confirm reactivation",
-  "ToqueChef libère le moteur. Revenez ensuite avec le bouton « Retour à ToqueChef » : les recettes seront importées et l'appli d'origine re-désactivée.": "ToqueChef releases the motor. Then come back with the \"Back to ToqueChef\" button: the recipes will be imported and the stock app disabled again.",
-  "Réparer le catalogue": "Repair the catalogue",
-  "Catalogue réparé : %d recettes": "Catalogue repaired: %d recipes",
-  "Compléter les photos": "Complete the pictures",
-  "Télécharger": "Download",
-  "%d photos récupérées · %d manquantes": "%d pictures downloaded · %d missing"
+  "ToqueChef libère le moteur. Revenez ensuite avec le bouton « Retour à ToqueChef » : les recettes seront importées et l'appli d'origine re-désactivée.": "ToqueChef releases the motor. Then come back with the \"Back to ToqueChef\" button: the recipes will be imported and the stock app disabled again."
 }
