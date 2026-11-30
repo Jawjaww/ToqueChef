@@ -68,10 +68,13 @@ control_loop() {
 }
 
 # Un seul superviseur : un deuxième démarrage au boot (vu sur ce robot) sortirait
-# sinon en double et les deux se disputeraient adbd.
+# sinon en double et les deux se disputeraient adbd. Le pid seul ne suffit pas :
+# après un redémarrage il peut désigner un tout autre processus, on vérifie donc
+# aussi que la ligne de commande est bien la nôtre.
 if [ -f "$PID_FILE" ]; then
   OLD=$(cat "$PID_FILE" 2>/dev/null)
-  if [ -n "$OLD" ] && [ "$OLD" != "$$" ] && kill -0 "$OLD" 2>/dev/null; then
+  if [ -n "$OLD" ] && [ "$OLD" != "$$" ] && kill -0 "$OLD" 2>/dev/null &&
+    grep -qa 'toquechef-adb-persist/service.sh' "/proc/$OLD/cmdline" 2>/dev/null; then
     log_msg "superviseur déjà actif (pid $OLD), sortie"
     exit 0
   fi

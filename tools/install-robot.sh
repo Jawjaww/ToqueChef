@@ -169,6 +169,17 @@ fi
 
 echo ""
 echo "$PKG is installed."
+# Écran d'accueil : Android 6 interdit à une appli de se désigner elle-même. Le choix se fait une
+# fois, sur l'écran du robot, et il est définitif : ensuite le robot démarre directement dessus.
+home=$(adb_ shell "dumpsys activity" 2> /dev/null | grep -m1 mHomeProcess | tr -d '\r')
+case "$home" in
+  *"$PKG"*) echo "Home app: $PKG (already set)." ;;
+  *)
+    adb_ shell "am start -a android.settings.HOME_SETTINGS" > /dev/null 2>&1 || true
+    echo "On the robot, choose $PKG in that list: it will then boot straight into it, never"
+    echo "showing the stock app. (One time only; Android does not let an app set itself.)"
+    ;;
+esac
 echo "On the robot: EMPTY bowl, lid closed; check that the application drives the machine."
 echo "To give control back to the stock app: $PROG --package $PKG"
 if [ "$prep" != 0 ]; then
