@@ -5,6 +5,13 @@
 # started from service.d disappears after the script exits. This module keeps the
 # supervisor alive and exposes a local control port so the Mac can restart adbd
 # when the port is open but the ADB protocol is stuck.
+#
+# Règles de robustesse :
+#   - un seul superviseur à la fois (verrou par pid) ;
+#   - l'écoute est vérifiée en état LISTEN, pas sur la simple présence du port :
+#     un socket mort en TIME_WAIT faisait croire à tort qu'adbd tournait ;
+#   - le Wi-Fi est réveillé et réactivé s'il perd son adresse ;
+#   - toute perte de port, d'écoute ou de contrôle relance la brique concernée.
 trap '' HUP
 
 BB=/data/adb/magisk/busybox
@@ -12,7 +19,9 @@ MODDIR=${0%/*}
 LOG=/data/local/tmp/toquechef-adb.log
 TOKEN_FILE=/data/local/tmp/toquechef-adb.token
 REQ_FILE=/data/local/tmp/toquechef-adb-control.req
+PID_FILE=/data/local/tmp/toquechef-adb.pid
 CONTROL_PORT=5556
+PORT_HEX=15B3
 
 log_msg() {
   log -t ToqueAdb "$1" 2>/dev/null
@@ -25,8 +34,15 @@ wifi_ip() {
     cut -d/ -f1 | tr -s ' ' | cut -d' ' -f3
 }
 
+# Vrai seulement si un socket est réellement en écoute (état 0A), sur IPv4 ou IPv6.
+# La simple présence du port ne suffit pas : les sessions mortes restent listées en
+# 08 (CLOSE_WAIT) / 06 (TIME_WAIT) et faisaient croire à tort qu'adbd tournait.
 adbd_listening() {
-  grep -qi ':15B3' /proc/net/tcp /proc/net/tcp6 2>/dev/null
+  for f in /proc/net/tcp /proc/net/tcp6; do
+    [ -r "$f" ] || continue
+    grep -Eq ':15B3[[:space:]]+[0-9A-Fa-f:]+[[:space:]]+0A[[:space:]]' "$f" && return 0
+  done
+  return 1
 }
 
 restart_adbd() {
@@ -51,6 +67,17 @@ control_loop() {
   done
 }
 
+# Un seul superviseur : un deuxième démarrage au boot (vu sur ce robot) sortirait
+# sinon en double et les deux se disputeraient adbd.
+if [ -f "$PID_FILE" ]; then
+  OLD=$(cat "$PID_FILE" 2>/dev/null)
+  if [ -n "$OLD" ] && [ "$OLD" != "$$" ] && kill -0 "$OLD" 2>/dev/null; then
+    log_msg "superviseur déjà actif (pid $OLD), sortie"
+    exit 0
+  fi
+fi
+echo $$ > "$PID_FILE"
+
 # Wait for Android to be usable, then for the real Wi-Fi address.
 i=0
 while [ "$(getprop sys.boot_completed)" != "1" ] && [ "$i" -lt 120 ]; do
@@ -58,7 +85,7 @@ while [ "$(getprop sys.boot_completed)" != "1" ] && [ "$i" -lt 120 ]; do
   i=$((i + 1))
 done
 
-log_msg "superviseur ADB démarré"
+log_msg "superviseur ADB démarré (pid $$)"
 settings put global wifi_sleep_policy 2 2>/dev/null
 setprop persist.adb.tcp.port 5555
 setprop service.adb.tcp.port 5555
@@ -89,8 +116,15 @@ else
 fi
 
 # Persistent supervisor. It never exits, so Magisk keeps this process.
+ticks=0
+wifi_retries=0
 while true; do
   sleep 10
+  ticks=$((ticks + 1))
+
+  # La politique de veille Wi-Fi peut être remise à zéro par le système : on la
+  # réaffirme régulièrement, c'est gratuit.
+  settings put global wifi_sleep_policy 2 2>/dev/null
 
   if [ "$(getprop service.adb.tcp.port)" != "5555" ]; then
     restart_adbd "port 5555 restauré"
@@ -98,8 +132,17 @@ while true; do
   fi
 
   if ! adbd_listening; then
-    restart_adbd "aucun écouteur sur 5555"
+    restart_adbd "aucun écouteur en LISTEN sur 5555"
     continue
+  fi
+
+  # Wi-Fi sans adresse : on le réveille, au plus une fois par minute.
+  if [ -z "$(wifi_ip)" ]; then
+    if [ $((ticks % 6)) -eq 0 ]; then
+      wifi_retries=$((wifi_retries + 1))
+      log_msg "Wi-Fi sans adresse : réactivation ($wifi_retries)"
+      svc wifi enable 2>/dev/null
+    fi
   fi
 
   if [ -n "$CONTROL_PID" ] && ! kill -0 "$CONTROL_PID" 2>/dev/null; then
