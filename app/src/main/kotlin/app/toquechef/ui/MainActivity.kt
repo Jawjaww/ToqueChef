@@ -239,11 +239,12 @@ class MainActivity : Activity() {
     /** Applique une fois la nouvelle règle de doublons aux installations existantes. */
     private val dedupeOnce = object : Runnable {
         override fun run() {
-            if (prefs.dedupeRule >= 2) return
+            app.log.write("synchro", "doublons : règle=${prefs.dedupeRule}")
+            if (prefs.dedupeRule >= 3) return
             Thread {
                 try {
                     app.recipes.purgeDuplicates()
-                    prefs.dedupeRule = 2
+                    prefs.dedupeRule = 3
                     app.log.write("synchro", "doublons : règle MC2/communauté appliquée")
                 } catch (t: Throwable) {
                     app.log.write("synchro", "doublons : $t")
@@ -298,11 +299,12 @@ class MainActivity : Activity() {
         main.postDelayed(heartbeat, 5_000)
         if (!photoPassScheduled) {
             photoPassScheduled = true
-            main.postDelayed(photoPass, 60_000)
+            main.postDelayed(photoPass, 15_000)
         }
         if (!dedupeScheduled) {
             dedupeScheduled = true
-            main.postDelayed(dedupeOnce, 30_000)
+            app.log.write("synchro", "planification : doublons dans 5 s, photos dans 15 s")
+            main.postDelayed(dedupeOnce, 5_000)
         }
         immersive()
         prefs.returnBubble = false

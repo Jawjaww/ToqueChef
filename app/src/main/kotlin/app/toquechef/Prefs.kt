@@ -158,7 +158,7 @@ class Prefs(context: Context) {
 
     /** Version de la règle de dédoublonnage (2 = MC2 conservée + recettes communautaires). */
     var dedupeRule: Int
-        get() = p.getInt("dedupeRule", 2)
+        get() = p.getInt("dedupeRule", 0)
         set(v) {
             p.edit().putInt("dedupeRule", v).commit()
         }

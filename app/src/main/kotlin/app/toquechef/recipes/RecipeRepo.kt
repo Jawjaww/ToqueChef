@@ -61,9 +61,41 @@ class RecipeRepo(private val context: Context) : IngredientIndex {
     private fun notifyChanged() = main.post { for (l in ArrayList(listeners)) l() }
 
     fun load() = exec.execute {
+        migrateRows()
         rebuild()
         // Base migrée depuis la v1 : le FTS des ingrédients est vide, on le remplit en fond.
         backfillIngredients()
+    }
+
+    /** Bases migrées depuis la v1 : les colonnes ajoutées sont vides, on les remplit depuis le JSON. */
+    private fun migrateRows() {
+        val db = helper.writableDatabase
+        val ids = ArrayList<String>()
+        db.rawQuery("SELECT id FROM recipes WHERE dedupe_key = ''", null).use { c ->
+            while (c.moveToNext()) ids += c.getString(0)
+        }
+        if (ids.isEmpty()) return
+        db.beginTransaction()
+        try {
+            for (id in ids) {
+                val json = db.rawQuery("SELECT json FROM recipes WHERE id = ?", arrayOf(id)).use { c ->
+                    if (c.moveToFirst()) c.getString(0) else null
+                } ?: continue
+                val r = try {
+                    RecipeCodec.decode(json, RecipeSource.IMPORTED)
+                } catch (_: Exception) {
+                    null
+                } ?: continue
+                db.execSQL(
+                    "UPDATE recipes SET dedupe_key = ?, machine_steps = ?, rating_count = ? WHERE id = ?",
+                    arrayOf(r.duplicateKey(), r.machineSteps, r.ratingCount, id),
+                )
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        Log.i("ToqueChef", "colonnes de dédoublonnage remplies : ${ids.size}")
     }
 
     /** Remplit `ingredients_fts` s'il est vide (première ouverture après la migration v2). */
