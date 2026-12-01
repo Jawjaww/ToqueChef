@@ -96,7 +96,6 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
         }
         save(rescored, index, language)
         val batch = ArrayList<Recipe>()
-        val seen = HashSet<String>()
         var photoFailed = 0
         var failures = 0
         var inARow = 0
@@ -107,8 +106,7 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
                     get(McOnline.recipeUrl(e.apiId), language),
                     prefs.deviceTarget,
                 )
-                // Le site publie parfois la même recette sous deux identifiants : une seule fiche.
-                if (r != null && seen.add(r.duplicateKey())) batch += r
+                if (r != null) batch += r
                 index[e.apiId.toString()] = e.stamp
                 inARow = 0
             } catch (ex: IOException) {

@@ -156,6 +156,13 @@ class Prefs(context: Context) {
             p.edit().putInt("photoFormat", v).commit()
         }
 
+    /** Version de la règle de dédoublonnage (2 = MC2 conservée + recettes communautaires). */
+    var dedupeRule: Int
+        get() = p.getInt("dedupeRule", 2)
+        set(v) {
+            p.edit().putInt("dedupeRule", v).commit()
+        }
+
     var crashAt: Long
         get() = p.getLong("crashAt", 0)
         set(v) {

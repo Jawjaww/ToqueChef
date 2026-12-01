@@ -234,6 +234,23 @@ class MainActivity : Activity() {
     }
 
     private var photoPassScheduled = false
+    private var dedupeScheduled = false
+
+    /** Applique une fois la nouvelle règle de doublons aux installations existantes. */
+    private val dedupeOnce = object : Runnable {
+        override fun run() {
+            if (prefs.dedupeRule >= 2) return
+            Thread {
+                try {
+                    app.recipes.purgeDuplicates()
+                    prefs.dedupeRule = 2
+                    app.log.write("synchro", "doublons : règle MC2/communauté appliquée")
+                } catch (t: Throwable) {
+                    app.log.write("synchro", "doublons : $t")
+                }
+            }.start()
+        }
+    }
 
     /**
      * Passe de fond qui complète les photos manquantes. Volontairement différée (60 s), une image
@@ -282,6 +299,10 @@ class MainActivity : Activity() {
         if (!photoPassScheduled) {
             photoPassScheduled = true
             main.postDelayed(photoPass, 60_000)
+        }
+        if (!dedupeScheduled) {
+            dedupeScheduled = true
+            main.postDelayed(dedupeOnce, 30_000)
         }
         immersive()
         prefs.returnBubble = false

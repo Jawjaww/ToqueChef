@@ -8,6 +8,8 @@ import android.os.Handler
 import android.os.Looper
 import app.toquechef.core.recipes.Recipe
 import android.util.Log
+import app.toquechef.core.recipes.DupCandidate
+import app.toquechef.core.recipes.DupPolicy
 import app.toquechef.core.recipes.IngredientIndex
 import app.toquechef.core.recipes.McOnline
 import app.toquechef.core.recipes.RecipeCodec
@@ -309,20 +311,20 @@ class RecipeRepo(private val context: Context) : IngredientIndex {
     }
 
     /**
-     * Le site ré-upload la même recette sous un autre identifiant. On ne garde qu'une fiche par
-     * empreinte, en lisant seulement les colonnes utiles : plus de liste de Recipe en mémoire.
+     * Le site publie la même recette sous plusieurs appareils (MC2, MC3, MC0.5) et parfois en
+     * communautaire. On ne garde qu'une version MC2 par contenu, **plus** les recettes
+     * communautaires (leur contenu peut différer) ; les copies MC3/MC0.5 déjà couvertes sont
+     * écartées. Voir [DupPolicy] pour les cas limites.
      */
     fun purgeDuplicates() = exec.submit {
         val db = helper.writableDatabase
         val groups = LinkedHashMap<String, MutableList<String>>()
-        val score = HashMap<String, Int>()
-        db.rawQuery("SELECT id, dedupe_key, machine_steps, rating_count FROM recipes", null).use { c ->
+        db.rawQuery("SELECT id, dedupe_key FROM recipes", null).use { c ->
             while (c.moveToNext()) {
                 val id = c.getString(0)
                 val key = c.getString(1) ?: ""
                 if (key.isEmpty()) continue
                 groups.getOrPut(key) { ArrayList(2) } += id
-                score[id] = (if (isFavorite(id)) 1_000_000 else 0) + c.getInt(2) * 1_000 + c.getInt(3)
             }
         }
         val drop = ArrayList<String>()
@@ -330,16 +332,29 @@ class RecipeRepo(private val context: Context) : IngredientIndex {
         try {
             for (ids in groups.values) {
                 if (ids.size < 2) continue
-                val keep = ids.maxByOrNull { score[it] ?: 0 } ?: continue
+                val candidates = ArrayList<DupCandidate>(ids.size)
                 for (id in ids) {
-                    if (id == keep) continue
-                    drop += id
-                    if (isFavorite(id) && !isFavorite(keep)) {
-                        db.execSQL("INSERT OR IGNORE INTO favorites (id) VALUES (?)", arrayOf(keep))
+                    val json = db.rawQuery("SELECT json FROM recipes WHERE id = ?", arrayOf(id)).use { c ->
+                        if (c.moveToFirst()) c.getString(0) else null
+                    } ?: continue
+                    val r = try {
+                        RecipeCodec.decode(json, RecipeSource.IMPORTED)
+                    } catch (_: Exception) {
+                        null
+                    } ?: continue
+                    candidates += DupCandidate(id, r.origin, r.source, isFavorite(id), r.machineSteps, r.ratingCount)
+                }
+                if (candidates.size < 2) continue
+                val keep = DupPolicy.keepers(candidates).toHashSet()
+                for (item in candidates) {
+                    if (item.id in keep) continue
+                    drop += item.id
+                    if (item.favorite && keep.none { isFavorite(it) }) {
+                        db.execSQL("INSERT OR IGNORE INTO favorites (id) VALUES (?)", arrayOf(keep.first()))
                     }
-                    db.delete("favorites", "id = ?", arrayOf(id))
-                    db.delete("recipes", "id = ?", arrayOf(id))
-                    db.delete("ingredients_fts", "recipe_id = ?", arrayOf(id))
+                    db.delete("favorites", "id = ?", arrayOf(item.id))
+                    db.delete("recipes", "id = ?", arrayOf(item.id))
+                    db.delete("ingredients_fts", "recipe_id = ?", arrayOf(item.id))
                 }
             }
             db.setTransactionSuccessful()
