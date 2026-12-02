@@ -28,10 +28,14 @@ jobs:
 
       - name: App version
         id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           v=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
           echo "name=$v" >> "$GITHUB_OUTPUT"
-          if git rev-parse -q --verify "refs/tags/v$v" >/dev/null; then
+          # Checked against this repository's releases, never against a tag: the history still
+          # carries the original app's tags (v0.2.0, v0.3.0, v0.5.1, fork-0.6.37-ivoire).
+          if gh release view "v$v" >/dev/null 2>&1; then
             echo "Version $v is already published: nothing to do."
             echo "publish=false" >> "$GITHUB_OUTPUT"
           else
@@ -55,9 +59,18 @@ jobs:
         run: |
           v="${{ steps.version.outputs.name }}"
           cp app/build/outputs/apk/release/app-release.apk "ToqueChef-$v.apk"
-          prev=$(git describe --tags --abbrev=0 2>/dev/null || true)
-          if [ -n "$prev" ]; then range="$prev..HEAD"; else range="HEAD"; fi
-          git log --no-merges --pretty='- %s' $range > notes.md
+          # Notes start at the previous release of this repository. Never `git describe`: the tags
+          # inherited from the original app would drag its history into every changelog.
+          prev=$(gh release view --json tagName -q .tagName 2>/dev/null || true)
+          if [ -n "$prev" ] && git rev-parse -q --verify "refs/tags/$prev" >/dev/null; then
+            git log --no-merges --pretty='- %s' "$prev..HEAD" > notes.md
+          else
+            {
+              echo "First ToqueChef release, independent of the original app."
+              echo
+              git log --no-merges -20 --pretty='- %s'
+            } > notes.md
+          fi
           flag=""
           if [ "${{ inputs.prerelease }}" = "true" ]; then flag="--prerelease"; fi
           gh release create "v$v" "ToqueChef-$v.apk" --title "ToqueChef $v" \

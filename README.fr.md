@@ -138,11 +138,14 @@ fichier de langue.
 
 ## Publier une nouvelle version
 
-1. Augmenter `versionCode` et `versionName` dans `app/build.gradle.kts`.
-2. Committer et pousser sur `main`.
+1. Augmenter `versionCode` et `versionName` dans `app/build.gradle.kts`, committer et pousser sur `main`.
+2. Sur GitHub : *Actions › Publier une version › Run workflow*. Le workflow lance les tests, compile
+   l'APK et publie la version `vX.Y.Z` avec — en préversion par défaut, donc les robots ne la voient
+   pas encore. Promouvoir la version sur GitHub quand elle est prête : les robots la trouvent ensuite
+   dans Réglages › Mises à jour.
 
-Le [workflow de publication](.github/workflows/release.yml) lance les tests, compile l'APK et publie la
-version `vX.Y.Z` avec. Les robots la trouvent ensuite dans Réglages › Mises à jour.
+Les notes de version et le contrôle « déjà publiée » ne regardent que les versions de ce dépôt : les
+tags hérités de l'app d'origine ne sont jamais utilisés.
 
 Toutes les compilations sont signées avec la clé du projet (`app/signature/`, publique exprès) : un APK
 compilé sur n'importe quel PC ou par GitHub s'installe par-dessus la version précédente. N'installez que

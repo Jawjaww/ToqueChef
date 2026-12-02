@@ -138,11 +138,14 @@ every language file.
 
 ## Publish a new version
 
-1. Increase `versionCode` and `versionName` in `app/build.gradle.kts`.
-2. Commit and push to `main`.
+1. Increase `versionCode` and `versionName` in `app/build.gradle.kts`, commit and push to `main`.
+2. On GitHub: *Actions › Publish a release › Run workflow*. The workflow runs the tests, builds the
+   APK and publishes the `vX.Y.Z` release with it — as a prerelease by default, so robots are not
+   offered it yet. Promote the release on GitHub when it is ready: robots then find it in
+   *Settings › Updates*.
 
-The [release workflow](.github/workflows/release.yml) runs the tests, builds the APK and publishes
-the `vX.Y.Z` release with it. Robots then find it in *Settings › Updates*.
+Release notes and the "already published" check only look at this repository's own releases; the
+tags inherited from the original app are never used.
 
 All builds are signed with the project key in `app/signature/` (public on purpose), so an APK built
 on any PC or by GitHub installs over the previous version. Only install APKs from this repository's
