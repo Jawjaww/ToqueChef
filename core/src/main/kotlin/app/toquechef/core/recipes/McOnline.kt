@@ -17,6 +17,7 @@ import app.toquechef.core.recipes.adapt.AdaptedStep
 import app.toquechef.core.recipes.adapt.Mc3Adapter
 import app.toquechef.core.recipes.adapt.RawStep
 import app.toquechef.core.robot.DeviceTarget
+import app.toquechef.core.robot.RecipeCompat
 import app.toquechef.core.robot.RobotProfiles
 import kotlin.math.ceil
 
@@ -182,7 +183,7 @@ object McOnline {
         }
 
         val thumb = r["thumbnail"].obj().str("landscape") ?: r["detailsImage"].obj().str("landscape")
-        return Recipe(
+        val recipe = Recipe(
             id = toqueId(apiId),
             title = title,
             category = categories.firstOrNull().orEmpty(),
@@ -208,6 +209,9 @@ object McOnline {
             target = target,
             adaptationNotes = adaptationNotes,
         )
+        // Ce que cette machine ne fait pas est renvoyé dehors ici, une fois : les écrans n'ont
+        // ensuite qu'à suivre les étapes, sans se demander si elles sont exécutables.
+        return RecipeCompat.adapt(recipe)
     }
 
     /** Recette déjà téléchargée dont seuls l'auteur ou la note ont changé sur le site. */
@@ -296,12 +300,10 @@ object McOnline {
             val text = description.ifEmpty { if (ds == null) name else "" }
             if (ds == null) {
                 if (text.isNotEmpty()) {
-                    val action = externalFor(text)
-                    out += Step(
-                        text,
-                        externalAction = action,
-                        notice = action?.let { tr("Cette étape nécessite un %s. Réalisez-la manuellement.", it.label) },
-                    )
+                    // Aucun réglage machine : l'étape se fait à la main. S'il s'agit d'un
+                    // appareil nommé (four, friteuse), il est retenu comme action externe pour
+                    // que la fiche recette l'annonce avant de commencer.
+                    out += Step(text, externalAction = externalFor(text))
                 }
                 continue
             }
@@ -452,7 +454,7 @@ object McOnline {
                 val action = externalFor("$label $text $name")
                 val machine = machine(mode, st, ds.bool("reverse") ?: false, text.ifEmpty { name })
                 if (machine == null) {
-                    val note = tr("Programme « %s » non pris en charge : à faire à la main.", mode)
+                    val note = tr("À faire à la main : le robot n'a pas de programme « %s ».", mode)
                     out += Step(if (label.isEmpty()) note else "$label\n$note", externalAction = ExternalAction.OTHER, notice = note)
                     continue
                 }
@@ -462,7 +464,10 @@ object McOnline {
                         machine = machine,
                         needsReview = true,
                         externalAction = action ?: previous.externalAction,
-                        notice = action?.let { tr("Cette étape nécessite un %s. Réalisez-la manuellement.", it.label) } ?: previous.notice,
+                        // La consigne de l'action externe est écrite par l'écran de cuisson, dans
+                        // la langue du moment : la figer ici la rendrait obsolète au premier
+                        // changement de langue.
+                        notice = previous.notice,
                     )
                 } else {
                     out += Step(
@@ -470,7 +475,6 @@ object McOnline {
                         machine = machine,
                         needsReview = true,
                         externalAction = action,
-                        notice = action?.let { tr("Cette étape nécessite un %s. Réalisez-la manuellement.", it.label) },
                     )
                 }
             }

@@ -14,6 +14,7 @@ import app.toquechef.core.recipes.Recipe
 import app.toquechef.core.recipes.RecipeAdjustments
 import app.toquechef.core.recipes.Step
 import app.toquechef.core.recipes.adjusted
+import app.toquechef.core.robot.RecipeCompat
 import app.toquechef.recipes.Reviews
 import app.toquechef.ui.Icon
 import app.toquechef.ui.ImageLoader
@@ -68,6 +69,33 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
                 },
                 Ui.lp(Ui.MATCH, Ui.WRAP, t = 10),
             )
+        }
+
+        // Ce qui se fait à côté du robot est annoncé **avant** de commencer : on ne découvre pas
+        // au milieu d'une recette qu'il faut un four.
+        val gear = RecipeCompat.gear(recipe)
+        if (gear.isNotEmpty()) {
+            val box = Ui.horizontal(c, Gravity.TOP)
+            box.addView(
+                Icon(c, Icon.Kind.WRENCH, Ui.WARN),
+                LinearLayout.LayoutParams(Ui.u(22), Ui.u(22)).apply { topMargin = Ui.u(3); rightMargin = Ui.u(10) },
+            )
+            val column = Ui.vertical(c)
+            column.addView(
+                Ui.ellipsize(Ui.text(c, tr("Hors du robot : %s", gear.joinToString(", ") { it.label }), 20f, Ui.TEXT, Ui.MEDIUM), 2)
+                    .apply { setLineSpacing(0f, 1.1f) },
+            )
+            val count = RecipeCompat.externalSteps(recipe)
+            column.addView(
+                Ui.text(
+                    c,
+                    if (count == 1) tr("1 étape à faire à la main.") else tr("%d étapes à faire à la main.", count),
+                    18f, Ui.TEXT2,
+                ),
+                Ui.lp(t = 2),
+            )
+            box.addView(column, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+            card.addView(box, Ui.lp(Ui.MATCH, Ui.WRAP, t = 14))
         }
 
         // Les avis ne sont plus répétés dans la carte : ils vivent déjà en bas à droite, sur la

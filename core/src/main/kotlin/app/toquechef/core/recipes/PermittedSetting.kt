@@ -68,7 +68,7 @@ object PermittedSetting {
         if (out == m || out.violations().isNotEmpty() || !atMost(out, m)) return null
         // Jamais un réglage que la machine ne sait pas faire (programme absent, température hors
         // de sa table, sens inverse) : ce serait une autre étape, pas une baisse.
-        if (RecipeCompat.stepReason(out) != null) return null
+        if (RecipeCompat.externalFor(out) != null) return null
         return out
     }
 

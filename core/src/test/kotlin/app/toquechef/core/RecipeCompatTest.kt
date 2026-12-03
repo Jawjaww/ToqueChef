@@ -4,6 +4,9 @@ import app.toquechef.core.i18n.I18n
 import app.toquechef.core.machine.Accessory
 import app.toquechef.core.machine.Programs
 import app.toquechef.core.protocol.Mcc
+import app.toquechef.core.recipes.ExternalAction
+import app.toquechef.core.recipes.Recipe
+import app.toquechef.core.recipes.Step
 import app.toquechef.core.recipes.StepMachine
 import app.toquechef.core.recipes.StepProgram
 import app.toquechef.core.robot.Capabilities
@@ -18,9 +21,8 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Ce que la base sait faire, et ce qu'on dit quand elle ne sait pas : un programme absent, une
- * température hors de sa table, un sens qu'elle n'a pas. Rien n'est exécuté « autrement » en
- * silence.
+ * Ce que la base sait faire, et ce qu'on en fait quand elle ne sait pas : l'étape n'est pas
+ * refusée, elle est renvoyée dehors (four, friteuse, à la main) et le déroulé continue.
  */
 class RecipeCompatTest {
     @Before fun french() {
@@ -29,7 +31,12 @@ class RecipeCompatTest {
 
     private val connect = RobotProfiles.MC_CONNECT.capabilities
 
-    @Test fun theConnectAcceptsEveryProgramItDeclares() {
+    private val needsNothing = Capabilities(
+        features = setOf(Feature.MANUAL, Feature.STEAM),
+        temperaturesC = Mcc.TEMPERATURE_LEVELS.filter { it > 0 },
+    )
+
+    @Test fun theConnectTakesEveryProgramItDeclares() {
         val steps = listOf(
             StepMachine(StepProgram.MANUAL, 60, speed = 2),
             StepMachine(StepProgram.MANUAL, 60, speed = 0, tempC = 90),   // chauffe sans mélange
@@ -40,50 +47,68 @@ class RecipeCompatTest {
             StepMachine(StepProgram.REST, 600),
             StepMachine(StepProgram.TURBO, pulses = 3),
         )
-        for (m in steps) assertNull("refusé à tort : $m", RecipeCompat.stepReason(m))
+        for (m in steps) assertNull("renvoyé dehors à tort : $m", RecipeCompat.externalFor(m))
     }
 
-    @Test fun aProgramTheMachineDoesNotHaveIsNamed() {
-        val small = Capabilities(
-            features = setOf(Feature.MANUAL, Feature.STEAM),
-            temperaturesC = Mcc.TEMPERATURE_LEVELS.filter { it > 0 },
-        )
+    @Test fun aProgramTheMachineDoesNotHaveGoesOutside() {
         val knead = StepMachine(StepProgram.KNEAD, 45)
-        val why = RecipeCompat.stepReason(knead, small)
-        assertNotNull(why)
-        assertTrue(why!!.contains(Feature.KNEAD.label))
-        // La cuisson manuelle, elle, passe.
-        assertNull(RecipeCompat.stepReason(StepMachine(StepProgram.MANUAL, 60, speed = 2), small))
+        assertEquals(ExternalAction.OTHER, RecipeCompat.externalFor(knead, needsNothing))
+        // La cuisson manuelle et la vapeur, elles, restent dans le bol.
+        assertNull(RecipeCompat.externalFor(StepMachine(StepProgram.MANUAL, 60, speed = 2), needsNothing))
+        assertNull(RecipeCompat.externalFor(StepMachine(StepProgram.STEAM, 600), needsNothing))
     }
 
-    @Test fun aTemperatureOutsideTheTableIsSaidWithTheNearest() {
-        val m = StepMachine(StepProgram.MANUAL, 300, speed = 2, tempC = 40)
-        val why = RecipeCompat.stepReason(m)
-        assertNotNull(why)
-        assertTrue("$why", why!!.contains("37"))
-        // 90 °C est dans la table : rien à dire.
-        assertNull(RecipeCompat.stepReason(m.copy(tempC = 90)))
+    @Test fun eachMissingProgramNamesItsAppliance() {
+        val bare = Capabilities(features = emptySet(), temperaturesC = listOf(60))
+        assertEquals(ExternalAction.FERMENTATION, RecipeCompat.externalFor(StepMachine(StepProgram.FERMENT, 3600, tempC = 40), bare))
+        assertEquals(ExternalAction.FRYER, RecipeCompat.externalFor(StepMachine(StepProgram.TOAST, 600), bare))
+        assertEquals(ExternalAction.OTHER, RecipeCompat.externalFor(StepMachine(StepProgram.TURBO, pulses = 2), bare))
     }
 
-    @Test fun reverseIsRefusedWhenTheMachineCannotTurnThatWay() {
+    @Test fun aTemperatureOutsideTheTableIsNotAnAppliance() {
+        // 40 °C n'est pas un palier : c'est un réglage à choisir (PermittedSetting propose 37 °C).
+        // Sortir le four pour ça serait faux.
+        assertNull(RecipeCompat.externalFor(StepMachine(StepProgram.MANUAL, 300, speed = 2, tempC = 40), connect))
+    }
+
+    @Test fun reverseIsNeverAReasonToGoOutside() {
         val noReverse = Capabilities(
-            features = setOf(Feature.MANUAL, Feature.TURBO),
-            temperaturesC = listOf(37, 60, 90),
+            features = connect.features,
+            temperaturesC = connect.temperaturesC,
             reverse = false,
         )
-        val m = StepMachine(StepProgram.MANUAL, 60, speed = 2, reverse = true)
-        assertNotNull(RecipeCompat.stepReason(m, noReverse))
-        assertNull(RecipeCompat.stepReason(m, noReverse.copy(reverse = true)))
-        // Le Turbo n'est jamais « inverse », même sur une base sans sens inverse.
-        assertNull(RecipeCompat.stepReason(StepMachine(StepProgram.TURBO, pulses = 2), noReverse))
+        assertNull(RecipeCompat.externalFor(StepMachine(StepProgram.MANUAL, 60, speed = 2, reverse = true), noReverse))
     }
 
-    @Test fun aWholeRecipeIsCheckedStepByStep() {
-        val caps = Capabilities(features = setOf(Feature.MANUAL), temperaturesC = listOf(60))
-        val ok = listOf(StepMachine(StepProgram.MANUAL, 60, speed = 2, tempC = 60))
-        assertNull(RecipeCompat.recipeReason(ok, caps))
-        val mixed = ok + StepMachine(StepProgram.STEAM, 600)
-        assertNotNull(RecipeCompat.recipeReason(mixed, caps))
+    @Test fun theConversionMovesTheStepOutsideAndKeepsItsSetting() {
+        val step = Step("Pétrir la pâte", machine = StepMachine(StepProgram.KNEAD, 300))
+        val out = RecipeCompat.adapt(step, needsNothing)
+        assertNull(out.machine)
+        assertEquals(ExternalAction.OTHER, out.externalAction)
+        assertEquals("Pétrir la pâte", out.text)
+        // Le réglage demandé reste lisible : on saura combien de temps pétrir.
+        assertNotNull(out.notice)
+        assertTrue(out.notice!!.contains("5"))
+        // Ce que la machine sait faire n'est pas touché.
+        val manual = Step("Chauffer", machine = StepMachine(StepProgram.MANUAL, 60, speed = 2))
+        assertEquals(manual, RecipeCompat.adapt(manual, needsNothing))
+    }
+
+    @Test fun aRecipeAnnouncesItsExternalGearOncePerAppliance() {
+        val recipe = Recipe(
+            id = "x", title = "T", steps = listOf(
+                Step("Au four", externalAction = ExternalAction.OVEN),
+                Step("Pétrir", machine = StepMachine(StepProgram.KNEAD, 300)),
+                Step("Au four, encore", externalAction = ExternalAction.OVEN),
+                Step("Cuire", machine = StepMachine(StepProgram.STEAM, 600)),
+            ),
+        )
+        val out = RecipeCompat.adapt(recipe, needsNothing)
+        assertEquals(3, RecipeCompat.externalSteps(out))
+        assertEquals(listOf(ExternalAction.OVEN, ExternalAction.OTHER), RecipeCompat.gear(out))
+        // Une recette que la machine sait suivre reste identique, objet compris.
+        val easy = Recipe(id = "y", title = "U", steps = listOf(Step("Chauffer", machine = StepMachine(StepProgram.MANUAL, 60, speed = 2))))
+        assertTrue(easy === RecipeCompat.adapt(easy, needsNothing))
     }
 
     @Test fun theConnectIsTheOnlyRobotAndItIsActiveByDefault() {

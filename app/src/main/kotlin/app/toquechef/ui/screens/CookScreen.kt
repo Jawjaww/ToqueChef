@@ -599,11 +599,13 @@ class CookScreen(
                 Ui.lp(t = 8),
             )
         }
+        // Ce que le robot ne fait pas n'est pas une anomalie : c'est un geste à faire à côté, dit
+        // comme une consigne. Une précision propre à l'étape (sous-vide, fermentation) la remplace.
         val external = currentStep?.externalAction
-        if (external != null) {
+        if (external != null && currentStep.notice == null) {
             details.addView(
-                Ui.text(c, tr("Action externe : %s. Réalisez-la manuellement.", external.label),
-                    20f, Ui.WARN, Ui.MEDIUM),
+                Ui.text(c, tr("À faire %s. Le robot ne bouge pas pour cette étape.", external.how),
+                    20f, Ui.WARN, Ui.MEDIUM).apply { setLineSpacing(0f, 1.1f) },
                 Ui.lp(t = 6),
             )
         }
@@ -652,15 +654,6 @@ class CookScreen(
             details.addView(
                 Ui.text(c, tr("Puis, enchaînés automatiquement :") + "\n" + list, 20f, Ui.TEXT3)
                     .apply { setLineSpacing(0f, 1.1f) },
-                Ui.lp(t = 8),
-            )
-        }
-
-        // Ce que la machine ne sait pas faire n'est pas un réglage à corriger : c'est dit tel quel.
-        val compat = RecipeCompat.stepReason(m)
-        if (compat != null) {
-            details.addView(
-                Ui.text(c, compat, 20f, Ui.WARN).apply { setLineSpacing(0f, 1.1f) },
                 Ui.lp(t = 8),
             )
         }
@@ -717,8 +710,7 @@ class CookScreen(
         val isStopped = stoppedStep == index
         val needsReview = step.needsReview && index !in reviewed && !adjustments.containsKey(index)
         val violations = m?.violations().orEmpty()
-        val blocked = violations.isNotEmpty() || (needsReview && violations.isEmpty()) ||
-            (m != null && RecipeCompat.stepReason(m) != null)
+        val blocked = violations.isNotEmpty() || (needsReview && violations.isEmpty())
 
         if (s.hasFault) {
             addDetail(tr("Alerte machine"), Ui.DANGER)
@@ -735,7 +727,9 @@ class CookScreen(
             }
             return
         }
-        if (m == null) {
+        // Étape à faire dehors (programme absent de cette machine, four, friteuse…) : elle se
+        // traite comme une étape à la main, minuteur compris, plutôt que d'être bloquée.
+        if (m == null || RecipeCompat.externalFor(m) != null) {
             handTimerAction(step)
             primary(tr("Étape faite"), Icon.Kind.CHECK, true) { completeCurrent() }
             return

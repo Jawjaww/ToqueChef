@@ -32,6 +32,21 @@ enum class RecipeOrigin { MC2, MC3_ADAPTED, MC05, USER }
 enum class ExternalAction {
     OVEN, AIRFRYER, FRYER, FERMENTATION, SOUS_VIDE, MANUAL_GRATER, OTHER;
 
+    /**
+     * La consigne, qui complète « à faire… » : « à faire au four », « à faire à la main ».
+     * Séparée du [label] parce que celui-ci est un titre (« Four ») et non un morceau de phrase.
+     */
+    val how: String
+        get() = when (this) {
+            OVEN -> tr("au four")
+            AIRFRYER -> tr("à l'airfryer")
+            FRYER -> tr("à la friteuse")
+            FERMENTATION -> tr("en fermentation (four à 40 °C ou yaourtière)")
+            SOUS_VIDE -> tr("sous vide (bain-marie ou four vapeur)")
+            MANUAL_GRATER -> tr("à la main, à la râpe")
+            OTHER -> tr("à la main, hors du robot")
+        }
+
     val label: String
         get() = when (this) {
             OVEN -> tr("Four")
@@ -350,7 +365,9 @@ object RecipeCodec {
             totalMinutes = m.int("totalMinutes") ?: 0,
             difficulty = (m.int("difficulty") ?: 1).coerceIn(1, 3),
             ingredients = groups,
-            steps = steps,
+            // Ce que cette machine ne fait pas est renvoyé dehors, y compris pour les recettes
+            // enregistrées avant que ce modèle existe.
+            steps = steps.map { app.toquechef.core.robot.RecipeCompat.adapt(it) },
             source = source,
             image = m.str("image").orEmpty(),
             favorite = m.bool("favorite") ?: false,
