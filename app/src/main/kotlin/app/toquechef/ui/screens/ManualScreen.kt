@@ -64,8 +64,9 @@ class ManualScreen(
     private var timeAnim: ValueAnimator? = null
     private val timeAnimMs = 220L
     private var tempLevel = preset?.temperatureLevel ?: 0
-    private var speed = preset?.speed?.coerceIn(1, 10) ?: 2
-    private var reverse = preset?.reverse ?: false
+    // En chauffe, la vitesse descend jusqu'à 0 : la lame reste à l'arrêt (chauffe sans mélange).
+    private var speed = (preset?.speed ?: 2).coerceIn(0, 10).let { if (it == 0 && tempLevel == 0) 1 else it }
+    private var reverse = preset?.reverse == true && (preset?.speed ?: 1) > 0
     private var accessory = preset?.accessory ?: Accessory.BLADE
     private var selected = 0
     private var held = false
@@ -358,6 +359,11 @@ class ManualScreen(
                     speed = Limits.MAX_SPEED_HEATED
                     a.toast(tr("En chauffe, vitesse %d maximum", Limits.MAX_SPEED_HEATED))
                 }
+                // Sans chauffe, la lame tourne : la vitesse 0 n'a plus de sens.
+                if (tempLevel == 0 && speed == 0) {
+                    speed = 1
+                    a.toast(tr("Sans chauffe, vitesse 1 minimum"))
+                }
             }
             DIAL_SPEED -> {
                 var max = 10
@@ -365,8 +371,23 @@ class ManualScreen(
                 if (tempLevel > 0) { max = Limits.MAX_SPEED_HEATED; why = trKey("En chauffe, vitesse %d maximum") }
                 if (reverse && max > Limits.MAX_SPEED_REVERSE) { max = Limits.MAX_SPEED_REVERSE; why = trKey("En sens inverse, vitesse %d maximum") }
                 if (accessory.maxSpeed < max) { max = accessory.maxSpeed; why = trKey("Avec le fouet, vitesse %d maximum") }
-                val next = (speed + dir).coerceIn(1, 10)
-                if (next > max) a.toast(tr(why, max)) else speed = next
+                // En chauffe seulement, le cran 0 est permis : la lame reste à l'arrêt.
+                val min = if (tempLevel > 0) 0 else 1
+                val next = (speed + dir).coerceIn(min, 10)
+                if (dir < 0 && speed == 1 && min == 1) a.toast(tr("Sans chauffe, vitesse 1 minimum"))
+                if (next > max) {
+                    a.toast(tr(why, max))
+                    // Parti au-dessus du maximum (réglage de recette) : « − » ramène au maximum.
+                    if (dir < 0) speed = max
+                } else speed = next
+                if (speed == 0) {
+                    // Rien ne tourne : le sens n'a plus de sens, et la chaleur n'est pas brassée.
+                    reverse = false
+                    if (tempLevel > Limits.MAX_TEMP_LEVEL_NO_STIR) {
+                        tempLevel = Limits.MAX_TEMP_LEVEL_NO_STIR
+                        a.toast(tr("Sans mélange, %d °C maximum", Mcc.celsiusForLevel(Limits.MAX_TEMP_LEVEL_NO_STIR)))
+                    }
+                }
             }
         }
         afterEdit(card)
@@ -387,6 +408,8 @@ class ManualScreen(
     }
 
     private fun setReverse(value: Boolean) {
+        // Sans mélange, il n'y a pas de sens de rotation : rien ne tourne.
+        if (speed == 0) return
         if (value && speed > Limits.MAX_SPEED_REVERSE) {
             speed = Limits.MAX_SPEED_REVERSE
             a.toast(tr("En sens inverse, vitesse %d maximum", Limits.MAX_SPEED_REVERSE))
@@ -457,8 +480,8 @@ class ManualScreen(
         val m = original ?: return
         seconds = m.seconds.takeIf { it > 0 } ?: seconds
         tempLevel = m.temperatureLevel
-        speed = m.speed.coerceIn(1, 10)
-        reverse = m.reverse
+        speed = m.speed.coerceIn(0, 10).let { if (it == 0 && tempLevel == 0) 1 else it }
+        reverse = m.reverse && speed > 0
         accessory = m.accessory
         refresh()
     }
@@ -538,6 +561,7 @@ class ManualScreen(
         if (hasSample) (actualTemp / 130f).coerceIn(0f, 1f) else null
 
     private fun speedLegend(): String = when (speed) {
+        0 -> tr("Sans mélange")
         1 -> tr("Mijoter")
         2, 3 -> tr("Mélanger")
         in 4..6 -> tr("Hacher")
@@ -588,13 +612,13 @@ class ManualScreen(
 
         updateSelection()
         directionToggle.set(reverse)
+        directionToggle.setButtonEnabled(speed > 0)
         accessoryToggle.set(accessory == Accessory.WHISK)
         accessoryToggle.setButtonEnabled(!live)
 
         val warnings = SafetyPolicy.checkJob(spec(), if (a.snapshot.hasSample) a.snapshot.actualTempC else null)
             .filter { it.code != SafetyPolicy.HOT_BLEND }
-        setHint(warnings.firstOrNull()?.message
-            ?: if (a.snapshot.hot && speed >= 4) tr("Contenu chaud : confirmation demandée") else "")
+        setHint(warnings.firstOrNull()?.message ?: idleHint())
         if (onApply != null) {
             startButton.visibility = View.GONE
             applyButton?.let {
@@ -642,6 +666,7 @@ class ManualScreen(
         tempDial.repeatEnabled = !live
         speedDial.repeatEnabled = !live
         accessoryToggle.setButtonEnabled(!live)
+        directionToggle.setButtonEnabled(speed > 0)
 
         if (live && !pendingEdit) {
             val remaining = ((s.remainingMs + 999) / 1000).toInt().coerceAtLeast(1)
@@ -676,8 +701,14 @@ class ManualScreen(
     private fun refreshHintOnly() {
         val warnings = SafetyPolicy.checkJob(spec(), if (a.snapshot.hasSample) a.snapshot.actualTempC else null)
             .filter { it.code != SafetyPolicy.HOT_BLEND }
-        setHint(warnings.firstOrNull()?.message
-            ?: if (a.snapshot.hot && speed >= 4) tr("Contenu chaud : confirmation demandée") else "")
+        setHint(warnings.firstOrNull()?.message ?: idleHint())
+    }
+
+    /** Rappel affiché quand rien ne s'oppose au démarrage. */
+    private fun idleHint(): String = when {
+        speed == 0 && tempLevel > 0 -> tr("Sans mélange : surveillez la cuisson")
+        a.snapshot.hot && speed >= 4 -> tr("Contenu chaud : confirmation demandée")
+        else -> ""
     }
 
     /** La ligne d'aide ne réserve de la place que lorsqu'elle a quelque chose à dire. */

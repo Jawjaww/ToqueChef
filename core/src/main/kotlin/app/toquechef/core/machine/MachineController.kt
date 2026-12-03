@@ -450,16 +450,21 @@ class MachineController(
             return Verdict.refuse("kind", tr("Réglage fixe pour ce programme"))
         }
         val old = j.phase.setting
+        val newSpeed = speed ?: old.speed
+        val newLevel = temperatureLevel ?: old.temperatureLevel
         val s = old.copy(
-            speed = speed ?: old.speed,
-            temperatureLevel = temperatureLevel ?: old.temperatureLevel,
-            direction = direction ?: old.direction,
+            speed = newSpeed,
+            temperatureLevel = newLevel,
+            // Sans mélange, la base attend l'opération Vapeur et le sens normal (voir Programs.manualOperation).
+            operation = Programs.manualOperation(newSpeed, newLevel),
+            direction = Programs.manualDirection(newSpeed, direction ?: old.direction),
         )
         val newTotal = totalMs ?: j.spec.totalMs
         val spec = j.spec.copy(
             phases = listOf(Phase(s, newTotal)),
             totalMs = newTotal,
             hotBlendConfirmed = j.spec.hotBlendConfirmed || hotBlendConfirmed,
+            noStir = newSpeed == 0 && newLevel > 0,
         )
         val v = ArrayList(SafetyPolicy.checkJob(spec, actualTemp()))
         if (newTotal < j.totalElapsed + 1_000) v += Violation("past", tr("Durée déjà écoulée"))

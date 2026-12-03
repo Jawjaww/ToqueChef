@@ -75,6 +75,12 @@ data class JobSpec(
     val hotBlendConfirmed: Boolean = false,
     /** Fermentation Yaourt : durée longue et chauffe sans brassage. */
     val ferment: Boolean = false,
+    /**
+     * Chauffe lame à l'arrêt (vitesse 0 avec une température) : autorisé à petite température,
+     * en sens normal seulement, et la chaleur n'étant pas brassée, plafonné par
+     * [Limits.MAX_TEMP_LEVEL_NO_STIR]. Voir [SafetyPolicy.checkSetting].
+     */
+    val noStir: Boolean = false,
 )
 
 /** Raison précise d'un refus, affichable telle quelle. */
@@ -119,7 +125,9 @@ object SafetyPolicy {
         if (setting.isRest) return v
 
         val expectedOp = when (kind) {
-            JobKind.MANUAL -> Operation.STANDARD
+            // Vitesse 0 avec une température : la base chauffe par l'opération Vapeur (voir
+            // Programs.manualOperation), sinon par l'opération standard.
+            JobKind.MANUAL -> Programs.manualOperation(setting.speed, setting.temperatureLevel)
             JobKind.KNEAD -> Operation.KNEAD
             JobKind.STEAM -> Operation.STEAM
             JobKind.TOAST -> Operation.TOAST
@@ -203,7 +211,8 @@ object SafetyPolicy {
         if (spec.totalMs > max) v += Violation("too_long", tr("Durée maximale : %s", formatDuration(max)))
         for (p in spec.phases) {
             if (p.durationMs <= 0) v += Violation("phase_duration", tr("Phase de durée nulle"))
-            for (x in checkSetting(p.setting, spec.kind, spec.accessory, actualTemperatureC, spec.hotBlendConfirmed, spec.ferment))
+            for (x in checkSetting(p.setting, spec.kind, spec.accessory, actualTemperatureC, spec.hotBlendConfirmed,
+                    allowNoStir = spec.ferment || spec.noStir))
                 if (v.none { it.code == x.code }) v += x
         }
         return v
@@ -226,17 +235,30 @@ object Programs {
     private val CCW = Direction.COUNTER_CLOCKWISE
     private val CW = Direction.CLOCKWISE
 
+    /**
+     * Opération d'un réglage manuel. Sans mélange (vitesse 0 avec une température), la base chauffe
+     * par l'opération Vapeur, comme le programme Vapeur : l'opération standard refuse la lame à
+     * l'arrêt. Voir [Programs.manual].
+     */
+    fun manualOperation(speed: Int, temperatureLevel: Int): Operation =
+        if (speed == 0 && temperatureLevel > 0) Operation.STEAM else Operation.STANDARD
+
+    /** Sens envoyé à la base pour un réglage manuel : sans mélange, toujours le sens normal, comme en Vapeur. */
+    fun manualDirection(speed: Int, direction: Direction): Direction = if (speed == 0) CW else direction
+
     fun manual(
         speed: Int, temperatureLevel: Int, direction: Direction, durationMs: Long,
         accessory: Accessory = Accessory.BLADE, hotBlendConfirmed: Boolean = false, label: String = JobKind.MANUAL.label,
     ) = JobSpec(
         kind = JobKind.MANUAL,
         label = label,
-        phases = listOf(Phase(Setting(Operation.STANDARD, speed, temperatureLevel, direction), durationMs)),
+        phases = listOf(Phase(Setting(manualOperation(speed, temperatureLevel), speed, temperatureLevel,
+            manualDirection(speed, direction)), durationMs)),
         totalMs = durationMs,
         cyclic = false,
         accessory = accessory,
         hotBlendConfirmed = hotBlendConfirmed,
+        noStir = speed == 0 && temperatureLevel > 0,
     )
 
     /**
@@ -300,16 +322,9 @@ object Programs {
      * phase finale à une cuisson par absorption, où l'on n'ouvre pas le couvercle.
      */
     /** Yaourt Connect : 37 ou 45 °C, sans brassage, 6 à 12 h. */
-    fun yogurt(durationMs: Long = 8 * 3600_000L, tempC: Int = 37) = JobSpec(
-        kind = JobKind.MANUAL,
-        label = tr("Yaourt"),
-        phases = listOf(
-            Phase(Setting(Operation.STANDARD, 0, Mcc.levelAtMost(tempC), CW), durationMs),
-        ),
-        totalMs = durationMs,
-        cyclic = false,
-        ferment = true,
-    )
+    fun yogurt(durationMs: Long = 8 * 3600_000L, tempC: Int = 37) =
+        // Chauffe sans mélange : même chemin que la cuisson manuelle lame à l'arrêt (opération vapeur).
+        manual(0, Mcc.levelAtMost(tempC), CW, durationMs, label = tr("Yaourt")).copy(ferment = true)
 
     fun rest(durationMs: Long = 10 * 60_000L) = JobSpec(
         kind = JobKind.REST,
