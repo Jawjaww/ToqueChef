@@ -110,6 +110,20 @@ class Prefs(context: Context) {
             p.edit().putString("lastZone", v).commit()
         }
 
+    /** Programmes masqués de l'écran Programmes (clés de [app.toquechef.ui.screens.Programme]). */
+    var hiddenPrograms: Set<String>
+        get() = p.getStringSet("hiddenPrograms", emptySet())?.toHashSet() ?: HashSet()
+        set(v) {
+            p.edit().putStringSet("hiddenPrograms", HashSet(v)).commit()
+        }
+
+    /** Veille de l'écran : minutes sans toucher à rien avant de baisser la lumière (0 : jamais). */
+    var standbyMinutes: Int
+        get() = p.getInt("standbyMinutes", 10)
+        set(v) {
+            p.edit().putInt("standbyMinutes", v.coerceIn(0, 120)).commit()
+        }
+
     /** Ordre de la liste des recettes : « alpha », « recent », « rated ». */
     var recipeSort: String
         get() = p.getString("recipeSort", "alpha") ?: "alpha"

@@ -113,6 +113,37 @@ class SettingsPageScreen(a: MainActivity, private val page: SettingsPage) : Scre
         card.addView(Ui.button(c, tr("Appliquer"), Ui.Style.PRIMARY, Icon.Kind.CHECK, height = 58) { applyMode() },
             Ui.lp(Ui.WRAP, Ui.WRAP, t = 14))
         renderModes()
+
+        // Programmes affichés sur l'écran Programmes. Le réglage est ici et pas là-bas : un
+        // programme masqué doit rester récupérable, sinon il disparaît pour de bon.
+        val progs = w.section(c, col, tr("Programmes affichés"), Icon.Kind.MENU)
+        for (prog in Programme.values()) {
+            progs.addView(
+                w.toggle(c, prog.title, prog.key !in a.prefs.hiddenPrograms) { shown ->
+                    val next = HashSet(a.prefs.hiddenPrograms)
+                    if (shown) next.remove(prog.key) else next.add(prog.key)
+                    a.prefs.hiddenPrograms = next
+                },
+                Ui.lp(t = 10),
+            )
+        }
+
+        // Veille de l'écran : la tablette du robot reste allumée des heures.
+        val screen = w.section(c, col, tr("Écran"), Icon.Kind.CLOCK)
+        val options = listOf("0" to tr("Jamais"), "2" to tr("2 min"), "5" to tr("5 min"), "10" to tr("10 min"), "30" to tr("30 min"))
+        // Le menu garde son libellé : on le met à jour à la main après le choix.
+        var combo: View? = null
+        combo = w.dropdown(a, options, a.prefs.standbyMinutes.toString()) { code ->
+            a.prefs.standbyMinutes = code.toIntOrNull() ?: 10
+            (combo as? LinearLayout)?.getChildAt(0)?.let { (it as? TextView)?.text = options.first { o -> o.first == code }.second }
+            a.standbyChanged()
+        }
+        screen.addView(combo, Ui.lp(Ui.MATCH, Ui.u(56), t = 4))
+        screen.addView(
+            Ui.text(c, tr("Sans toucher à rien depuis ce temps, l'écran baisse la lumière et affiche l'heure. Un appui sur l'écran ou la molette le rallume ; rien n'est perdu."), 18f, Ui.TEXT3)
+                .apply { setLineSpacing(0f, 1.15f) },
+            Ui.lp(t = 6),
+        )
     }
 
     // ------------------------------------------------------------------ sécurité

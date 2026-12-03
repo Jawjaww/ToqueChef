@@ -37,14 +37,24 @@ class ProgramsScreen(a: MainActivity) : Screen(a) {
         strip.setPadding(Ui.u(24), 0, Ui.u(20), 0)
         // Deux cartes et demie visibles, quelle que soit la largeur : la carte ne dépasse jamais.
         val cardWidth = Ui.u(minOf(352f, (Ui.widthUnits - 2 * 24f) / 2.6f))
-        for ((i, prog) in Programme.values().withIndex()) {
+        // Les programmes masqués dans les Réglages ne s'affichent pas ici ; s'ils le sont tous,
+        // la rangée le dit et renvoie aux Réglages au lieu de rester vide.
+        val visible = Programme.values().filter { it.key !in a.prefs.hiddenPrograms }
+        for ((i, prog) in visible.withIndex()) {
             val card = card(prog)
             cards += card
             strip.addView(
                 card,
                 LinearLayout.LayoutParams(cardWidth, Ui.MATCH).apply {
-                    if (i < Programme.values().size - 1) rightMargin = Ui.u(16)
+                    if (i < visible.size - 1) rightMargin = Ui.u(16)
                 },
+            )
+        }
+        if (visible.isEmpty()) {
+            strip.addView(
+                Ui.text(c, tr("Tous les programmes sont masqués.\nRéglages › Machine pour en réafficher."), 22f, Ui.TEXT2)
+                    .apply { setLineSpacing(0f, 1.2f) },
+                Ui.lp(Ui.u(600), Ui.WRAP, l = 8, t = 40),
             )
         }
         scroller = HorizontalScrollView(c).apply {
