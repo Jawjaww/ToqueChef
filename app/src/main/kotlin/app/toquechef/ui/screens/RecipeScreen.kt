@@ -9,8 +9,11 @@ import android.widget.TextView
 import app.toquechef.core.i18n.I18n
 import app.toquechef.core.i18n.tr
 import app.toquechef.core.recipes.McOnline
+import app.toquechef.core.recipes.Portions
 import app.toquechef.core.recipes.Recipe
+import app.toquechef.core.recipes.RecipeAdjustments
 import app.toquechef.core.recipes.Step
+import app.toquechef.core.recipes.adjusted
 import app.toquechef.recipes.Reviews
 import app.toquechef.ui.Icon
 import app.toquechef.ui.ImageLoader
@@ -142,7 +145,11 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
         return v
     }
 
-    /** Voile du bas + pastilles durée/personnes/difficulté et signature, à droite. */
+    /**
+     * Voile du bas : badge d'origine, pastilles durée/personnes/difficulté, puis signature. Toutes
+     * ces lignes commencent au **même bord** — les pastilles étaient alignées à droite et la
+     * signature à gauche, d'où ce décalage.
+     */
     private fun infoOverlay(): View {
         val overlay = FrameLayout(c)
         // Voile bas court : il ne doit pas remonter sur la carte ni sur « Cuisiner ».
@@ -153,7 +160,7 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
         val info = Ui.vertical(c)
         info.setPadding(Ui.u(24), Ui.u(18), Ui.u(24), Ui.u(20))
 
-        val meta = Ui.horizontal(c, Gravity.END)
+        val meta = Ui.horizontal(c, Gravity.START)
         // Origine de la fiche : un badge discret sur la photo, pas un pavé explicatif. Sur sa
         // propre ligne pour que les pastilles durée/personnes/difficulté tiennent sur une seule.
         val originLabel = when (recipe.origin) {
@@ -162,7 +169,7 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
             else -> null
         }
         if (originLabel != null) {
-            val badge = Ui.horizontal(c, Gravity.END)
+            val badge = Ui.horizontal(c, Gravity.START)
             badge.addView(Ui.chip(c, originLabel, Icon.Kind.SYNC, Ui.ACCENT, T.LABEL_GLASS, 20f))
             info.addView(badge, Ui.lp(Ui.MATCH, Ui.WRAP, b = 6))
         }
@@ -173,10 +180,7 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
             )
         }
         if (recipe.servings > 0) {
-            meta.addView(
-                Ui.chip(c, tr("%d pers.", recipe.servings), Icon.Kind.POT, Ui.SURFACE, T.LABEL_GLASS, 20f),
-                Ui.lp(Ui.WRAP, Ui.WRAP, r = 8),
-            )
+            meta.addView(servingsChip(), Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
         }
         meta.addView(
             Ui.chip(c, when (recipe.difficulty) { 1 -> tr("Facile"); 2 -> tr("Moyen"); else -> tr("Difficile") },
@@ -184,16 +188,29 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
         )
         info.addView(meta)
 
-        val byline = ArrayList<String>()
-        if (recipe.author.isNotBlank()) byline += tr("Par %s", authorName(recipe.author))
-        if (recipe.ratingCount > 0) byline += "★ " + tr("%s/5 · %d notes", rating(recipe.rating), recipe.ratingCount)
-        if (byline.isNotEmpty()) {
-            val line = Ui.ellipsize(Ui.text(c, byline.joinToString("\n"), 20f, Ui.SURFACE), 2)
-            val apiId = McOnline.apiIdOf(recipe.id)
+        // Signature, puis les avis. La ligne des avis prend la couleur de l'action et une flèche :
+        // sans ça, rien ne disait qu'on pouvait la toucher.
+        val apiId = McOnline.apiIdOf(recipe.id)
+        if (recipe.author.isNotBlank()) {
+            val line = Ui.ellipsize(Ui.text(c, tr("Par %s", authorName(recipe.author)), 20f, Ui.SURFACE), 1)
             if (apiId != null) {
-                // Toucher la signature ouvre les avis : plus de bouton « Avis » dans la carte.
                 line.isClickable = true
                 line.isFocusable = true
+                line.setOnClickListener { showReviews(apiId) }
+            }
+            info.addView(line, Ui.lp(t = 2))
+        }
+        if (recipe.ratingCount > 0) {
+            val label = "★ " + tr("%s/5 · %d notes", rating(recipe.rating), recipe.ratingCount) +
+                if (apiId != null) "  ›" else ""
+            val line = Ui.ellipsize(
+                Ui.text(c, label, 20f, if (apiId != null) T.BLOOM else Ui.SURFACE, if (apiId != null) Ui.MEDIUM else Ui.REGULAR),
+                1,
+            )
+            if (apiId != null) {
+                line.isClickable = true
+                line.isFocusable = true
+                line.contentDescription = tr("Avis")
                 line.setOnClickListener { showReviews(apiId) }
             }
             info.addView(line, Ui.lp(t = 2))
@@ -236,21 +253,29 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
 
     private fun showIngredients() {
         if (recipe.ingredients.isEmpty()) return
+        val r = shown()
         val card = modalCard()
         card.addView(modalHeader(tr("Ingrédients")))
+        if (recipe.servings > 0) card.addView(servingsControl(recipe.servings), Ui.lp(t = 4, b = 6))
 
         val list = Ui.vertical(c)
-        for (g in recipe.ingredients) {
+        for (g in r.ingredients) {
             if (g.title.isNotBlank()) {
                 list.addView(Ui.text(c, g.title, 20f, Ui.ACCENT, Ui.MEDIUM), Ui.lp(t = 12, b = 2))
             }
             for (i in g.items) {
                 val row = Ui.horizontal(c, Gravity.TOP)
                 row.addView(Ui.text(c, "•", 20f, Ui.TEXT3), Ui.lp(Ui.WRAP, Ui.WRAP, r = 10))
-                row.addView(
-                    Ui.text(c, i.display, 20f, Ui.TEXT).apply { setLineSpacing(0f, 1.1f) },
-                    LinearLayout.LayoutParams(0, Ui.WRAP, 1f),
-                )
+                val cell = Ui.vertical(c)
+                cell.addView(Ui.text(c, i.display, 20f, Ui.TEXT).apply { setLineSpacing(0f, 1.1f) })
+                // La quantité de la recette reste lisible à côté de celle qu'on a écrite.
+                if (i.originalQty.isNotBlank()) {
+                    cell.addView(
+                        Ui.text(c, tr("recette : %s", listOf(i.originalQty, i.unit).filter { it.isNotBlank() }.joinToString(" ")), 18f, Ui.TEXT3),
+                        Ui.lp(t = 1),
+                    )
+                }
+                row.addView(cell, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
                 list.addView(row, Ui.lp(t = 8))
             }
         }
@@ -268,13 +293,14 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
 
     private fun showSteps() {
         if (recipe.steps.isEmpty()) return
+        val r = shown()
         val card = modalCard()
-        card.addView(modalHeader(tr("Étapes · %d", recipe.steps.size)))
+        card.addView(modalHeader(tr("Étapes · %d", r.steps.size)))
 
         val list = Ui.vertical(c)
-        for ((i, s) in recipe.steps.withIndex()) {
+        for ((i, s) in r.steps.withIndex()) {
             list.addView(stepRow(i, s), Ui.lp(t = 12))
-            if (i < recipe.steps.size - 1) list.addView(Ui.divider(c), Ui.lp(t = 12))
+            if (i < r.steps.size - 1) list.addView(Ui.divider(c), Ui.lp(t = 12))
         }
         card.addView(Ui.scrollBar(c, list), LinearLayout.LayoutParams(Ui.MATCH, 0, 1f).apply { topMargin = Ui.u(12) })
 
@@ -320,7 +346,7 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
         reviewsLoading = true
         Thread {
             val result = try {
-                Reviews.load(apiId, page)
+                a.app.reviews.load(apiId, page)
             } catch (e: Exception) {
                 null
             }
@@ -336,7 +362,12 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
                 }
                 if (page == 1 && result.reviews.isEmpty()) {
                     state.visibility = View.VISIBLE
-                    state.text = tr("Pas encore de commentaire sur cette recette.")
+                    // Le site compte les notes et les commentaires séparément : une recette peut
+                    // avoir douze notes et aucun commentaire écrit. Le dire, plutôt que laisser
+                    // croire qu'on n'a rien pu récupérer.
+                    state.text = if (recipe.ratingCount > 0)
+                        tr("%d notes, mais aucun commentaire écrit.", recipe.ratingCount)
+                    else tr("Pas encore de commentaire sur cette recette.")
                     return@post
                 }
                 state.visibility = View.GONE
@@ -369,7 +400,7 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
         box.setPadding(Ui.u(16), Ui.u(12), Ui.u(16), Ui.u(12))
         val head = Ui.horizontal(c)
         head.addView(Ui.text(c, "★".repeat(r.rating) + "☆".repeat(5 - r.rating), 20f, Ui.ACCENT), Ui.lp(Ui.WRAP, Ui.WRAP, r = 12))
-        val who = listOf(r.author.ifBlank { tr("Anonyme") }, r.date).filter { it.isNotBlank() }.joinToString(" · ")
+        val who = r.author.ifBlank { tr("Anonyme") }
         head.addView(Ui.ellipsize(Ui.text(c, who, 20f, Ui.TEXT3)), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         box.addView(head)
         if (r.message.isNotBlank()) {
@@ -404,6 +435,9 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
         if (hasProgress()) tr("Reprendre · étape %d", a.prefs.guidedStep + 1) else tr("Cuisiner")
 
     private fun startCooking() {
+        // La cuisson part de la recette telle que l'utilisateur la veut : quantités corrigées et
+        // nombre de personnes choisi suivent dans les étapes et les pesées.
+        val shown = shown()
         val active = a.prefs.guidedRecipe
         if (active.isNotEmpty() && active != recipe.id) {
             val other = a.app.recipes.get(active)?.title ?: active
@@ -414,16 +448,73 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
             ) {
                 GuidedProgress.reset(a.prefs)
                 GuidedProgress.start(a.prefs, recipe.id, 0)
-                a.push(CookScreen(a, recipe, 0))
+                a.push(CookScreen(a, shown, 0))
             }
             return
         }
         if (GuidedProgress.isActive(a.prefs, recipe.id)) {
-            a.push(CookScreen(a, recipe, a.prefs.guidedStep))
+            a.push(CookScreen(a, shown, a.prefs.guidedStep))
         } else {
             GuidedProgress.start(a.prefs, recipe.id, 0)
-            a.push(CookScreen(a, recipe, 0))
+            a.push(CookScreen(a, shown, 0))
         }
+    }
+
+    // ------------------------------------------------------------------ quantités et personnes
+
+    /** Adaptations de l'utilisateur, relues à chaque affichage (une synchro ne les efface pas). */
+    private fun adjustments(): RecipeAdjustments = a.app.recipes.adjustmentsOf(recipe.id)
+
+    /** La recette telle que l'utilisateur la veut : ses corrections, puis son nombre de personnes. */
+    private fun shown(): Recipe = recipe.adjusted(adjustments())
+
+    /** Personnes retenues : celles de l'utilisateur, sinon celles de la recette. */
+    private fun people(): Int {
+        val base = recipe.servings
+        if (base <= 0) return 0
+        val wanted = adjustments().servings
+        return if (wanted in Portions.range(base)) wanted else base
+    }
+
+    private fun setServings(value: Int) {
+        val base = recipe.servings
+        if (base <= 0) return
+        val next = value.coerceIn(Portions.range(base))
+        a.app.recipes.setAdjustments(recipe.id, adjustments().withServings(next, base))
+        a.closeOverlay()
+        showIngredients()
+    }
+
+    /** « Personnes  − 4 + » ; « recette : 4 » rappelle le nombre d'origine. */
+    private fun servingsControl(base: Int): View {
+        val range = Portions.range(base)
+        val current = people()
+        val row = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
+        row.addView(Ui.text(c, tr("Personnes"), 20f, Ui.TEXT2, Ui.MEDIUM), Ui.lp(Ui.WRAP, Ui.WRAP, r = 14))
+        val minus = Ui.button(c, "−", Ui.Style.SECONDARY, height = 52, textSize = 26f) { setServings(current - 1) }
+        val plus = Ui.button(c, "+", Ui.Style.SECONDARY, height = 52, textSize = 26f) { setServings(current + 1) }
+        Ui.setButtonEnabled(minus, current > range.first)
+        Ui.setButtonEnabled(plus, current < range.last)
+        row.addView(minus, LinearLayout.LayoutParams(Ui.u(64), Ui.u(52)))
+        row.addView(
+            Ui.text(c, "$current", 24f, Ui.TEXT, Ui.MEDIUM).apply { gravity = Gravity.CENTER },
+            LinearLayout.LayoutParams(Ui.u(60), Ui.WRAP),
+        )
+        row.addView(plus, LinearLayout.LayoutParams(Ui.u(64), Ui.u(52)))
+        if (current != base) {
+            row.addView(Ui.text(c, tr("recette : %d", base), 18f, Ui.TEXT3), Ui.lp(Ui.WRAP, Ui.WRAP, l = 14))
+        }
+        return row
+    }
+
+    /** La pastille « personnes » de la photo : elle ouvre les ingrédients, où le nombre se change. */
+    private fun servingsChip(): View {
+        val chip = Ui.chip(c, tr("%d pers.", people()), Icon.Kind.POT, Ui.SURFACE, T.LABEL_GLASS, 20f)
+        chip.isClickable = true
+        chip.isFocusable = true
+        chip.contentDescription = tr("Personnes et ingrédients")
+        chip.setOnClickListener { showIngredients() }
+        return chip
     }
 
     private fun rating(v: Double): String = String.format(I18n.locale, "%.1f", v)

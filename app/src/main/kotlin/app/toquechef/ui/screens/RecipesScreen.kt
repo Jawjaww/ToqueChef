@@ -25,6 +25,7 @@ import app.toquechef.Prefs
 import app.toquechef.core.i18n.I18n
 import app.toquechef.core.i18n.tr
 import app.toquechef.core.recipes.RecipeFilter
+import app.toquechef.core.recipes.RecipeSort
 import app.toquechef.core.recipes.SearchIndex
 import app.toquechef.ui.Icon
 import app.toquechef.ui.ImageLoader
@@ -42,19 +43,22 @@ class RecipesScreen(a: MainActivity, private val focusSearch: Boolean = false, f
     override val title = if (favorites) tr("Favoris") else tr("Recettes")
 
     private var filter = RecipeFilter(favoritesOnly = favorites)
+    private var sort = RecipeSort.of(a.prefs.recipeSort)
     private var query = ""
     private var ingredientMode = false
     private var results: List<SearchIndex.Hit> = emptyList()
     private var generation = 0
     private lateinit var input: EditText
+    private lateinit var clearButton: View
     private lateinit var chips: LinearLayout
     private lateinit var grid: GridView
-    private lateinit var count: TextView
     private lateinit var empty: LinearLayout
     private lateinit var emptyText: TextView
     private val adapter = Adapter()
     private lateinit var gridSection: GridSection
     private var unsub: (() -> Unit)? = null
+    /** Dernières catégories affichées : la rangée n'est reconstruite que si elles changent. */
+    private var lastCategories: List<String> = emptyList()
     private val runSearch = Runnable { search() }
 
     override fun build(): View {
@@ -80,6 +84,7 @@ class RecipesScreen(a: MainActivity, private val focusSearch: Boolean = false, f
                 override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c1: Int) {}
                 override fun afterTextChanged(s: Editable?) {
                     query = s?.toString() ?: ""
+                    if (::clearButton.isInitialized) clearButton.visibility = if (query.isEmpty()) View.GONE else View.VISIBLE
                     view.removeCallbacks(runSearch)
                     view.postDelayed(runSearch, 120)
                 }
@@ -88,19 +93,25 @@ class RecipesScreen(a: MainActivity, private val focusSearch: Boolean = false, f
         }
         Knobs.ignore(input)
         field.addView(input, LinearLayout.LayoutParams(0, Ui.MATCH, 1f))
-        val clear = Icon(c, Icon.Kind.CLOSE, Ui.TEXT2)
-        clear.setPadding(Ui.u(10), Ui.u(10), Ui.u(10), Ui.u(10))
-        Ui.focusable(clear, 24f, normal = Ui.SURFACE, pressed = Ui.SURFACE3)
+        // Effacer : une pastille ronde discrète, et seulement quand il y a quelque chose à effacer.
+        val clear = FrameLayout(c)
+        Ui.focusable(clear, 18f, normal = Ui.SURFACE2, pressed = Ui.SURFACE3)
+        Knobs.rounded(clear, 18f)
+        clear.addView(Icon(c, Icon.Kind.CLOSE, Ui.TEXT2), Ui.flp(Ui.u(18), Ui.u(18), Gravity.CENTER))
+        clear.contentDescription = tr("Effacer la recherche")
+        clear.visibility = View.GONE
         clear.setOnClickListener { input.setText("") }
-        field.addView(clear, LinearLayout.LayoutParams(Ui.u(48), Ui.u(48)))
+        field.addView(clear, LinearLayout.LayoutParams(Ui.u(36), Ui.u(36)))
         // Toute la barre est la cible de recherche ; le X reste une cible séparée à droite.
         field.isClickable = true
         field.setOnClickListener { a.showKeyboardFor(input) }
         Knobs.id(field, "recipes.search")
         Knobs.rounded(field, 32f)
+        // Pas de compteur ici : le nombre de recettes est dans les Réglages, et un compte tronqué
+        // (« 500 recettes » pour un catalogue de 3 300) était un mensonge.
+        clearButton = clear
         bar.addView(field, LinearLayout.LayoutParams(0, Ui.u(64), 1f))
-        count = Ui.text(c, "", 20f, Ui.TEXT2)
-        bar.addView(count, Ui.lp(Ui.WRAP, Ui.WRAP, l = 18))
+        bar.addView(sortButton(), LinearLayout.LayoutParams(Ui.u(64), Ui.u(64)).apply { leftMargin = Ui.u(12) })
         root.addView(bar)
 
         val scroller = HorizontalScrollView(c).apply { isHorizontalScrollBarEnabled = false; overScrollMode = View.OVER_SCROLL_NEVER }
@@ -145,6 +156,60 @@ class RecipesScreen(a: MainActivity, private val focusSearch: Boolean = false, f
         return root
     }
 
+    /** Nom court de l'ordre affiché sur le bouton. */
+    private fun sortLabel(s: RecipeSort): String = when (s) {
+        RecipeSort.ALPHA -> tr("A → Z")
+        RecipeSort.RECENT -> tr("Récentes")
+        RecipeSort.RATED -> tr("Mieux notées")
+    }
+
+    /**
+     * Le filtre d'ordre : le seul pictogramme, à droite du champ de recherche, qui garde ainsi sa
+     * largeur. L'ordre en cours ne s'écrit pas ici — il se lit dans le menu qu'on ouvre.
+     */
+    private fun sortButton(): View {
+        val box = FrameLayout(c)
+        box.background = Ui.round(Ui.SURFACE, 32f, Ui.STROKE, 1f)
+        Ui.focusable(box, 32f, normal = Ui.SURFACE, pressed = Ui.SURFACE2)
+        box.addView(Icon(c, Icon.Kind.FILTER, Ui.TEXT), Ui.flp(Ui.u(26), Ui.u(26), Gravity.CENTER))
+        box.contentDescription = tr("Ordre : %s", sortLabel(sort))
+        box.isClickable = true
+        box.setOnClickListener { showSortMenu() }
+        Knobs.id(box, "recipes.sort")
+        Knobs.rounded(box, 32f)
+        return box
+    }
+
+    private fun showSortMenu() {
+        val card = Ui.card(c, 24f, Ui.SURFACE)
+        card.setPadding(Ui.u(14), Ui.u(16), Ui.u(14), Ui.u(14))
+        card.addView(Ui.text(c, tr("Ordre"), 20f, Ui.TEXT3, Ui.MEDIUM), Ui.lp(l = 14, b = 6))
+        for (option in RecipeSort.values()) {
+            val row = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
+            row.setPadding(Ui.u(16), Ui.u(14), Ui.u(14), Ui.u(14))
+            Ui.focusable(row, 18f, normal = Ui.SURFACE, pressed = Ui.SURFACE3)
+            row.addView(
+                Ui.text(c, sortLabel(option), 21f, if (option == sort) Ui.ACCENT else Ui.TEXT, Ui.MEDIUM),
+                LinearLayout.LayoutParams(0, Ui.WRAP, 1f),
+            )
+            if (option == sort) row.addView(Icon(c, Icon.Kind.CHECK, Ui.ACCENT), LinearLayout.LayoutParams(Ui.u(22), Ui.u(22)))
+            row.isClickable = true
+            row.setOnClickListener {
+                a.closeOverlay()
+                if (option == sort) return@setOnClickListener
+                sort = option
+                a.prefs.recipeSort = option.key
+                if (::input.isInitialized) {
+                    input.requestFocus()
+                    a.hideKeyboard()
+                }
+                search()
+            }
+            card.addView(row, Ui.lp(Ui.MATCH, Ui.WRAP, t = 2))
+        }
+        a.showOverlay(card, width = 460)
+    }
+
     private fun buildChips() {
         chips.removeAllViews()
         fun chip(label: String, selected: Boolean, f: RecipeFilter) {
@@ -164,6 +229,7 @@ class RecipesScreen(a: MainActivity, private val focusSearch: Boolean = false, f
         chip(tr("Favoris"), filter.favoritesOnly, base.copy(favoritesOnly = true))
         chip(tr("30 min max"), filter.maxMinutes == 30, base.copy(maxMinutes = 30))
         for (cat in a.app.recipes.index.categories.take(30)) chip(cat, filter.category == cat, base.copy(category = cat))
+        lastCategories = a.app.recipes.index.categories
         view.post { if (a.current === this@RecipesScreen) a.knobTargetsChanged() }
     }
 
@@ -173,7 +239,8 @@ class RecipesScreen(a: MainActivity, private val focusSearch: Boolean = false, f
         val f = filter
         val index = a.app.recipes.index
         searchExec.execute {
-            val hits = if (ingredientMode || q.contains(',')) index.withIngredients(q.split(','), f) else index.search(q, f)
+            val hits = if (ingredientMode || q.contains(',')) index.withIngredients(q.split(','), f)
+            else index.search(q, f, sort)
             view.post {
                 if (gen != generation) return@post
                 results = hits
@@ -188,7 +255,6 @@ class RecipesScreen(a: MainActivity, private val focusSearch: Boolean = false, f
     private fun refreshEmpty() {
         val repo = a.app.recipes
         val none = repo.loaded && repo.count == 0
-        count.text = if (results.isEmpty()) "" else if (results.size == 1) tr("1 recette") else tr("%d recettes", results.size)
         empty.visibility = if (results.isEmpty() && repo.loaded) View.VISIBLE else View.GONE
         emptyText.text = when {
             none && a.prefs.mode == Prefs.Mode.HARDWARE ->
@@ -203,7 +269,16 @@ class RecipesScreen(a: MainActivity, private val focusSearch: Boolean = false, f
     override fun onShow() {
         buildChips()
         search()
-        unsub = a.app.recipes.onChange { buildChips(); search() }
+        unsub = a.app.recipes.onChange {
+            // Pendant la reconstruction, l'index grandit par morceaux : on ne reconstruit la rangée
+            // de catégories que si elle change vraiment, sinon 30 vues à chaque battement.
+            val cats = a.app.recipes.index.categories
+            if (cats != lastCategories) {
+                lastCategories = cats
+                buildChips()
+            }
+            search()
+        }
         if (focusSearch) view.postDelayed({
             input.requestFocus()
             (c.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showSoftInput(input, InputMethodManager.SHOW_IMPLICIT)

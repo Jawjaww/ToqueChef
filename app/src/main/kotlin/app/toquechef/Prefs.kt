@@ -110,6 +110,13 @@ class Prefs(context: Context) {
             p.edit().putString("lastZone", v).commit()
         }
 
+    /** Ordre de la liste des recettes : « alpha », « recent », « rated ». */
+    var recipeSort: String
+        get() = p.getString("recipeSort", "alpha") ?: "alpha"
+        set(v) {
+            p.edit().putString("recipeSort", v).commit()
+        }
+
     var autoSync: Boolean
         get() = p.getBoolean("autoSync", true)
         set(v) {

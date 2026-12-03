@@ -6,14 +6,17 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import app.toquechef.core.recipes.Recipe
 import android.util.Log
 import app.toquechef.core.recipes.DupCandidate
 import app.toquechef.core.recipes.DupPolicy
 import app.toquechef.core.recipes.IngredientIndex
 import app.toquechef.core.recipes.McOnline
+import app.toquechef.core.recipes.RecipeAdjustments
 import app.toquechef.core.recipes.RecipeCodec
 import app.toquechef.core.recipes.RecipeSource
+import app.toquechef.core.recipes.adjusted
 import app.toquechef.core.recipes.SearchIndex
 import app.toquechef.core.recipes.TextNorm
 import java.io.File
@@ -24,11 +27,13 @@ import java.util.concurrent.Executors
  * L'appli fonctionne entièrement hors ligne ; seule la synchro passe par le réseau.
  */
 class RecipeRepo(private val context: Context) : IngredientIndex {
-    private val helper = object : SQLiteOpenHelper(context, "recettes.db", null, 2) {
+    private val helper = object : SQLiteOpenHelper(context, "recettes.db", null, 7) {
         override fun onCreate(db: SQLiteDatabase) {
-            db.execSQL("CREATE TABLE recipes (id TEXT PRIMARY KEY, title TEXT NOT NULL, json TEXT NOT NULL, updated INTEGER NOT NULL, dedupe_key TEXT NOT NULL DEFAULT '', machine_steps INTEGER NOT NULL DEFAULT 0, rating_count INTEGER NOT NULL DEFAULT 0)")
+            db.execSQL("CREATE TABLE recipes (" + COLUMNS + ")")
             db.execSQL("CREATE TABLE favorites (id TEXT PRIMARY KEY)")
             db.execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS ingredients_fts USING fts4(recipe_id, text)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS adjustments (id TEXT PRIMARY KEY, json TEXT NOT NULL)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS summary (" + SUMMARY_COLUMNS + ")")
         }
 
         override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -37,6 +42,34 @@ class RecipeRepo(private val context: Context) : IngredientIndex {
                 db.execSQL("ALTER TABLE recipes ADD COLUMN machine_steps INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("ALTER TABLE recipes ADD COLUMN rating_count INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS ingredients_fts USING fts4(recipe_id, text)")
+            }
+            if (oldVersion < 3) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS adjustments (id TEXT PRIMARY KEY, json TEXT NOT NULL)")
+            }
+            if (oldVersion < 4) {
+                // Ce que la liste des recettes affiche, sorti du JSON.
+                db.execSQL("ALTER TABLE recipes ADD COLUMN minutes INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE recipes ADD COLUMN image TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE recipes ADD COLUMN category TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE recipes ADD COLUMN tags TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE recipes ADD COLUMN rating REAL NOT NULL DEFAULT 0")
+                // -1 : les colonnes ci-dessus ne sont pas encore remplies depuis le JSON.
+                db.execSQL("ALTER TABLE recipes ADD COLUMN source INTEGER NOT NULL DEFAULT -1")
+            }
+            if (oldVersion < 5) {
+                // Table séparée, et c'est tout l'intérêt : les lignes de `recipes` portent le JSON de
+                // la fiche (20 Ko). Les lire pour la liste obligeait SQLite à traverser ces pages,
+                // 66 Mo à chaque démarrage. `summary` tient en quelques dizaines de kilo-octets.
+                db.execSQL("CREATE TABLE IF NOT EXISTS summary (" + SUMMARY_COLUMNS + ")")
+            }
+            if (oldVersion < 7) {
+                // Date de mise à jour du site, pour trier « Récentes » sans lire de JSON.
+                db.execSQL("ALTER TABLE summary ADD COLUMN date TEXT NOT NULL DEFAULT ''")
+            }
+            if (oldVersion < 6) {
+                // Le titre normalisé de la recherche, calculé une fois pour toutes. Sans lui, il fallait
+                // normaliser 3 300 titres à chaque démarrage (2 s sur la tablette).
+                db.execSQL("ALTER TABLE summary ADD COLUMN norm TEXT NOT NULL DEFAULT ''")
             }
         }
     }
@@ -51,6 +84,10 @@ class RecipeRepo(private val context: Context) : IngredientIndex {
     @Volatile private var pendingRebuild = false
     private val favorites = HashSet<String>()
 
+    /** Adaptations de l'utilisateur (quantités, pesées, nombre de personnes), par recette. */
+    private val adjustments = HashMap<String, RecipeAdjustments>()
+    @Volatile private var adjustmentsLoaded = false
+
     val imagesDir: File get() = File(context.filesDir, "images").apply { mkdirs() }
 
     fun onChange(l: () -> Unit): () -> Unit {
@@ -60,42 +97,43 @@ class RecipeRepo(private val context: Context) : IngredientIndex {
 
     private fun notifyChanged() = main.post { for (l in ArrayList(listeners)) l() }
 
-    fun load() = exec.execute {
-        migrateRows()
-        rebuild()
-        // Base migrée depuis la v1 : le FTS des ingrédients est vide, on le remplit en fond.
-        backfillIngredients()
+    private companion object {
+        /** Recettes relues depuis leur JSON à chaque paquet du remplissage des colonnes. */
+        const val BACKFILL_BATCH = 200
+        /** Garde-fou : 200 paquets de 200, bien au-delà de ce que le catalogue demande. */
+        const val MAX_BACKFILL_ROUNDS = 200
+        /** Table des lignes de liste : ce que le démarrage lit, sans toucher au JSON. */
+        const val SUMMARY_COLUMNS = "id TEXT PRIMARY KEY, title TEXT NOT NULL, category TEXT NOT NULL DEFAULT ''," +
+            " tags TEXT NOT NULL DEFAULT '', image TEXT NOT NULL DEFAULT '', minutes INTEGER NOT NULL DEFAULT 0," +
+            " source INTEGER NOT NULL DEFAULT 0, machine_steps INTEGER NOT NULL DEFAULT 0," +
+            " rating REAL NOT NULL DEFAULT 0, rating_count INTEGER NOT NULL DEFAULT 0," +
+            " norm TEXT NOT NULL DEFAULT '', date TEXT NOT NULL DEFAULT ''"
+        /** Séparateur des étiquettes dans leur colonne (absent des titres et des étiquettes). */
+        const val TAG_SEP = "\n"
+
+        /** Schéma de la table : colonnes d'affichage à côté du JSON, jamais à la place. */
+        const val COLUMNS = "id TEXT PRIMARY KEY, title TEXT NOT NULL, json TEXT NOT NULL, updated INTEGER NOT NULL," +
+            " dedupe_key TEXT NOT NULL DEFAULT '', machine_steps INTEGER NOT NULL DEFAULT 0," +
+            " rating_count INTEGER NOT NULL DEFAULT 0, minutes INTEGER NOT NULL DEFAULT 0," +
+            " image TEXT NOT NULL DEFAULT '', category TEXT NOT NULL DEFAULT '', tags TEXT NOT NULL DEFAULT ''," +
+            " rating REAL NOT NULL DEFAULT 0, source INTEGER NOT NULL DEFAULT -1"
+
+        fun joinTags(r: Recipe): String = r.tags.joinToString(TAG_SEP)
+
+        fun splitTags(text: String): List<String> =
+            if (text.isEmpty()) emptyList() else text.split(TAG_SEP).filter { it.isNotBlank() }
     }
 
-    /** Bases migrées depuis la v1 : les colonnes ajoutées sont vides, on les remplit depuis le JSON. */
-    private fun migrateRows() {
-        val db = helper.writableDatabase
-        val ids = ArrayList<String>()
-        db.rawQuery("SELECT id FROM recipes WHERE dedupe_key = ''", null).use { c ->
-            while (c.moveToNext()) ids += c.getString(0)
-        }
-        if (ids.isEmpty()) return
-        db.beginTransaction()
-        try {
-            for (id in ids) {
-                val json = db.rawQuery("SELECT json FROM recipes WHERE id = ?", arrayOf(id)).use { c ->
-                    if (c.moveToFirst()) c.getString(0) else null
-                } ?: continue
-                val r = try {
-                    RecipeCodec.decode(json, RecipeSource.IMPORTED)
-                } catch (_: Exception) {
-                    null
-                } ?: continue
-                db.execSQL(
-                    "UPDATE recipes SET dedupe_key = ?, machine_steps = ?, rating_count = ? WHERE id = ?",
-                    arrayOf(r.duplicateKey(), r.machineSteps, r.ratingCount, id),
-                )
-            }
-            db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
-        }
-        Log.i("ToqueChef", "colonnes de dédoublonnage remplies : ${ids.size}")
+    fun load() = exec.execute {
+        // 1. La liste d'abord : une seule requête sur des colonnes, sans décoder de JSON.
+        loadIndexFromColumns()
+        // 2. Puis le reste, en fond : les recettes déjà en base depuis une version précédente
+        //    n'ont pas encore ces colonnes, on les remplit depuis le JSON par paquets.
+        backfillColumns()
+        // Index des mots pour la recherche : construit en fond, une fois la liste affichée.
+        index.ensurePostings()
+        notifyChanged()
+        backfillIngredients()
     }
 
     /** Remplit `ingredients_fts` s'il est vide (première ouverture après la migration v2). */
@@ -130,7 +168,13 @@ class RecipeRepo(private val context: Context) : IngredientIndex {
      * tablette d'1 Go, c'est ce qui a provoqué les OutOfMemoryError. Un échec mémoire conserve
      * l'index précédent au lieu de publier un catalogue vide.
      */
-    private fun rebuild() {
+    /**
+     * Construit l'index depuis les **colonnes** de la table, sans décoder une seule fiche JSON :
+     * c'est ce qui rend la liste disponible en quelques centaines de millisecondes, là où lire les
+     * 3 300 documents prenait des minutes sur la tablette du robot.
+     */
+    private fun loadIndexFromColumns() {
+        val started = SystemClock.uptimeMillis()
         val db = helper.readableDatabase
         val favs = HashSet<String>()
         db.rawQuery("SELECT id FROM favorites", null).use { c -> while (c.moveToNext()) favs += c.getString(0) }
@@ -138,29 +182,90 @@ class RecipeRepo(private val context: Context) : IngredientIndex {
             favorites.clear()
             favorites += favs
         }
-        try {
-            val builder = SearchIndex.Builder(this)
-            db.rawQuery("SELECT json FROM recipes", null).use { c ->
-                while (c.moveToNext()) {
+        // Les mots des titres ne sont pas indexés ici : 3 300 normalisations, c'est ce qui mettait
+        // plusieurs secondes. L'index des mots se construit après l'affichage (voir ensurePostings).
+        val builder = SearchIndex.Builder(this, withPostings = false)
+        var rows = 0
+        db.rawQuery("SELECT id, title, category, tags, image, minutes, source, machine_steps, rating, rating_count, norm, date FROM summary", null).use { c ->
+            while (c.moveToNext()) {
+                rows++
+                val id = c.getString(0)
+                val source = RecipeSource.values().getOrElse(c.getInt(6)) { RecipeSource.IMPORTED }
+                val norm = c.getString(10).ifEmpty { c.getString(1).lowercase() }
+                builder.addEntry(
+                    SearchIndex.Entry(
+                        id = id,
+                        title = c.getString(1),
+                        category = c.getString(2),
+                        tags = splitTags(c.getString(3)),
+                        favorite = id in favs,
+                        source = source,
+                        totalMinutes = c.getInt(5),
+                        image = c.getString(4),
+                        machineSteps = c.getInt(7),
+                        normTitle = norm,
+                        rating = c.getDouble(8),
+                        ratingCount = c.getInt(9),
+                        date = c.getString(11),
+                    ),
+                )
+            }
+        }
+        index = builder.build()
+        loaded = true
+        notifyChanged()
+        val read = SystemClock.uptimeMillis() - started
+        Log.i("ToqueChef", "liste : $rows lignes lues en $read ms, index prêt en ${SystemClock.uptimeMillis() - started} ms")
+    }
+
+    /**
+     * Remplit les colonnes d'affichage des recettes enregistrées par une version précédente, depuis
+     * leur JSON, par paquets de [BACKFILL_BATCH]. La liste est déjà utilisable : elle se complète
+     * (photos, durées, catégories) au fil des paquets. Une fiche illisible est marquée remplie pour
+     * ne pas être relue à chaque démarrage.
+     */
+    private fun backfillColumns() {
+        val db = helper.writableDatabase
+        val started = SystemClock.uptimeMillis()
+        var done = 0
+        var rounds = 0
+        while (rounds++ < MAX_BACKFILL_ROUNDS) {
+            val rows = ArrayList<Pair<String, String>>(BACKFILL_BATCH)
+            db.rawQuery("SELECT r.id, r.json FROM recipes r LEFT JOIN summary s ON s.id = r.id " +
+                "WHERE s.id IS NULL LIMIT $BACKFILL_BATCH", null).use { c ->
+                while (c.moveToNext()) rows += c.getString(0) to c.getString(1)
+            }
+            if (rows.isEmpty()) break
+            db.beginTransaction()
+            try {
+                for ((id, json) in rows) {
                     val r = try {
-                        RecipeCodec.decode(c.getString(0), RecipeSource.IMPORTED)
+                        RecipeCodec.decode(json, RecipeSource.IMPORTED)
                     } catch (_: Exception) {
                         null
                     }
-                    if (r == null) continue
-                    builder.add(r.copy(favorite = r.id in favs))
+                    if (r == null) {
+                        // Illisible : une ligne de liste minimale (titre déjà en base), pas de relecture.
+                        putSummary(db, id, title = "", category = "", tags = "", image = "", minutes = 0,
+                            source = RecipeSource.IMPORTED, machineSteps = 0, rating = 0.0, ratingCount = 0)
+                        continue
+                    }
+                    db.execSQL("UPDATE recipes SET dedupe_key = ?, machine_steps = ?, rating_count = ? WHERE id = ?",
+                        arrayOf(r.duplicateKey(), r.machineSteps, r.ratingCount, id))
+                    putSummary(db, id, r.title, r.category, joinTags(r), r.image, r.totalMinutes,
+                        r.source, r.machineSteps, r.rating, r.ratingCount)
                 }
+                db.setTransactionSuccessful()
+            } finally {
+                db.endTransaction()
             }
-            index = builder.build()
-        } catch (t: Throwable) {
-            // On ne remplace pas un index utilisable par rien : la réparation reste possible.
-            Log.e("ToqueChef", "index non reconstruit (${t.javaClass.simpleName}) : ${index.entries.size} recettes conservées")
+            done += rows.size
+            loadIndexFromColumns()
         }
-        loaded = true
-        notifyChanged()
+        if (done > 0) Log.i("ToqueChef", "colonnes d'affichage remplies : $done recettes en ${SystemClock.uptimeMillis() - started} ms")
     }
 
-    val count: Int get() = index.entries.size
+    val count: Int get() = index.size
 
     /** Lecture d'une recette (rapide : une seule ligne). */
     fun get(id: String): Recipe? {
@@ -177,13 +282,79 @@ class RecipeRepo(private val context: Context) : IngredientIndex {
 
     fun isFavorite(id: String): Boolean = synchronized(favorites) { id in favorites }
 
+    /**
+     * Dates de mise à jour du site pour une liste de recettes déjà en base, sans retélécharger ni
+     * relire les fiches : la liste sait ainsi trier « Récentes » dès la première synchro qui suit
+     * l'arrivée de cette colonne.
+     */
+    fun setDates(dates: Map<String, String>) {
+        if (dates.isEmpty()) return
+        exec.execute {
+            val db = helper.writableDatabase
+            db.beginTransaction()
+            try {
+                for ((id, date) in dates) {
+                    if (date.isEmpty()) continue
+                    db.execSQL("UPDATE summary SET date = ? WHERE id = ? AND date != ?", arrayOf(date, id, date))
+                }
+                db.setTransactionSuccessful()
+            } finally {
+                db.endTransaction()
+            }
+        }
+    }
+
+    /** La recette avec les adaptations de l'utilisateur (quantités et pesées corrigées). */
+    fun getAdjusted(id: String): Recipe? = get(id)?.let { it.adjusted(adjustmentsOf(it.id)) }
+
+    /** Adaptations de l'utilisateur pour cette recette. Conservées d'une synchronisation à l'autre. */
+    fun adjustmentsOf(id: String): RecipeAdjustments {
+        if (!adjustmentsLoaded) loadAdjustments()
+        return synchronized(adjustments) { adjustments[id] } ?: RecipeAdjustments()
+    }
+
+    private fun loadAdjustments() {
+        synchronized(adjustments) {
+            if (adjustmentsLoaded) return
+            helper.readableDatabase.rawQuery("SELECT id, json FROM adjustments", null).use { c ->
+                while (c.moveToNext()) {
+                    val a = RecipeAdjustments.decode(c.getString(1))
+                    if (!a.isEmpty) adjustments[c.getString(0)] = a
+                }
+            }
+            adjustmentsLoaded = true
+        }
+    }
+
+    private val adjustedListeners = ArrayList<(String) -> Unit>()
+
+    /** Adaptations d'une recette changées (page de la recette) ; rappel sur le fil principal. */
+    fun onAdjusted(l: (String) -> Unit): () -> Unit {
+        synchronized(adjustedListeners) { adjustedListeners += l }
+        return { synchronized(adjustedListeners) { adjustedListeners -= l } }
+    }
+
+    fun setAdjustments(id: String, a: RecipeAdjustments) {
+        if (!adjustmentsLoaded) loadAdjustments()
+        synchronized(adjustments) { if (a.isEmpty) adjustments.remove(id) else adjustments[id] = a }
+        main.post { for (l in synchronized(adjustedListeners) { ArrayList(adjustedListeners) }) l(id) }
+        exec.execute {
+            val db = helper.writableDatabase
+            if (a.isEmpty) db.delete("adjustments", "id = ?", arrayOf(id))
+            else db.insertWithOnConflict("adjustments", null, ContentValues().apply {
+                put("id", id)
+                put("json", a.encode())
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+        }
+    }
+
     fun setFavorite(id: String, favorite: Boolean) {
         synchronized(favorites) { if (favorite) favorites += id else favorites -= id }
         exec.execute {
             val db = helper.writableDatabase
             if (favorite) db.execSQL("INSERT OR IGNORE INTO favorites (id) VALUES (?)", arrayOf(id))
             else db.execSQL("DELETE FROM favorites WHERE id = ?", arrayOf(id))
-            rebuild()
+            loadIndexFromColumns()
         }
     }
 
@@ -200,6 +371,7 @@ class RecipeRepo(private val context: Context) : IngredientIndex {
         db.beginTransaction()
         try {
             db.delete("recipes", null, null)
+            db.delete("summary", null, null)
             val now = System.currentTimeMillis()
             for (r in recipes) {
                 val v = ContentValues()
@@ -207,14 +379,60 @@ class RecipeRepo(private val context: Context) : IngredientIndex {
                 v.put("title", r.title)
                 v.put("json", RecipeCodec.encode(r.copy(favorite = false)))
                 v.put("updated", now)
+                putColumns(v, r)
                 db.insertWithOnConflict("recipes", null, v, SQLiteDatabase.CONFLICT_REPLACE)
+                putSummary(db, r)
                 if (r.favorite) db.execSQL("INSERT OR IGNORE INTO favorites (id) VALUES (?)", arrayOf(r.id))
             }
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()
         }
-        rebuild()
+        loadIndexFromColumns()
+    }
+
+    /** Écrit la ligne de liste (table `summary`) : c'est elle que le démarrage lit. */
+    private fun putSummary(
+        db: SQLiteDatabase, id: String, title: String, category: String, tags: String, image: String,
+        minutes: Int, source: RecipeSource, machineSteps: Int, rating: Double, ratingCount: Int, date: String = "",
+    ) {
+        db.insertWithOnConflict("summary", null, ContentValues().apply {
+            put("id", id)
+            put("title", title)
+            put("category", category)
+            put("tags", tags)
+            put("image", image)
+            put("minutes", minutes)
+            put("source", source.ordinal)
+            put("machine_steps", machineSteps)
+            put("rating", rating)
+            put("rating_count", ratingCount)
+            // Un titre sans lettre latine se normalise en chaîne vide : on garde alors le titre en
+            // minuscules, sinon la ligne serait reprise indéfiniment par le remplissage.
+            put("norm", TextNorm.normalize(title).ifEmpty { title.lowercase() })
+            put("date", date)
+        }, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    /** La même ligne, depuis une fiche complète. */
+    private fun putSummary(db: SQLiteDatabase, r: Recipe) =
+        putSummary(db, r.id, r.title, r.category, joinTags(r), r.image, r.totalMinutes, r.source,
+            r.machineSteps, r.rating, r.ratingCount, r.date)
+
+    /**
+     * Les colonnes que la liste lit au démarrage, écrites en une fois avec la ligne. Les garder à
+     * jour ici évite de relire le JSON plus tard ([backfillColumns] ne concerne que l'existant).
+     */
+    private fun putColumns(v: ContentValues, r: Recipe) {
+        v.put("dedupe_key", r.duplicateKey())
+        v.put("machine_steps", r.machineSteps)
+        v.put("rating_count", r.ratingCount)
+        v.put("minutes", r.totalMinutes)
+        v.put("image", r.image)
+        v.put("category", r.category)
+        v.put("tags", joinTags(r))
+        v.put("source", r.source.ordinal)
+        v.put("rating", r.rating)
     }
 
     /**
@@ -238,10 +456,9 @@ class RecipeRepo(private val context: Context) : IngredientIndex {
                     v.put("title", r.title)
                     v.put("json", RecipeCodec.encode(r.copy(favorite = false)))
                     v.put("updated", now)
-                    v.put("dedupe_key", r.duplicateKey())
-                    v.put("machine_steps", r.machineSteps)
-                    v.put("rating_count", r.ratingCount)
+                    putColumns(v, r)
                     db.insertWithOnConflict("recipes", null, v, SQLiteDatabase.CONFLICT_REPLACE)
+                    putSummary(db, r)
                     // Ingrédients hors mémoire : le FTS sert la recherche « par ingrédients ».
                     db.delete("ingredients_fts", "recipe_id = ?", arrayOf(r.id))
                     db.execSQL("INSERT INTO ingredients_fts (recipe_id, text) VALUES (?, ?)", arrayOf(r.id, ingredientText(r)))
@@ -253,7 +470,7 @@ class RecipeRepo(private val context: Context) : IngredientIndex {
             for (r in added) index.append(r)
             if (added.isNotEmpty()) notifyChanged()
             if (changed) {
-                if (rebuild) rebuild() else pendingRebuild = true
+                if (rebuild) loadIndexFromColumns() else pendingRebuild = true
             }
         }.get()
     }
@@ -263,7 +480,7 @@ class RecipeRepo(private val context: Context) : IngredientIndex {
         exec.submit {
             if (pendingRebuild) {
                 pendingRebuild = false
-                rebuild()
+                loadIndexFromColumns()
             }
         }.get()
     }
@@ -333,13 +550,13 @@ class RecipeRepo(private val context: Context) : IngredientIndex {
             } finally {
                 db.endTransaction()
             }
-            if (rebuild) rebuild()
+            if (rebuild) loadIndexFromColumns()
         }.get()
     }
 
     /** Recharge l'index de recherche (après des mises à jour sans [rebuild]). */
     fun refresh() {
-        exec.submit { rebuild() }.get()
+        exec.submit { loadIndexFromColumns() }.get()
     }
 
     /**
@@ -394,7 +611,7 @@ class RecipeRepo(private val context: Context) : IngredientIndex {
             db.endTransaction()
         }
         if (drop.isNotEmpty()) {
-            rebuild()
+            loadIndexFromColumns()
             notifyChanged()
         }
     }.get()
@@ -427,7 +644,7 @@ class RecipeRepo(private val context: Context) : IngredientIndex {
     /** « Réparer le catalogue » : remplit le FTS s'il est vide, puis reconstruit l'index. */
     fun repairCatalogue() = exec.submit {
         backfillIngredients()
-        rebuild()
+        loadIndexFromColumns()
     }.get()
 
     /**

@@ -79,6 +79,10 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
         val entries = entriesById.values.toList()
         if (entries.isEmpty()) return LidlSync.Report(false, tr("Aucune recette reçue du serveur"))
 
+        // Les dates de mise à jour de toute la liste, sans retélécharger les fiches : elles servent
+        // au tri « Récentes », et les fiches déjà en base n'en avaient pas.
+        repo.setDates(entries.associate { McOnline.toqueId(it.apiId) to it.updated })
+
         // 2. Fiches nouvelles ou modifiées ; pour les autres, seuls l'auteur et la note sont mis à jour.
         val present = repo.ids()
         val todo = entries.filter { e ->
@@ -106,7 +110,9 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
                     get(McOnline.recipeUrl(e.apiId), language),
                     prefs.deviceTarget,
                 )
-                if (r != null) batch += r
+                // La date de mise à jour vient de la liste du site (elle a servi à décider qu'il
+                // fallait retélécharger) : on la garde pour trier les recettes par date.
+                if (r != null) batch += r.copy(date = e.updated)
                 index[e.apiId.toString()] = e.stamp
                 inARow = 0
             } catch (ex: IOException) {

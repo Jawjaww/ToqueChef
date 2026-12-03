@@ -25,6 +25,7 @@ import app.toquechef.core.machine.MachineEvent
 import app.toquechef.core.machine.SafetyPolicy
 import app.toquechef.core.machine.Snapshot
 import app.toquechef.core.protocol.Mcc
+import app.toquechef.core.recipes.PermittedSetting
 import app.toquechef.core.recipes.Recipe
 import app.toquechef.core.recipes.Step
 import app.toquechef.core.recipes.StepMachine
@@ -737,6 +738,19 @@ class CookScreen(
                 render()
             }
             return
+        }
+        // Réglage refusé par la sécurité : quand une baisse honnête existe (vitesse, température ou
+        // durée au-dessus du permis), la proposer d'un appui plutôt que de renvoyer au mode manuel.
+        if (violations.isNotEmpty()) {
+            val fixed = PermittedSetting.of(m)
+            if (fixed != null) {
+                secondary(tr("Cuisiner avec %s", PermittedSetting.changes(m, fixed)), Icon.Kind.WRENCH) {
+                    GuidedProgress.setAdjustment(a.prefs, index, fixed)
+                    adjustments[index] = fixed
+                    reviewed += index
+                    render()
+                }
+            }
         }
         primary(
             if (isStopped) tr("Relancer") else tr("Démarrer la cuisson"),

@@ -174,13 +174,13 @@ class HomeScreen(a: MainActivity) : Screen(a) {
         val repo = a.app.recipes
         val n = repo.count
         recipesSub.text = when {
+            n > 0 -> tr("%d recettes Lidl", n)
             !repo.loaded -> tr("Chargement…")
-            n == 0 -> tr("Aucune recette Lidl pour l'instant")
-            else -> tr("%d recettes Lidl", n)
+            else -> tr("Aucune recette Lidl pour l'instant")
         }
         settingsSub.text = a.prefs.mode.label
         val guided = a.prefs.guidedRecipe
-        val title = if (guided.isEmpty()) null else repo.index.entries.firstOrNull { it.id == guided }?.title
+        val title = if (guided.isEmpty()) null else repo.index.find(guided)?.title
         resumeCard.visibility = if (title != null) View.VISIBLE else View.GONE
         if (title != null) {
             val total = a.app.recipes.get(guided)?.steps?.size ?: 0

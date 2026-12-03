@@ -12,7 +12,7 @@ class Icon(private val context: Context, var kind: Kind, color: Int) : View(cont
     enum class Kind {
         BACK, SEARCH, PLAY, PAUSE, STOP, THERMO, SPEED, CLOCK, REVERSE, SCALE, BOOK, STAR, STAR_FILLED,
         SETTINGS, PLUS, MINUS, CHECK, CLOSE, KNEAD, STEAM, FLAME, BOLT, SYNC, LID, WARNING, HOME, WHISK, EGG,
-        CHEVRON, LINK, INFO, POT, TIMER, BLADE, MENU, CHEF_HAT, WRENCH, EGG_MOLLET, EGG_COQUE, PIZZA, NAPOLI,
+        CHEVRON, LINK, INFO, POT, TIMER, BLADE, MENU, FILTER, CHEF_HAT, WRENCH, EGG_MOLLET, EGG_COQUE, PIZZA, NAPOLI,
     }
 
     var color: Int = color
@@ -280,6 +280,12 @@ class Icon(private val context: Context, var kind: Kind, color: Int) : View(cont
                 canvas.drawLine(4f, 6f, 20f, 6f, stroke)
                 canvas.drawLine(4f, 12f, 20f, 12f, stroke)
                 canvas.drawLine(4f, 18f, 20f, 18f, stroke)
+            }
+            // Entonnoir : trois traits qui se resserrent, le pictogramme habituel d'un filtre.
+            Kind.FILTER -> {
+                canvas.drawLine(4.5f, 6.5f, 19.5f, 6.5f, stroke)
+                canvas.drawLine(7f, 12f, 17f, 12f, stroke)
+                canvas.drawLine(10f, 17.5f, 14f, 17.5f, stroke)
             }
             Kind.CHEF_HAT -> {
                 p.moveTo(5f, 11f); p.cubicTo(2f, 7f, 5f, 3f, 9f, 5f)

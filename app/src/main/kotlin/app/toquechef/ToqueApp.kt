@@ -10,6 +10,7 @@ import android.os.Process
 import app.toquechef.core.i18n.I18n
 import app.toquechef.machine.MachineClient
 import app.toquechef.recipes.RecipeRepo
+import app.toquechef.recipes.Reviews
 import app.toquechef.ui.MainActivity
 import java.util.Locale
 
@@ -20,6 +21,7 @@ class ToqueChefApp : Application() {
         private set
     val machine: MachineClient by lazy { MachineClient(this) }
     val recipes: RecipeRepo by lazy { RecipeRepo(this) }
+    val reviews: Reviews by lazy { Reviews(this) }
 
     override fun onCreate() {
         super.onCreate()
