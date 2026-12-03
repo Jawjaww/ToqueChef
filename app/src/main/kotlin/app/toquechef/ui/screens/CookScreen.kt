@@ -31,6 +31,7 @@ import app.toquechef.core.recipes.Step
 import app.toquechef.core.recipes.StepDurations
 import app.toquechef.core.recipes.StepMachine
 import app.toquechef.core.recipes.StepProgram
+import app.toquechef.core.robot.RecipeCompat
 import app.toquechef.ui.HoldButton
 import app.toquechef.ui.Icon
 import app.toquechef.ui.ImageLoader
@@ -655,6 +656,15 @@ class CookScreen(
             )
         }
 
+        // Ce que la machine ne sait pas faire n'est pas un réglage à corriger : c'est dit tel quel.
+        val compat = RecipeCompat.stepReason(m)
+        if (compat != null) {
+            details.addView(
+                Ui.text(c, compat, 20f, Ui.WARN).apply { setLineSpacing(0f, 1.1f) },
+                Ui.lp(t = 8),
+            )
+        }
+
         val violations = m.violations()
         if (violations.isNotEmpty()) {
             details.addView(
@@ -707,7 +717,8 @@ class CookScreen(
         val isStopped = stoppedStep == index
         val needsReview = step.needsReview && index !in reviewed && !adjustments.containsKey(index)
         val violations = m?.violations().orEmpty()
-        val blocked = violations.isNotEmpty() || (needsReview && violations.isEmpty())
+        val blocked = violations.isNotEmpty() || (needsReview && violations.isEmpty()) ||
+            (m != null && RecipeCompat.stepReason(m) != null)
 
         if (s.hasFault) {
             addDetail(tr("Alerte machine"), Ui.DANGER)
