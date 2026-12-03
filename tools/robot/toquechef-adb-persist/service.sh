@@ -10,7 +10,11 @@
 #   - un seul superviseur à la fois (verrou par pid) ;
 #   - l'écoute est vérifiée en état LISTEN, pas sur la simple présence du port :
 #     un socket mort en TIME_WAIT faisait croire à tort qu'adbd tournait ;
-#   - le Wi-Fi est réveillé et réactivé s'il perd son adresse ;
+#   - le Wi-Fi est réveillé et réactivé s'il perd son adresse, par crans de plus en
+#     plus forts (un simple « svc wifi enable » ne suffit pas quand le bail DHCP est
+#     perdu : il faut couper puis rallumer pour forcer une réassociation) ;
+#   - le réveil de l'écran déclenche une vérification immédiate : quand on revient
+#     devant le robot, l'ADB est déjà là ;
 #   - toute perte de port, d'écoute ou de contrôle relance la brique concernée.
 trap '' HUP
 
@@ -43,6 +47,31 @@ adbd_listening() {
     grep -Eq ':15B3[[:space:]]+[0-9A-Fa-f:]+[[:space:]]+0A[[:space:]]' "$f" && return 0
   done
   return 1
+}
+
+# L'écran est-il allumé ? « mWakefulness=Awake » est stable sur ce robot.
+screen_awake() {
+  dumpsys power 2>/dev/null | grep -q 'mWakefulness=Awake'
+}
+
+# Perte d'adresse IP : chaque cran est plus fort que le précédent, et on repart au
+# premier cran dès que l'adresse revient (voir la boucle).
+recover_wifi() {
+  case "$1" in
+    1) log_msg "Wi-Fi sans adresse : réactivation (1)"
+       svc wifi enable 2>/dev/null ;;
+    2) log_msg "Wi-Fi sans adresse : cycle Wi-Fi (2)"
+       svc wifi disable 2>/dev/null
+       sleep 4
+       svc wifi enable 2>/dev/null ;;
+    3) log_msg "Wi-Fi sans adresse : supplicant relancé (3)"
+       setprop ctl.restart wpa_supplicant 2>/dev/null
+       sleep 4
+       svc wifi disable 2>/dev/null
+       sleep 2
+       svc wifi enable 2>/dev/null ;;
+    *) [ "$1" -eq 4 ] && log_msg "Wi-Fi perdu : intervention nécessaire (câble USB ou interrupteur)" ;;
+  esac
 }
 
 restart_adbd() {
@@ -127,31 +156,47 @@ fi
 # Persistent supervisor. It never exits, so Magisk keeps this process.
 ticks=0
 wifi_retries=0
+was_awake=1
 while true; do
   sleep 10
   ticks=$((ticks + 1))
+  force=0
 
   # La politique de veille Wi-Fi peut être remise à zéro par le système : on la
   # réaffirme régulièrement, c'est gratuit.
   settings put global wifi_sleep_policy 2 2>/dev/null
 
+  # Écran rallumé : quelqu'un est devant le robot, on refait le point tout de suite
+  # au lieu d'attendre le tour suivant.
+  awake=0
+  screen_awake && awake=1
+  if [ "$awake" = 1 ] && [ "$was_awake" = 0 ]; then
+    log_msg "écran rallumé : vérification immédiate"
+    force=1
+  fi
+  was_awake=$awake
+
   if [ "$(getprop service.adb.tcp.port)" != "5555" ]; then
     restart_adbd "port 5555 restauré"
-    continue
   fi
 
   if ! adbd_listening; then
     restart_adbd "aucun écouteur en LISTEN sur 5555"
-    continue
   fi
 
-  # Wi-Fi sans adresse : on le réveille, au plus une fois par minute.
-  if [ -z "$(wifi_ip)" ]; then
-    if [ $((ticks % 6)) -eq 0 ]; then
+  # Wi-Fi sans adresse : montée en force, un cran toutes les 30 s (ou tout de suite
+  # au réveil de l'écran), et retour au premier cran dès que l'adresse revient.
+  ip=$(wifi_ip)
+  if [ -z "$ip" ]; then
+    if [ "$force" = 1 ] || [ $((ticks % 3)) -eq 0 ]; then
       wifi_retries=$((wifi_retries + 1))
-      log_msg "Wi-Fi sans adresse : réactivation ($wifi_retries)"
-      svc wifi enable 2>/dev/null
+      recover_wifi "$wifi_retries"
     fi
+  elif [ "$wifi_retries" -gt 0 ]; then
+    log_msg "Wi-Fi revenu (IP $ip) après $wifi_retries tentative(s)"
+    wifi_retries=0
+    # adbd peut être resté accroché à l'ancienne adresse : on le relance une fois.
+    adbd_listening || restart_adbd "IP $ip retrouvée"
   fi
 
   if [ -n "$CONTROL_PID" ] && ! kill -0 "$CONTROL_PID" 2>/dev/null; then

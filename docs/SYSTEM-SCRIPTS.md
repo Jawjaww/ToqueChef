@@ -26,6 +26,13 @@ Source : [tools/robot/toquechef-adb-persist/](../tools/robot/toquechef-adb-persi
   jamais `dhcp.wlan0.ipaddress`, vide sur ce robot) ;
 - il force `service.adb.tcp.port=5555` et redémarre `adbd` ;
 - il reste au premier plan et vérifie toutes les 10 s que le port 5555 écoute ;
+- **le réveil de l'écran déclenche une vérification immédiate** (`mWakefulness=Awake` dans
+  `dumpsys power`) : quand on revient devant le robot, l'ADB est déjà là ;
+- **le Wi-Fi sans adresse remonte par crans**, un toutes les 30 s : `svc wifi enable`,
+  puis coupure/rallumage du Wi-Fi (le seul moyen de forcer un nouveau bail DHCP), puis
+  redémarrage du supplicant, puis une ligne de journal qui demande une intervention
+  (câble USB ou interrupteur). Le compteur repart à zéro dès que l'adresse revient, et
+  `adbd` est relancé à ce moment-là s'il ne réécoute pas ;
 - il expose un **contrôle local** sur le port TCP 5556, protégé par un token généré à
   l'installation ; commande `restart-adbd` (et `status`), utile quand le port 5555 est
   ouvert mais que le protocole ADB est bloqué ;
