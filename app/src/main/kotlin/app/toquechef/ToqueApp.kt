@@ -22,6 +22,7 @@ class ToqueChefApp : Application() {
     val machine: MachineClient by lazy { MachineClient(this) }
     val recipes: RecipeRepo by lazy { RecipeRepo(this) }
     val reviews: Reviews by lazy { Reviews(this) }
+    val timers: KitchenTimers by lazy { KitchenTimers(this) }
 
     override fun onCreate() {
         super.onCreate()

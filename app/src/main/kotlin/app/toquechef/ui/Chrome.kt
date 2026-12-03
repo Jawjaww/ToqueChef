@@ -70,6 +70,8 @@ abstract class Screen(val a: MainActivity) {
     open fun onHide() {}
     open fun onSnapshot(s: Snapshot) {}
     open fun onEvent(e: MachineEvent) {}
+    /** Un minuteur de cuisine a changé d'état (démarré, arrêté, sonné) ; appelé aussi chaque seconde. */
+    open fun onTimersChanged() {}
     open fun canLeave(): Boolean = true
 }
 
@@ -590,18 +592,25 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
     private val total = Ui.text(a, "", 24f, T.BAR_MUTED, Ui.MEDIUM)
     /** « Fin à 11:20 », ou l'état quand le programme est en pause / terminé. */
     private val end = Ui.text(a, "", 20f, T.BAR_MUTED, Ui.MEDIUM)
+    private val timerLabel = ScrollingLabel(a, 22f, T.BAR_TEXT, Ui.BOLD)
+    private val timerClock = Ui.text(a, "", 30f, T.BAR_TEXT, Ui.BOLD)
     private val chips = Ui.horizontal(a)
     // Sur la barre sombre, l'impulsion est bleue et la température orange, comme la maquette.
     private val speedChip = Ui.chip(a, "", Icon.Kind.SPEED, T.BAR_TEXT, T.BAR_CHIP_BG, size = 20f)
     private val tempChip = Ui.chip(a, "", Icon.Kind.THERMO, T.BAR_TEXT, T.BAR_CHIP_BG, size = 20f)
     // Même pictogramme que la page, retourné : le sens inverse se lit partout de la même façon.
     private val dirChip = Ui.chip(a, tr("Inverse"), Icon.Kind.SYNC, T.BAR_TEXT, T.BAR_CHIP_BG, size = 20f, flip = true)
+    /** Minuteur de cuisine qui tourne pendant un programme : un chiffre, à côté de « Fin à ». */
+    private val timerChip = Ui.chip(a, "", Icon.Kind.TIMER, T.BAR_TEXT, T.BAR_CHIP_BG, size = 20f)
     private val endFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
     private val pauseBtn: LinearLayout
     private val stopBtn: LinearLayout
     private val okBtn: LinearLayout
     private val faultText = Ui.text(a, "", 20f, Ui.DANGER, Ui.MEDIUM)
     private var last: Snapshot? = null
+    /** Rangée affichée quand aucun programme ne tourne mais qu'un minuteur de cuisine est actif. */
+    private val timerRow = Ui.horizontal(a, Gravity.CENTER_VERTICAL)
+    private val timerBtn: LinearLayout
     /** Minuteur de fermeture automatique de la barre en état terminé. */
     private var endTimer: Runnable? = null
 
@@ -621,6 +630,8 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
         chips.addView(speedChip, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
         chips.addView(tempChip, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
         chips.addView(dirChip, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
+        chips.addView(timerChip, Ui.lp(Ui.WRAP, Ui.WRAP, l = 4))
+        timerChip.visibility = View.GONE
         left.addView(chips, Ui.lp(Ui.MATCH, Ui.WRAP, t = 4))
         jobRow.addView(left, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         // Temps écoulé et heure de fin au centre de la barre.
@@ -646,6 +657,19 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
         jobRow.addView(stopBtn, Ui.lp(Ui.WRAP, Ui.WRAP, l = 10))
         jobRow.addView(okBtn, Ui.lp(Ui.WRAP, Ui.WRAP, l = 10))
         addView(jobRow, Ui.flp(Ui.MATCH, Ui.WRAP))
+
+        // --- minuteur de cuisine seul : la bande est libre, elle lui appartient.
+        timerRow.setPadding(Ui.u(22), Ui.u(8), Ui.u(18), Ui.u(8))
+        timerRow.addView(Icon(a, Icon.Kind.TIMER, T.BAR_TEXT), LinearLayout.LayoutParams(Ui.u(28), Ui.u(28)).apply { rightMargin = Ui.u(12) })
+        timerRow.addView(timerLabel, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        timerRow.addView(timerClock, Ui.lp(Ui.WRAP, Ui.WRAP, r = 12))
+        timerBtn = Ui.button(a, tr("Arrêter"), Ui.Style.GHOST, Icon.Kind.STOP, height = 60) { stopKitchenTimer() }
+        timerBtn.background = Ui.round(T.CLEAR, 30f, T.BAR_BORDER, 1.5f)
+        (timerBtn.getChildAt(0) as Icon).color = T.BAR_TEXT
+        (timerBtn.getChildAt(1) as TextView).setTextColor(T.BAR_TEXT)
+        timerRow.addView(timerBtn)
+        timerRow.visibility = View.GONE
+        addView(timerRow, Ui.flp(Ui.MATCH, Ui.WRAP))
         // Toute la zone d'information reste tactile, mais elle n'est pas une cible de molette :
         // seuls Pause, Stop et OK doivent recevoir le curseur sur la barre machine.
         jobRow.isClickable = true
@@ -661,6 +685,51 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
         })
         addView(faultRow, Ui.flp(Ui.MATCH, Ui.WRAP))
         visibility = View.GONE
+    }
+
+    /**
+     * La part « minuteur de cuisine » de la barre. Appelée à chaque trame de la base (100 ms) et à
+     * chaque seconde par [MainActivity], parce qu'un minuteur compte même quand la machine dort.
+     *
+     * - programme en cours : une pastille à côté de « Fin à » ;
+     * - bande libre : la rangée entière (libellé, décompte, Arrêter / OK).
+     */
+    fun refreshTimer() {
+        val timers = a.app.timers
+        val ringing = timers.ringing
+        val t = ringing.firstOrNull() ?: timers.running.firstOrNull()
+        val fault = faultRow.visibility == View.VISIBLE
+        val job = jobRow.visibility == View.VISIBLE
+        val free = !job && !fault
+
+        timerChip.visibility = if (t != null && !free) View.VISIBLE else View.GONE
+        timerRow.visibility = if (t != null && free) View.VISIBLE else View.GONE
+
+        if (t == null) {
+            if (!fault && !job) visibility = View.GONE
+            return
+        }
+        val clock = if (ringing.isNotEmpty()) tr("Terminé") else Ui.clock(t.remaining(timers.now()))
+        if (free) {
+            timerLabel.show(t.label)
+            timerClock.text = clock
+            timerClock.setTextColor(if (ringing.isNotEmpty()) Ui.OK else T.BAR_TEXT)
+            setTimerButton(if (ringing.isNotEmpty()) tr("OK") else tr("Arrêter"))
+        } else {
+            Ui.chipText(timerChip).text = if (ringing.isNotEmpty()) tr("Sonné") else clock
+        }
+        visibility = View.VISIBLE
+    }
+
+    private fun setTimerButton(label: String) {
+        (timerBtn.getChildAt(1) as? TextView)?.text = label
+        (timerBtn.getChildAt(0) as? Icon)?.set(if (label == tr("OK")) Icon.Kind.CHECK else Icon.Kind.STOP)
+    }
+
+    private fun stopKitchenTimer() {
+        val timers = a.app.timers
+        val t = timers.ringing.firstOrNull() ?: timers.running.firstOrNull() ?: return
+        timers.stop(t.id)
     }
 
     private fun onPause() {
@@ -680,13 +749,16 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
         last = s
         val st = s.state
         val showJob = s.jobActive || s.turboActive
-        visibility = if (showJob || s.hasFault) View.VISIBLE else View.GONE
-        faultRow.visibility = if (s.hasFault) View.VISIBLE else View.GONE
-        jobRow.visibility = if (!s.hasFault && showJob) View.VISIBLE else View.GONE
         if (s.hasFault) {
             faultText.text = s.faultMessage
-            return
+            faultRow.visibility = View.VISIBLE
+            jobRow.visibility = View.GONE
+        } else {
+            faultRow.visibility = View.GONE
+            jobRow.visibility = if (showJob) View.VISIBLE else View.GONE
         }
+        refreshTimer()
+        if (s.hasFault) return
         if (!showJob) return
         if (s.turboActive) {
             label.show("Turbo")

@@ -70,6 +70,7 @@ class MainActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
     private var unsubscribe: (() -> Unit)? = null
     private var unsubscribeEvents: (() -> Unit)? = null
+    private var unsubscribeTimers: (() -> Unit)? = null
     private var tone: ToneGenerator? = null
     private var toastView: TextView? = null
     var knobListener: ((KeyEvent) -> Unit)? = null
@@ -192,6 +193,8 @@ class MainActivity : Activity() {
             tone = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 85)
         } catch (_: RuntimeException) {
         }
+        // Un minuteur de cuisine qui arrive à zéro prévient, quel que soit l'écran.
+        app.timers.onRing = { chime(3) }
 
         app.machine.connect()
         app.recipes.load()
@@ -230,6 +233,13 @@ class MainActivity : Activity() {
             }
         }
         unsubscribeEvents = app.machine.onEvent { e -> onMachineEvent(e) }
+        // Un minuteur de cuisine compte même quand la machine dort : la barre se rafraîchit à la
+        // seconde, et l'écran courant peut en dépendre (bouton d'étape à la main).
+        unsubscribeTimers = app.timers.listen {
+            machineBar.refreshTimer()
+            applyMachineBarVisibility()
+            stack.lastOrNull()?.onTimersChanged()
+        }
         topBar.startClock()
     }
 
@@ -320,6 +330,7 @@ class MainActivity : Activity() {
         knobListener = null
         unsubscribe?.invoke()
         unsubscribeEvents?.invoke()
+        unsubscribeTimers?.invoke()
         topBar.stopClock()
         super.onStop()
     }
@@ -404,7 +415,9 @@ class MainActivity : Activity() {
     }
 
     private fun applyMachineBarVisibility() {
-        if (stack.lastOrNull()?.hideMachineBar != false) machineBar.visibility = View.GONE
+        // Les écrans qui ne pilotent pas la machine masquent la barre — sauf si un minuteur de
+        // cuisine tourne : il doit rester visible partout, c'est tout son intérêt.
+        if (stack.lastOrNull()?.hideMachineBar != false && !app.timers.active) machineBar.visibility = View.GONE
     }
 
     private fun show(s: Screen) {

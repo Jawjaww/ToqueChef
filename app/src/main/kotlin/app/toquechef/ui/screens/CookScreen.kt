@@ -28,6 +28,7 @@ import app.toquechef.core.protocol.Mcc
 import app.toquechef.core.recipes.PermittedSetting
 import app.toquechef.core.recipes.Recipe
 import app.toquechef.core.recipes.Step
+import app.toquechef.core.recipes.StepDurations
 import app.toquechef.core.recipes.StepMachine
 import app.toquechef.core.recipes.StepProgram
 import app.toquechef.ui.HoldButton
@@ -89,6 +90,10 @@ class CookScreen(
     private var finishedStep = -1
     /** Étape machine arrêtée : elle propose « Relancer » et n'est pas cochée. */
     private var stoppedStep = -1
+    /** Bouton du minuteur d'une étape à la main : son étiquette se met à jour chaque seconde. */
+    private var timerButtonText: TextView? = null
+    /** Dernier état de minuteur affiché, pour ne reconstruire les boutons qu'au changement. */
+    private var timersKey = ""
     private var reconciled = false
     private var rendering = false
     private var renderedIndex = -1
@@ -387,6 +392,7 @@ class CookScreen(
     }
 
     private fun completeCurrent() {
+        a.app.timers.stopWith(handTimerLabel(index))
         markDone(index)
         stoppedStep = -1
         render()
@@ -719,6 +725,7 @@ class CookScreen(
             return
         }
         if (m == null) {
+            handTimerAction(step)
             primary(tr("Étape faite"), Icon.Kind.CHECK, true) { completeCurrent() }
             return
         }
@@ -757,6 +764,54 @@ class CookScreen(
             Icon.Kind.PLAY,
             !blocked,
         ) { launch() }
+    }
+
+    /**
+     * Étape à la main : un minuteur de cuisine, avec la durée lue dans le texte de l'étape
+     * (« laisser reposer 30 min »). La machine ne fait rien, mais le temps compte.
+     */
+    private fun handTimerAction(step: Step) {
+        timerButtonText = null
+        val timers = a.app.timers
+        val label = handTimerLabel(index)
+        val ringing = timers.ringing.firstOrNull { it.label == label }
+        val running = timers.runningWith(label)
+        when {
+            ringing != null -> secondary(tr("Minuteur sonné · OK"), Icon.Kind.CHECK) { timers.stop(ringing.id) }
+            running != null -> {
+                val b = secondary(timerButtonLabel(running), Icon.Kind.TIMER) { timers.stop(running.id) }
+                timerButtonText = b.getChildAt(1) as? TextView
+            }
+            else -> {
+                val seconds = StepDurations.find(step.text) ?: return
+                secondary(tr("Minuteur de %s", StepDurations.label(seconds)), Icon.Kind.TIMER) {
+                    timers.start(label, seconds * 1000L)
+                    a.chime(1)
+                    timersKey = ""
+                    render()
+                }
+            }
+        }
+    }
+
+    private fun handTimerLabel(i: Int): String = tr("Étape %d", i + 1)
+
+    private fun timerButtonLabel(t: app.toquechef.core.time.KitchenTimer): String =
+        tr("Minuteur · %s · arrêter", Ui.clock(t.remaining(a.app.timers.now())))
+
+    override fun onTimersChanged() {
+        if (recipe.steps.getOrNull(index)?.machine != null) return
+        val timers = a.app.timers
+        val label = handTimerLabel(index)
+        val key = "${index}|${timers.runningWith(label)?.id ?: -1}|${timers.ringing.any { it.label == label }}"
+        if (key != timersKey) {
+            timersKey = key
+            buildAction()
+            view.post { if (a.current === this@CookScreen) a.knobTargetsChanged() }
+        } else {
+            val t = timers.runningWith(label) ?: return
+            timerButtonText?.text = timerButtonLabel(t)
+        }
     }
 
     /** Pastille Turbo seule, décalée vers le haut ; compteur sous le mot « Impulsion ». */
@@ -882,11 +937,10 @@ class CookScreen(
         return b
     }
 
-    private fun secondary(label: String, icon: Icon.Kind, onClick: () -> Unit) {
-        actionBox.addView(
-            Ui.button(c, label, Ui.Style.SECONDARY, icon, height = 52, textSize = 20f) { onClick() },
-            LinearLayout.LayoutParams(Ui.MATCH, Ui.u(52)).apply { topMargin = Ui.u(12) },
-        )
+    private fun secondary(label: String, icon: Icon.Kind, onClick: () -> Unit): LinearLayout {
+        val b = Ui.button(c, label, Ui.Style.SECONDARY, icon, height = 52, textSize = 20f) { onClick() }
+        actionBox.addView(b, LinearLayout.LayoutParams(Ui.MATCH, Ui.u(52)).apply { topMargin = Ui.u(12) })
+        return b
     }
 
     private fun updateNavigation() {
