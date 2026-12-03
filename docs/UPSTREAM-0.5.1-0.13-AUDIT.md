@@ -1,16 +1,18 @@
-# Audit amont v0.5.1 → v0.11.0 et écart du fork
+# Audit amont v0.5.1 → v0.13.0 et écart du fork
 
 ## Méthode
 
 - Base commune : `v0.5.1` (`fd5661b`).
-- Fork actuel : `0.6.37`, HEAD `02e888d`, 293 commits hors merge.
-- Amont : `v0.11.0` (`1d27462`), 149 commits hors merge, 206 avec les merges.
+- Fork actuel : `main`, HEAD `054b14a`, 322 commits hors merge depuis `v0.5.1`.
+- Amont : `v0.13.0` (`6fc6227`, 28/11/2026), 206 commits hors merge, dont 57 entre `v0.11.0` et `v0.13.0`.
+- Les deux parties sont gardées : la table `0.5.1 → 0.11.0` (revue déjà faite) puis la table `0.11.0 → 0.13.0`.
 - Chemins moteur : `core/**`, `recipes`, `machine`, `protocol`, `robot`, synchronisation, installation.
 - Chemins d’habillage : `app/.../ui`, design, langues, README.
 - La catégorie « mixte » est retenue quand un commit touche les deux.
 - Les pertinences sont une première passe ; les commits mixtes demandent une revue fichier par fichier.
+- Les pertinences de la seconde table tiennent compte de ce que le fork fait **déjà** (voir [Ce que le fork couvre déjà](#ce-que-le-fork-couvre-déjà)).
 
-## Table amont
+## Table amont v0.5.1 → v0.11.0
 
 | Commit | Catégorie | Pertinence | Sujet | Stratégie |
 |---|---|---|---|---|
@@ -165,7 +167,126 @@
 | `4a0e418` | habillage | partiel | Settings: Recipes keeps Lidl, toqueapp.org, My recipes, Stock app; Mealie moves to a new "Others" family | port sélectif |
 | `1d27462` | habillage | non | 0.11.0: version 19 | ignorer |
 
-## Priorités de cherry-pick
+## Table amont v0.11.0 → v0.13.0 (57 commits)
+
+Amont `v0.11.0` (`1d27462`) → `v0.13.0` (`6fc6227`). Même grille que la table précédente.
+
+| Commit | Catégorie | Pertinence | Sujet | Stratégie |
+|---|---|---|---|---|
+
+| `5ea85f0` | habillage | non | Accueil : traits d'icônes plus nets sur l'écran du robot | ignorer (nos icônes) |
+| `05bf603` | habillage | partiel | i18n : traduction polonaise de l'interface (`pl.json`) | copier le fichier quand les textes portés existent |
+| `c74cdfe` | moteur | partiel | Recettes : lire les durées polonaises dans le texte des étapes | vient avec `StepDurations` (vague 1) |
+| `b1ed414` | moteur | partiel | Recettes : reconnaître les ingrédients polonais dans le texte des étapes | vient avec `StepDurations`/`QuantityLinks` |
+| `5a70b7b` | habillage | non | Test : exiger une traduction polonaise complète | ignorer (lié à leur jeu de langues) |
+| `3812fac` | habillage | non | README : citer le polonais | ignorer |
+| `c001090` | habillage | non | i18n : polonais plus naturel | ignorer |
+| `cd43b65` | habillage | non | i18n : polonais de la molette, des copies et des menus | ignorer |
+| `377376f` | habillage | non | Molette : navigation à 3 niveaux limitée à l'écran Programmes | ignorer (notre `KnobNav`) |
+| `bae4b9d` | mixte | partiel | SKMC 1100 A1 : « < 37 °C » pour un 0 par paliers | avec `Capabilities` (température mini par robot) |
+| `f570a23` | habillage | partiel | Clavier : bouton « masquer » et écrans d'entrée au-dessus du clavier | port sélectif (bouton + cadre visible) |
+| `a0daa94` | habillage | non | i18n : polonais de Mealie, yaourt et toqueapp.org | ignorer |
+| `ed324e5` | habillage | non | README | ignorer |
+| `3d4bc29` | moteur | partiel | Perf : chemins chauds CPU/RAM, fuites de cycle de vie, R8 | port sélectif des correctifs (`Json`, `RecipeRepo`, `ImageLoader`, cycle de vie) ; R8 déjà actif ici |
+| `a55ac5e` | moteur | partiel | Tests : Smart 40 °C, `Json` rapide, cycle de vie, historique balance, `ImageLoader` | reprendre avec `3d4bc29` |
+| `33125a9` | habillage | non | Programmes : la carte montre toujours le bouton Start entier | ignorer |
+| `95b9056` | mixte | partiel | Écran de la lumière de molette ; Mealie en onglet Recettes ; téléphones appairés | séparer : lumière de molette (habillage), Mealie et Compagnon = vagues 2/3 |
+| `781888f` | habillage | partiel | Réglages › Avancé : ouvrir Magisk, avec « Retour à Toque » | petit, à reprendre dans notre page Outils |
+| `01e44a7` | moteur | partiel | Revue de PR : isolement API 26, `writeLock`, cache `RecipeRepo`, `KnobScreen.onHide`, R8 découpé | correctifs à reprendre avec `3d4bc29` |
+| `e6920a6` | habillage | non | Build : activer R8 en release | déjà fait dans le fork |
+| `e8978ba` | habillage | partiel | Clavier : un appui à côté du champ le ferme, les cartes de saisie ne bougent pas | port sélectif |
+| `c7de741` | moteur | non | Mealie : réglage machine du propriétaire par étape | vague 3 (Mealie) |
+| `5e9c109` | moteur | non | Compagnon : un téléphone se renomme ; origine de la recette envoyée | vague 3 (Compagnon) |
+| `e6b5bea` | moteur | non | Compagnon : un téléphone donne le réglage d'une étape Mealie | vague 3 (Compagnon) |
+| `d03bfaf` | habillage | non | Barre machine : pas de Stop pendant Turbo | ignorer (notre barre) |
+| `00949bc` | habillage | non | Turbo : l'éclair blanchit pendant l'appui | ignorer |
+| `bd1d3eb` | mixte | partiel | Barre machine : pendant Turbo, secondes restantes et ligne qui se vide | logique de compte à rebours seule, si besoin |
+| `63ebd29` | moteur | partiel | `Snapshot.bowlTempText` : température la plus basse du robot, calculée une fois par profil | avec `Capabilities` (vague 1) |
+| `e0b1f4f` | habillage | non | Barre machine : Stop maintenu pendant Turbo, texte au seconde | ignorer |
+| `61fd312` | habillage | non | Accueil : sous-titres sur deux lignes dans toutes les langues | ignorer |
+| `8c50352` | habillage | partiel | Clavier : cadre visible demandé seulement champ actif ou clavier ouvert | port sélectif |
+| `8d63078` | habillage | partiel | Réglages : famille « Soutien » avec tasse et QR vers buymeacoffee.com | page à refaire ; `core/qr/QrCode.kt` portable |
+| `e99e8e3` | habillage | non | Test : page Soutien, sa ligne et son QR relu | ignorer |
+| `643e28f` | habillage | non | Polonais : textes des PR #121 à #127 et du Soutien | ignorer |
+| `93a08dd` | habillage | partiel | Smart : rotation système verrouillée sur le paysage | 3 lignes si on veut verrouiller aussi sur Connect |
+| `7c699ef` | moteur | non | Compagnon : ce qu'il faut à un tableau de bord (`suspendedSession`, `weightValid`, `heating`) | vague 3 (Compagnon) |
+| `bbd55dd` | habillage | partiel | Docs : SKMC 1200 D4 et certains C3 en carte spm188a ; Smart C1 non pris en charge | docs d'installation utiles |
+| `863975b` | habillage | non | 0.12.0 : version 20 | ignorer |
+| `c0651b0` | habillage | partiel | Clavier : le focus est lu depuis la fenêtre | port sélectif |
+| `a08c6eb` | moteur | non | Attendre 2 s après un stop sur les cartes qui ne mesurent pas la vitesse | déjà couvert (watchdog + arrêt 2 s) |
+| `056a6f7` | habillage | non | Installation Linux de bout en bout | hors périmètre (Windows/macOS ici) |
+| `53789fc` | habillage | non | Programmes : surbrillance de la carte en édition | ignorer |
+| `23ddab9` | habillage | non | AGENTS.md : installer depuis Linux | ignorer |
+| `a1ac964` | habillage | oui | Programmes : masquer un programme de l'écran Programmes | petit et utile dès que la liste s'allonge |
+| `62bd6c2` | habillage | non | Réglages : choisir le clavier du robot et ouvrir ses réglages | déjà : `Keyboards.list()` / `use()` |
+| `5af7f24` | mixte | oui | Veille matérielle (relais au repos) et extinction totale de l'écran | vague 2 : logique seule, visuel à nous ; touche le chemin machine |
+| `e02219a` | habillage | non | i18n uk : micro-textes Balance, Sécurité, Téléphone, Mealie, Yaourt | ignorer |
+| `c4c1cf8` | moteur | non | Compagnon : fermentation reconnue, nom par défaut | vague 3 (Compagnon) |
+| `06e2d27` | habillage | partiel | Veille pendant un programme : d'abord l'affaiblissement, puis l'étape et son temps restant | avec `5af7f24` |
+| `022c452` | habillage | non | Programmes : 1 à 3 cartes gardent un quart de largeur | ignorer (notre grille) |
+| `d9187d2` | mixte | partiel | Barre du haut : icône verte seule quand la base est prête ; Mealie : sens inverse et pesées | garder l'idée de la barre, Mealie en vague 3 |
+| `97456e7` | moteur | partiel | Tests : les trames de veille lisent l'octet d'opération | avec `5af7f24` |
+| `c45fe65` | habillage | non | Docs : ce que Toque lit dans les étapes Mealie | ignorer |
+| `40d61cb` | moteur | non | Mealie : « abocar » aussi ; docs : mode pétrin | vague 3 (Mealie) |
+| `af983fb` | habillage | non | 0.13.0 : version 21 ; README veille et extinction | ignorer |
+| `3e02e66` | habillage | non | Docs Compagnon : le refus de démarrer en veille profonde | ignorer |
+| `6fc6227` | habillage | non | Extinction totale : l'aperçu de veille tient en entier sur la page Écran | ignorer |
+
+### Ce que le fork couvre déjà
+
+Vérifié dans le code du fork, pour ne pas rejouer ce que l'amont vient d'ajouter :
+
+| Sujet | Où, dans le fork |
+|---|---|
+| R8 / shrinking release | `app/build.gradle.kts` (`isMinifyEnabled = true`) |
+| Choix du clavier du robot | `keyboard/Keyboards.kt` (`list()`, `use()`) |
+| Synchro nocturne des recettes | `recipes/SyncService.kt` (alarme 03 h 30 + reprise) |
+| Arrêt 2 s / watchdog de boucle | `core/machine/MachineLoop.kt` + `MachineLoopWatchdogTest` |
+| Enchaînement des étapes machine | `Prefs.chainSteps` |
+| Montée progressive à chaud | `Prefs.hotRamp` |
+| Limites « chauffe sans mélange » | `core/machine/Safety.kt` (`allowNoStir`, `MAX_TEMP_LEVEL_NO_STIR`) — **non exposé à l'écran** |
+| Yaourt / fermentation | `Safety.kt` `JobSpec.yogurt()`, `StepProgram.FERMENT` — **pas de tuile programme** |
+| Adaptation MC3 → MC2 | `core/recipes/adapt/**` |
+
+### Priorités révisées (0.11.0 → 0.13.0)
+
+1. **Minuteurs de cuisine** : `core/time/KitchenTimers.kt` (+ `Timers.kt`, `TimerPanel`) ; `StepDurations` en dépend et apporte `c74cdfe`/`b1ed414` gratuitement.
+2. **Réglage permis le plus proche** : `core/recipes/PermittedSetting.kt`, à raccorder à notre `StepMachine`.
+3. **Chauffe sans mélange** : aucune logique à écrire, seulement le cadran vitesse au cran 0 et `allowNoStir = true`.
+4. **Quantités et portions** : `recipes/Adjustments.kt`, `Portions.kt`, `OwnStepSettings.kt` ; `Ingredient` et `IngredientGroup` sont **identiques** aux nôtres.
+5. **Capacités par robot** : `Feature`/`Capabilities`/`RecipeCompat` débloquent `63ebd29`, `bae4b9d` et remplacent notre `DeviceTarget` à deux valeurs.
+6. **Veille et extinction** : `5af7f24`, `06e2d27`, `97456e7` — visuel à refaire, règle « rien ne démarre avant le réveil » à écrire.
+7. **Programmes masqués** : `a1ac964`.
+8. **Perf et cycle de vie** : `3d4bc29`, `01e44a7`, `a55ac5e`.
+9. **Soutien / QR** : `8d63078` + `core/qr/QrCode.kt`.
+10. **Clavier** : `f570a23`, `e8978ba`, `8c50352`, `c0651b0` — après revue de `Keyboards.kt`.
+
+### Fait dans le fork (vague 1)
+
+| Élément amont | État | Où |
+|---|---|---|
+| `time/KitchenTimers.kt` | porté, testé | `core/.../time/KitchenTimers.kt` + `KitchenTimersTest` |
+| `recipes/StepDurations.kt` | porté, testé | `core/.../recipes/StepDurations.kt` + `StepDurationsTest` |
+| `recipes/PermittedSetting.kt` | porté, adapté à notre `StepMachine` (sans `RobotProfiles`, table `Mcc`) | `core/.../recipes/PermittedSetting.kt` + `PermittedSettingTest` |
+| Réglage permis proposé à l'écran | branché | `CookScreen.buildAction()` : bouton « Cuisiner avec %s » qui enregistre un ajustement d'étape |
+| Chauffe sans mélange | exposée | cran 0 du cadran vitesse en chauffe (`ManualScreen`), `JobSpec.noStir`, `Programs.manualOperation`/`manualDirection` (opération Vapeur, sens normal) |
+| Yaourt | aligné sur le chemin sans mélange | `Programs.yogurt` passe par `Programs.manual` (donc opération Vapeur) |
+| Textes | 7 clés ajoutées | `app/src/main/assets/lang/en.json` |
+
+Reste de la vague 1 : **panneau de minuteurs à l'écran** (`Timers.kt`, `TimerPanel`, proposition d'un minuteur sur une étape à la main via `StepDurations`), `Feature`/`Capabilities`.
+
+### Fait — quantités et portions (`Adjustments`/`Portions`)
+
+| Élément amont | État | Où |
+|---|---|---|
+| `recipes/Adjustments.kt` | porté, sans les réglages d'étape du propriétaire (`steps`/`OwnStepSettings`, venu du Compagnon/Mealie en 0.12) | `core/.../recipes/Adjustments.kt` + `AdjustmentsTest` |
+| `recipes/Portions.kt` + `Recipe.forServings` | porté ; la langue vient de `Recipe.language`, à défaut de l'interface | `core/.../recipes/Portions.kt` + `PortionsTest` |
+| `Ingredient.originalQty`, `Weigh.originalGrams`, `Recipe.language` | ajoutés au modèle (non enregistrés dans le fichier) | `core/.../recipes/Recipe.kt` |
+| Stockage | table `adjustments` (base v3) + `adjustmentsOf` / `setAdjustments` / `onAdjusted` / `getAdjusted` | `app/.../recipes/RecipeRepo.kt` |
+| Écran recette | stepper « Personnes − n + » dans la modale Ingrédients, ingrédients et étapes affichés adaptés, « recette : 400 g » rappelé, pastille personnes cliquable | `app/.../ui/screens/RecipeScreen.kt` |
+| Cuisson | la recette passée à `CookScreen` est la recette adaptée (quantités et pesées suivent) | `RecipeScreen.startCooking()` |
+
+## Priorités de cherry-pick (0.5.1 → 0.11.0)
 
 1. **Yaourt / fermentation** : `889f96b`, `5404f0c`, `f260072`.
 2. **RobotProfiles / RecipeCompat / SmartProgram** : `1b51ced`, `3a85a77`, `c837c0d`.
@@ -177,7 +298,7 @@
 
 ## Écart du fork
 
-Le fork a 293 commits hors merge, dont 53 touchant les chemins moteur. Les modifications moteur principales sont :
+Le fork a 322 commits hors merge depuis `v0.5.1`, dont 53 touchant les chemins moteur. Les modifications moteur principales sont :
 
 - ADB/root/serial/Magisk ;
 - balance, Tare, WeighDial, TurboPress ;
