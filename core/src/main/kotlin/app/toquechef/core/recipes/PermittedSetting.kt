@@ -5,6 +5,7 @@ import app.toquechef.core.machine.Accessory
 import app.toquechef.core.machine.Limits
 import app.toquechef.core.machine.SafetyPolicy
 import app.toquechef.core.protocol.Mcc
+import app.toquechef.core.robot.RecipeCompat
 
 /**
  * Réglage permis le plus proche d'un réglage d'étape refusé par la sécurité ([StepMachine.violations]).
@@ -65,6 +66,9 @@ object PermittedSetting {
         val out = lowered.copy(seconds = seconds)
         // Ce qui reste refusé (vitesse minimale, sens…) n'est pas un « trop » : rien à proposer.
         if (out == m || out.violations().isNotEmpty() || !atMost(out, m)) return null
+        // Jamais un réglage que la machine ne sait pas faire (programme absent, température hors
+        // de sa table, sens inverse) : ce serait une autre étape, pas une baisse.
+        if (RecipeCompat.stepReason(out) != null) return null
         return out
     }
 

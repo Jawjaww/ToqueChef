@@ -17,6 +17,7 @@ import app.toquechef.core.recipes.adapt.AdaptedStep
 import app.toquechef.core.recipes.adapt.Mc3Adapter
 import app.toquechef.core.recipes.adapt.RawStep
 import app.toquechef.core.robot.DeviceTarget
+import app.toquechef.core.robot.RobotProfiles
 import kotlin.math.ceil
 
 /**
@@ -120,7 +121,7 @@ object McOnline {
     }
 
     /** Fiche complète (réponse de [recipeUrl]) convertie en recette ToqueChef ; null si inutilisable. */
-    fun parseRecipe(json: String, target: DeviceTarget = DeviceTarget.MC2): Recipe? {
+    fun parseRecipe(json: String, target: DeviceTarget = RobotProfiles.active.target): Recipe? {
         val r = Json.parse(json).obj()["data"].obj()["recipe"].obj()
         val apiId = r["id"].long() ?: return null
         val title = r.str("name")?.trim().orEmpty()
