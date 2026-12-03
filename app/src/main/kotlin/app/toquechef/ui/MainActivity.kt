@@ -75,6 +75,7 @@ class MainActivity : Activity() {
     private var toastView: TextView? = null
     var knobListener: ((KeyEvent) -> Unit)? = null
 
+    private lateinit var standby: Standby
     private lateinit var focusOverlay: KnobFocusOverlay
     private lateinit var contentNav: KnobNav
     private lateinit var overlayNav: KnobNav
@@ -164,6 +165,7 @@ class MainActivity : Activity() {
         // toucher : c'est uniquement un indicateur d'usage de la molette.
         focusOverlay = KnobFocusOverlay(this, root)
         root.addView(focusOverlay, Ui.flp())
+        standby = Standby(this, root)
         contentNav = KnobNav(this, focusOverlay)
         overlayNav = KnobNav(this, focusOverlay)
 
@@ -235,6 +237,7 @@ class MainActivity : Activity() {
         unsubscribeEvents = app.machine.onEvent { e -> onMachineEvent(e) }
         // Un minuteur de cuisine compte même quand la machine dort : la barre se rafraîchit à la
         // seconde, et l'écran courant peut en dépendre (bouton d'étape à la main).
+        standby.start()
         unsubscribeTimers = app.timers.listen {
             machineBar.refreshTimer()
             applyMachineBarVisibility()
@@ -331,6 +334,7 @@ class MainActivity : Activity() {
         unsubscribe?.invoke()
         unsubscribeEvents?.invoke()
         unsubscribeTimers?.invoke()
+        standby.stop()
         topBar.stopClock()
         super.onStop()
     }
@@ -708,7 +712,12 @@ class MainActivity : Activity() {
     /** Défilement/redimensionnement : le ring suit, l'index ne bouge pas. */
     fun knobLayoutChanged() = activeNav().onLayoutChanged()
 
+    /** Le réglage de veille vient de changer : on réarme le décompte tout de suite. */
+    fun standbyChanged() = standby.kick()
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // Un cran de molette ou une touche réveille aussi : le robot n'a pas que l'écran tactile.
+        standby.touch()
         // F5 est l'appui de la molette. Pendant une rotation active, un F5 parasite peut
         // partir : on l'ignore le temps de la fenêtre, mais le clic normal reste actif.
         if (event.keyCode == KeyEvent.KEYCODE_F5 && knobFlushScheduled) return true
@@ -781,6 +790,7 @@ class MainActivity : Activity() {
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        standby.touch()
         if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
             knobMode = false
             pressDownSeen = false
