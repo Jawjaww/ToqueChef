@@ -44,7 +44,17 @@ enum class ExternalAction {
         }
 }
 
-data class Ingredient(val qty: String = "", val unit: String = "", val name: String, val note: String = "") {
+data class Ingredient(
+    val qty: String = "",
+    val unit: String = "",
+    val name: String,
+    val note: String = "",
+    /**
+     * Quantité de la recette quand l'utilisateur l'a adaptée (voir [RecipeAdjustments]) ; vide sinon.
+     * Non enregistrée : elle ne sert qu'à l'affichage et aux reportes d'une source à l'autre.
+     */
+    val originalQty: String = "",
+) {
     val display: String
         get() = buildString {
             if (qty.isNotBlank()) append(qty.trim()).append(' ')
@@ -163,6 +173,11 @@ data class Weigh(
     val liquid: Liquid? = null,
     /** Poids réellement mesuré à cette étape : rempli par l'écran, lu par les étapes déduites. */
     var measuredG: Int = 0,
+    /**
+     * Poids de la recette quand l'utilisateur l'a adapté (ou quand un nombre de personnes l'a fait
+     * suivre) ; 0 sinon. Non enregistré : sert à comparer et à revenir à la valeur d'origine.
+     */
+    val originalGrams: Int = 0,
 )
 
 data class Step(
@@ -203,6 +218,14 @@ data class Recipe(
     val ratingCount: Int = 0,
     /** Réponse API originale de la recette MC3, jamais modifiée. */
     val rawJson: String? = null,
+    /** Langue de la recette (« de-DE ») quand elle n'est pas celle de l'interface ; vide sinon. */
+    val language: String = "",
+    /**
+     * Dernière mise à jour de la fiche sur monsieur-cuisine.com (« 2026-04-19 09:00:02 »), telle que
+     * le site l'annonce. Vide pour une recette qui n'en vient pas (import de l'appli d'origine) :
+     * ces recettes se rangent après les autres quand on trie par date.
+     */
+    val date: String = "",
     val origin: RecipeOrigin = RecipeOrigin.MC2,
     val target: app.toquechef.core.robot.DeviceTarget = app.toquechef.core.robot.DeviceTarget.MC2,
     val adaptationNotes: List<String> = emptyList(),
@@ -241,6 +264,7 @@ object RecipeCodec {
         "author" to r.author,
         "rating" to r.rating,
         "ratingCount" to r.ratingCount,
+        "date" to r.date,
         "rawJson" to r.rawJson,
         "origin" to r.origin.name.lowercase(),
         "target" to r.target.name.lowercase(),
@@ -334,6 +358,7 @@ object RecipeCodec {
             author = m.str("author")?.trim().orEmpty(),
             rating = (m.double("rating") ?: 0.0).coerceIn(0.0, 5.0),
             ratingCount = (m.int("ratingCount") ?: 0).coerceAtLeast(0),
+            date = m.str("date")?.trim().orEmpty(),
             rawJson = m.str("rawJson")?.takeIf { it.isNotEmpty() },
             origin = RecipeOrigin.values().firstOrNull { it.name.equals(m.str("origin"), true) } ?: RecipeOrigin.MC2,
             target = app.toquechef.core.robot.DeviceTarget.values().firstOrNull { it.name.equals(m.str("target"), true) }

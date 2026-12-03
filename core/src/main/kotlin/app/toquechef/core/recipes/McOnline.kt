@@ -210,8 +210,10 @@ object McOnline {
     }
 
     /** Recette déjà téléchargée dont seuls l'auteur ou la note ont changé sur le site. */
+    /** Note, auteur et date de mise à jour du site, sans retélécharger la fiche. */
     fun withScore(r: Recipe, e: Entry): Recipe =
-        r.copy(author = e.author.ifEmpty { r.author }, rating = e.rating, ratingCount = e.ratingCount)
+        r.copy(author = e.author.ifEmpty { r.author }, rating = e.rating, ratingCount = e.ratingCount,
+            date = e.updated.ifEmpty { r.date })
 
     // ------------------------------------------------------------------ avis
 
