@@ -10,6 +10,66 @@ qui remplace l'appli d'origine sur la tablette du robot tout en gardant **les re
 > depuis octobre 2026, mais n'a été essayé que sur celui-là. À utiliser à vos risques, en suivant la
 > procédure de premier essai.
 
+## Aperçu
+
+<table>
+<tr>
+<td><img src="docs/shots/accueil.jpg" width="480" alt="Accueil : trois carrousels, bandeau « Recette en cours »"></td>
+<td><img src="docs/shots/cuisson-manuelle.jpg" width="480" alt="Cuisson manuelle : trois cadrans"></td>
+</tr>
+<tr><td align="center">L'accueil : la photo est le menu. Reprise de la recette en cours en un appui.</td>
+<td align="center">Cuisson manuelle : trois cadrans, réglés au cran ou au doigt.</td></tr>
+<tr>
+<td><img src="docs/shots/cuisson-guidee.jpg" width="480" alt="Étape guidée avec pesée intégrée"></td>
+<td><img src="docs/shots/cuisson-programme.jpg" width="480" alt="Étape guidée avec réglage machine"></td>
+</tr>
+<tr><td align="center">Une étape : la consigne, la pesée intégrée, et une seule action.</td>
+<td align="center">Le réglage de l'étape, puis un unique bouton qui dit ce qu'il fait.</td></tr>
+<tr>
+<td><img src="docs/shots/fiche-recette.jpg" width="480" alt="Fiche recette, avec l'appareil à prévoir"></td>
+<td><img src="docs/shots/sommaire.jpg" width="480" alt="Sommaire des étapes"></td>
+</tr>
+<tr><td align="center">La fiche annonce ce qui se fera hors du robot avant de commencer.</td>
+<td align="center">Le sommaire : on consulte, on ne perd pas l'étape courante.</td></tr>
+<tr>
+<td><img src="docs/shots/programmes.jpg" width="480" alt="Programmes"></td>
+<td><img src="docs/shots/barre-machine.jpg" width="480" alt="Barre de contrôle pendant un programme"></td>
+</tr>
+<tr><td align="center">Pétrir, vapeur, rissoler : les programmes permanents du robot.</td>
+<td align="center">La barre suit le programme partout : Pause, Stop, heure de fin.</td></tr>
+</table>
+
+## Pourquoi une autre interface ?
+
+ToqueChef tourne sur la tablette du robot : **MT6580, 1 Go de RAM, Android 6**. Tout est dessiné
+pour ça — aucun Compose, aucun flou, aucune ombre calculée, icônes tracées au Canvas, images
+sous-échantillonnées à la taille de l'écran. L'APK pèse **1,5 Mo** et les **3 400 recettes**
+s'affichent en **moins d'une seconde** (une table de résumés dédiée, les index de recherche
+construits après l'affichage).
+
+La contrainte n'a pas dicté la pauvreté, elle a dicté les décisions : trois cadrans graphiques
+plutôt que des listes de nombres, des photos plein cadre plutôt que des vignettes, une barre de
+contrôle qui suit le programme d'un écran à l'autre.
+
+Le guidage est le cœur du travail : **une étape, une action, un état lisible**. Le bouton dit
+toujours ce qu'il va faire (« J'ai vérifié le réglage », « Démarrer la cuisson », « Étape faite »),
+le sommaire laisse consulter sans quitter l'étape, la progression survit à une coupure, et ce qui
+ne se fait pas dans le bol est annoncé **avant** de commencer.
+
+Quelques décisions qui changent l'usage, et qui sont toutes dans le code :
+
+- **trois carrousels à la molette** : la photo sert de menu, deux crans suffisent à changer d'univers ;
+- **un seul système de navigation** pour tous les écrans, un ring unique dessiné par-dessus tout :
+  un seul geste à apprendre, et le focus reste logique — jamais un curseur qu'on perd ;
+- **la barre de contrôle multi-écran**, avec les minuteurs de cuisine : on ouvre la recette suivante
+  ou les réglages pendant que ça cuit, le Stop reste sous la main ;
+- **les étapes enchaînées** : deux réglages qui se suivent sans geste entre eux partent d'un appui,
+  la lame passe d'une vitesse à l'autre sans s'arrêter ;
+- **les étapes impossibles renvoyées dehors** : quand la base ne sait pas faire, l'étape devient un
+  geste à faire à côté, annoncé sur la fiche avant le premier appui ;
+- **la recherche tolérante** (accents, pluriels, fautes de frappe), le tri, les avis mis en cache ;
+- **la veille qui affiche l'heure**, sans jamais s'éteindre pendant une cuisson.
+
 ## Installer avec un agent IA
 
 Le plus simple : confiez l'installation à un agent IA qui peut piloter votre PC Windows ou votre
@@ -170,5 +230,7 @@ synchronisation des recettes, retour à l'appli d'origine.
 - Protocole : [Monsieur Cuisine Developer SDK](https://github.com/antrea/monsieur-cuisine-developer-sdk) (MIT).
 - Accès au robot : [Monsieur-Cuisine-Connect-Hack](https://github.com/EliasKotlyar/Monsieur-Cuisine-Connect-Hack).
 
-Licence MIT. Ce dépôt ne contient aucune recette, image ni code de Lidl : chaque robot télécharge
-lui-même les recettes sur monsieur-cuisine.com, pour l'usage personnel de son propriétaire.
+Licence MIT. L'application ne livre aucune recette, image ni code de Lidl : chaque robot
+télécharge lui-même les recettes sur monsieur-cuisine.com, pour l'usage personnel de son
+propriétaire. Les captures ci-dessus montrent l'interface avec les photos servies par ce site, à
+titre de démonstration.

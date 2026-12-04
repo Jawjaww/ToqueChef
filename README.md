@@ -14,6 +14,65 @@ uses **the official Lidl recipes**.
 > The interface is available in **English** and **French** (*Settings › Langue · Language*), and
 > other languages can be added with a single file (see below).
 
+## Screenshots
+
+<table>
+<tr>
+<td><img src="docs/shots/accueil.jpg" width="480" alt="Home: three carousels, recipe-in-progress banner"></td>
+<td><img src="docs/shots/cuisson-manuelle.jpg" width="480" alt="Manual cooking: three dials"></td>
+</tr>
+<tr><td align="center">The home screen: the photo is the menu. Resume a recipe in one tap.</td>
+<td align="center">Manual cooking: three dials, set by the knob or by finger.</td></tr>
+<tr>
+<td><img src="docs/shots/cuisson-guidee.jpg" width="480" alt="Guided step with built-in weighing"></td>
+<td><img src="docs/shots/cuisson-programme.jpg" width="480" alt="Guided step with machine settings"></td>
+</tr>
+<tr><td align="center">One step: the instruction, built-in weighing, and a single action.</td>
+<td align="center">The step's settings, then one button that says what it does.</td></tr>
+<tr>
+<td><img src="docs/shots/fiche-recette.jpg" width="480" alt="Recipe page, with the appliance to prepare"></td>
+<td><img src="docs/shots/sommaire.jpg" width="480" alt="Step summary"></td>
+</tr>
+<tr><td align="center">The recipe page warns what will be done off the machine, before you start.</td>
+<td align="center">The summary: look ahead without losing the current step.</td></tr>
+<tr>
+<td><img src="docs/shots/programmes.jpg" width="480" alt="Programs"></td>
+<td><img src="docs/shots/barre-machine.jpg" width="480" alt="Control bar during a program"></td>
+</tr>
+<tr><td align="center">Knead, steam, sauté: the robot's standing programs.</td>
+<td align="center">The bar follows the program everywhere: Pause, Stop, end time.</td></tr>
+</table>
+
+## Why another interface?
+
+ToqueChef runs on the robot's tablet: **MT6580, 1 GB RAM, Android 6**. Everything is drawn for
+that — no Compose, no blur, no computed shadows, icons drawn on Canvas, images downsampled to the
+screen. The APK is **1.5 MB** and **3,400 recipes** appear in **under a second** (a dedicated
+summary table; search indexes are built after the list is shown).
+
+The constraint did not dictate poverty, it dictated the decisions: three graphic dials instead of
+lists of numbers, full-bleed photos instead of thumbnails, a control bar that follows the program
+from screen to screen.
+
+Guidance is the heart of the work: **one step, one action, one readable state**. The button always
+says what it will do ("I checked this setting", "Start cooking", "Step done"), the summary lets you
+look ahead without leaving the step, progress survives a power cut, and what the bowl cannot do is
+announced **before** you start.
+
+A few decisions that change how it feels, all of them in the code:
+
+- **three knob-driven carousels**: the photo is the menu, two clicks change universe;
+- **one navigation system** for every screen, a single ring drawn above everything: one gesture to
+  learn, and focus stays logical — never a cursor you lose;
+- **the control bar across screens**, with kitchen timers: open the next recipe or the settings
+  while it cooks, the Stop stays within reach;
+- **chained steps**: two settings with nothing to do between them start on one tap, the blade moves
+  from one speed to the next without stopping;
+- **steps the machine cannot do are sent outside**: the step becomes a gesture to do next to the
+  robot, announced on the recipe page before the first tap;
+- **forgiving search** (accents, plurals, typos), sorting, reviews cached on disk;
+- **standby that shows the clock**, never while a program runs.
+
 ## Install with an AI agent
 
 The easiest way: let an AI agent that can operate your Windows PC or your Mac (Claude, ChatGPT,
@@ -170,5 +229,6 @@ bowl, recipe sync, going back to the stock app.
 - Protocol: [Monsieur Cuisine Developer SDK](https://github.com/antrea/monsieur-cuisine-developer-sdk) (MIT).
 - Robot access: [Monsieur-Cuisine-Connect-Hack](https://github.com/EliasKotlyar/Monsieur-Cuisine-Connect-Hack).
 
-MIT License. This repository contains no Lidl recipes, images or code: each robot downloads the
-recipes itself from monsieur-cuisine.com, for its owner's personal use.
+MIT License. The app ships no Lidl recipes, images or code: each robot downloads the recipes
+itself from monsieur-cuisine.com, for its owner's personal use. The screenshots above show the
+interface with photos served by that site, for demonstration only.
