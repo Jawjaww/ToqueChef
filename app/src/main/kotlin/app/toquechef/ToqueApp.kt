@@ -11,6 +11,7 @@ import app.toquechef.core.i18n.I18n
 import app.toquechef.machine.MachineClient
 import app.toquechef.recipes.RecipeRepo
 import app.toquechef.recipes.Reviews
+import app.toquechef.recipes.SyncRunner
 import app.toquechef.ui.MainActivity
 import java.util.Locale
 
@@ -23,6 +24,8 @@ class ToqueChefApp : Application() {
     val recipes: RecipeRepo by lazy { RecipeRepo(this) }
     val reviews: Reviews by lazy { Reviews(this) }
     val timers: KitchenTimers by lazy { KitchenTimers(this) }
+    /** La synchronisation des recettes, suivie depuis n'importe quel écran. */
+    val sync: SyncRunner by lazy { SyncRunner(this, prefs, recipes, log) }
 
     override fun onCreate() {
         super.onCreate()

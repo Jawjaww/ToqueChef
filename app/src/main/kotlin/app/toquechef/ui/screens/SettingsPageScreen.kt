@@ -19,6 +19,7 @@ import app.toquechef.core.update.Release
 import app.toquechef.keyboard.Keyboards
 import app.toquechef.machine.SerialBridge
 import app.toquechef.recipes.LidlSync
+import app.toquechef.recipes.SyncRunner
 import app.toquechef.recipes.OnlineSync
 import app.toquechef.ui.Icon
 import app.toquechef.ui.MainActivity
@@ -61,7 +62,9 @@ class SettingsPageScreen(a: MainActivity, private val page: SettingsPage) : Scre
 
     private var settingTime = false
     private var mode = a.prefs.mode
-    private var syncing = false
+    /** Résultat de synchro déjà annoncé par un toast, pour ne pas le répéter au retour. */
+    private var announcedResult: LidlSync.Report? = null
+    private var stopRow: View? = null
 
     private enum class Upd { IDLE, CHECKING, UP_TO_DATE, AVAILABLE, DOWNLOADING, INSTALLING, ERROR }
     private val updater by lazy { Updater(a) }
@@ -259,6 +262,10 @@ class SettingsPageScreen(a: MainActivity, private val page: SettingsPage) : Scre
         card.addView(text, Ui.lp(t = 10))
         val b1 = Ui.horizontal(c)
         b1.addView(Ui.button(c, tr("Synchroniser"), Ui.Style.PRIMARY, Icon.Kind.SYNC, height = 58) { sync(online = true) }, Ui.lp(Ui.WRAP, Ui.WRAP, r = 10))
+        // L'arrêt n'a de sens que pendant : la ligne apparaît et disparaît avec la synchro.
+        val stop = Ui.button(c, tr("Arrêter"), Ui.Style.SECONDARY, Icon.Kind.STOP, height = 58) { a.app.sync.cancel() }
+        b1.addView(stop, Ui.lp(Ui.WRAP, Ui.WRAP, l = 10))
+        stopRow = stop
         card.addView(b1, Ui.lp(t = 12))
         card.addView(Ui.text(c, tr("Autre source : les recettes déjà présentes dans l'appli d'origine du robot (remplacent celles du site)."),
             16f, Ui.TEXT3).apply { setLineSpacing(0f, 1.1f) }, Ui.lp(t = 12))
@@ -457,38 +464,36 @@ class SettingsPageScreen(a: MainActivity, private val page: SettingsPage) : Scre
     // ------------------------------------------------------------------ recettes : logique
 
     private fun sync(online: Boolean) {
-        if (syncing) return
         if (!online && a.prefs.mode != Prefs.Mode.HARDWARE) {
             a.toast(tr("Disponible une fois ToqueChef installé sur le robot (mode Machine réelle)"), Ui.WARN)
             return
         }
-        syncing = true
-        syncText?.text = tr("Synchronisation en cours… (quelques minutes)")
-        Thread {
-            try {
-                val r = if (online) OnlineSync(a, a.prefs, a.app.recipes, a.app.log).sync { msg -> view.post { syncText?.text = msg } }
-                else LidlSync(a, a.prefs, a.app.recipes, a.app.log).importNow { msg -> view.post { syncText?.text = msg } }
-                view.post {
-                    syncing = false
-                    refreshSync()
-                    a.toast(r.message, if (r.ok) Ui.OK else Ui.WARN)
-                }
-            } catch (e: Throwable) {
-                // Filet du filet : même un plantage de la synchro ne doit pas fermer l'appli.
-                a.app.log.crash("synchro", e)
-                a.runOnUiThread {
-                    syncing = false
-                    refreshSync()
-                    a.toast(tr("Synchronisation impossible : %s", e.message ?: e.toString()), Ui.WARN)
-                }
-            }
-        }.start()
+        val kind = if (online) SyncRunner.Kind.ONLINE else SyncRunner.Kind.IMPORT
+        if (!a.app.sync.start(kind)) a.toast(tr("Une synchronisation est déjà en cours"), Ui.TEXT2)
+        refreshSync()
     }
 
+    /** Mise à jour de la ligne d'état ; elle tient compte d'une synchro lancée depuis un autre écran. */
     private fun refreshSync() {
-        val last = a.prefs.lastSyncResult
-        syncText?.text = (if (last.isEmpty()) tr("Jamais synchronisé") else tr("Dernière synchro le %s", last)) +
-            "\n" + tr("%d recettes dans ToqueChef", a.app.recipes.count)
+        val runner = a.app.sync
+        val running = runner.running != null
+        stopRow?.visibility = if (running) View.VISIBLE else View.GONE
+        if (running) {
+            syncText?.text = runner.message
+        } else {
+            val last = a.prefs.lastSyncResult
+            syncText?.text = (if (last.isEmpty()) tr("Jamais synchronisé") else tr("Dernière synchro le %s", last)) +
+                "\n" + tr("%d recettes dans ToqueChef", a.app.recipes.count)
+        }
+        val done = runner.lastResult
+        if (done != null && done !== announcedResult) {
+            announcedResult = done
+            a.toast(done.message, if (done.ok) Ui.OK else Ui.WARN)
+        }
+    }
+
+    override fun onSyncChanged() {
+        if (page == SettingsPage.RECIPES) refreshSync()
     }
 
     // ------------------------------------------------------------------ heure : logique
@@ -622,7 +627,7 @@ class SettingsPageScreen(a: MainActivity, private val page: SettingsPage) : Scre
     override fun onShow() {
         mode = a.prefs.mode
         if (page == SettingsPage.MACHINE) renderModes()
-        if (page == SettingsPage.RECIPES && !syncing) refreshSync()
+        if (page == SettingsPage.RECIPES) refreshSync()
         if (page == SettingsPage.CLOCK) refreshTime()
     }
 

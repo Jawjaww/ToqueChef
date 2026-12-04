@@ -121,8 +121,8 @@ class LidlSync(private val context: Context, private val prefs: Prefs, private v
     }
 
     /** Copie la base actuelle de l'appli d'origine (sans relancer sa synchro). */
-    fun importNow(progress: (String) -> Unit = {}): Report = try {
-        importInner(progress)
+    fun importNow(progress: (String) -> Unit = {}, shouldStop: () -> Boolean = { false }): Report = try {
+        importInner(progress, shouldStop)
     } catch (e: Throwable) {
         // Throwable, pas Exception : une erreur de la bibliothèque (NoSuchMethodError sur
         // Android 6, par exemple) doit devenir un message, jamais la mort du processus.
@@ -130,7 +130,7 @@ class LidlSync(private val context: Context, private val prefs: Prefs, private v
         finish(Report(false, tr("Import impossible : %s", e.message ?: e.toString())))
     }
 
-    private fun importInner(progress: (String) -> Unit): Report {
+    private fun importInner(progress: (String) -> Unit, shouldStop: () -> Boolean): Report {
         if (!RootShell.available()) return finish(Report(false, tr("Accès root indisponible")))
         // L'appli d'origine peut être désactivée : on la réactive juste pour l'import.
         ensureVendorEnabled()
@@ -162,6 +162,12 @@ class LidlSync(private val context: Context, private val prefs: Prefs, private v
         su("if [ -d $imagesPath ]; then for f in $imagesPath/*; do b=\${f##*/}; [ -e $img/\$b ] || cp \$f $img/; done; chmod 644 $img/* 2>/dev/null; fi; true", 300_000)
         adopt(img)
 
+        // L'import remplace toute la base : c'est le seul point d'arrêt possible sans laisser
+        // un mélange de deux sources.
+        if (shouldStop()) {
+            work.listFiles()?.forEach { it.delete() }
+            return finish(Report(true, tr("Import arrêté : rien n'a été remplacé")))
+        }
         repo.replaceAll(result.recipes)
         work.listFiles()?.forEach { it.delete() }
         return finish(Report(true, tr("%d recettes Lidl à jour", result.recipes.size), result.recipes.size))

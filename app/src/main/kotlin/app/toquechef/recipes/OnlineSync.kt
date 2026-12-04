@@ -36,10 +36,14 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
     }
     private val indexFile = File(context.filesDir, "recettes-en-ligne.json")
 
-    fun sync(progress: (String) -> Unit = {}): LidlSync.Report {
+    /**
+     * Télécharge tout ce qui manque. [shouldStop] est consulté entre deux recettes : la synchro
+     * s'arrête proprement, ce qui est déjà enregistré le reste, et rien n'est à reprendre à zéro.
+     */
+    fun sync(progress: (String) -> Unit = {}, shouldStop: () -> Boolean = { false }): LidlSync.Report {
         if (!running.compareAndSet(false, true)) return LidlSync.Report(false, tr("Synchronisation déjà en cours"))
         try {
-            return finish(run(progress))
+            return finish(run(progress, shouldStop))
         } catch (e: Throwable) {
             // Throwable, pas Exception : une erreur de la bibliothèque (NoSuchMethodError sur
             // Android 6, par exemple) doit devenir un message, jamais la mort du processus.
@@ -50,7 +54,7 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
         }
     }
 
-    private fun run(progress: (String) -> Unit): LidlSync.Report {
+    private fun run(progress: (String) -> Unit, shouldStop: () -> Boolean): LidlSync.Report {
         val language = McOnline.languageFor(I18n.code)
         val stored = readIndex()
         val index = if (stored.first == language) HashMap(stored.second) else HashMap()
@@ -64,6 +68,7 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
             var page = 1
             var pages = 1
             while (page <= pages) {
+                if (shouldStop()) return LidlSync.Report(true, tr("Synchronisation arrêtée"))
                 val p = try {
                     McOnline.parsePage(get(McOnline.listUrl(page, source, device), language))
                 } catch (e: IOException) {
@@ -104,6 +109,11 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
         var failures = 0
         var inARow = 0
         for ((i, e) in todo.withIndex()) {
+            if (shouldStop()) {
+                // Ce qui est arrivé est enregistré : arrêter ne perd rien.
+                save(batch, index, language)
+                return LidlSync.Report(true, tr("Synchronisation arrêtée · %d recettes arrivées", i))
+            }
             progress(tr("Recettes : %d / %d", i + 1, todo.size))
             try {
                 val r = McOnline.parseRecipe(

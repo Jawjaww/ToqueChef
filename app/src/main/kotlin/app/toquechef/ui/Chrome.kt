@@ -72,6 +72,8 @@ abstract class Screen(val a: MainActivity) {
     open fun onEvent(e: MachineEvent) {}
     /** Un minuteur de cuisine a changé d'état (démarré, arrêté, sonné) ; appelé aussi chaque seconde. */
     open fun onTimersChanged() {}
+    /** La synchronisation des recettes a changé d'état ou de message. */
+    open fun onSyncChanged() {}
     open fun canLeave(): Boolean = true
 }
 
