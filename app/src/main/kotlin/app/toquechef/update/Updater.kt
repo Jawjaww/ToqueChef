@@ -117,7 +117,17 @@ class Updater(private val context: Context) {
      * En cas de succès Android arrête ToqueChef : la fonction ne revient alors pas.
      */
     fun install(apk: File) {
-        if (RootShell.available()) installRoot(apk) else installSession(apk)
+        // Le pont série lance `su` en permanence ; au démarrage de la base, la demande peut
+        // expirer et l'appli basculait alors sur l'installateur d'Android, qui se bloque sur
+        // « sources inconnues ». On redonne une chance au root avant de renoncer.
+        if (rootAvailable()) installRoot(apk) else installSession(apk)
+    }
+
+    private fun rootAvailable(): Boolean {
+        if (RootShell.available()) return true
+        log.write("maj", "root indisponible, nouvelle tentative")
+        try { Thread.sleep(1_500) } catch (_: InterruptedException) { }
+        return RootShell.available()
     }
 
     private fun installRoot(apk: File) {
