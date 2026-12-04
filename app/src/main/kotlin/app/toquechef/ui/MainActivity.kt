@@ -425,9 +425,15 @@ class MainActivity : Activity() {
     }
 
     private fun applyMachineBarVisibility() {
-        // Les écrans qui ne pilotent pas la machine masquent la barre — sauf si un minuteur de
-        // cuisine tourne : il doit rester visible partout, c'est tout son intérêt.
-        if (stack.lastOrNull()?.hideMachineBar != false && !app.timers.active) machineBar.visibility = View.GONE
+        // La barre suit le programme **partout** : on doit pouvoir ouvrir la recette suivante, les
+        // réglages ou la balance pendant que ça cuit, et garder le Stop sous la main. Elle s'efface
+        // d'elle-même quand plus rien ne tourne, et un minuteur de cuisine la garde de la même façon.
+        val s = snapshot
+        val busy = s.jobActive || s.turboActive || s.hasFault
+        when {
+            busy || app.timers.active -> machineBar.visibility = View.VISIBLE
+            stack.lastOrNull()?.hideMachineBar != false -> machineBar.visibility = View.GONE
+        }
     }
 
     private fun show(s: Screen) {

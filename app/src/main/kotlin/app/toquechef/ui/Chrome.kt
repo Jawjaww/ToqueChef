@@ -708,7 +708,9 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
         timerRow.visibility = if (t != null && free) View.VISIBLE else View.GONE
 
         if (t == null) {
-            if (!fault && !job) visibility = View.GONE
+            // C'est ici que la barre se montre pour un programme ou une alerte : la règle a été
+            // perdue dans le découpage minuteurs (elle ne s'affichait plus qu'avec un minuteur).
+            visibility = if (fault || job) View.VISIBLE else View.GONE
             return
         }
         val clock = if (ringing.isNotEmpty()) tr("Terminé") else Ui.clock(t.remaining(timers.now()))
