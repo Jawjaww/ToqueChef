@@ -98,16 +98,26 @@ Comptez 1 à 2 heures. Sans agent : [docs/INSTALLATION.fr.md](docs/INSTALLATION.
 
 ## Ce que fait ToqueChef
 
+- **3 400 recettes au lieu de ~150.** L'appli d'origine n'était plus mise à jour ; ToqueChef
+  télécharge les recettes officielles **et communautaires** du site (auteur, note, avis).
+- **Des programmes automatiques avec les réglages justes.** Pâte à pizza, napolitaine, pain, pâte
+  battue : hydratation, sel et levure calculés selon la farine (W 180 à 320) et la fermentation
+  (2 h à 48 h au froid). Riz par absorption selon la variété. Œufs à la coque, mollet ou dur selon
+  le calibre. Sauté et vapeur selon l'aliment et la charge du bol.
+- **Chaque programme est un guide** : les gestes et les repères (poser, peser, cuire, refroidir)
+  avant de lancer, pas seulement un bouton ; et une cuisson trop courte se prolonge par paliers
+  (+30 s, +1 min, +2 min) sans tout relancer.
+- **Les recettes des autres robots, adaptées.** Celles du **MC3** sont converties pour le Connect :
+  un palier de 40 °C devient 37 °C (45 °C pour un yaourt thermophile), une fermentation est ramenée
+  entre 6 et 12 h, une température hors table au réglage le plus proche — et ce que la base ne sait
+  pas faire devient un geste à côté, **annoncé sur la fiche avant de commencer**.
 - **Interface claire et verte**, pensée pour l'écran 7" et le bouton rotatif du robot, fluide sur
   sa tablette d'origine (MT6580, 1 Go de RAM, Android 6) : aucun Compose, aucun flou, icônes
   dessinées au Canvas, images sous-échantillonnées, vues réutilisées. L'APK pèse 1,5 Mo et les
   3 400 recettes s'affichent en moins d'une seconde.
-- **Recettes Lidl, directement depuis monsieur-cuisine.com**. ToqueChef télécharge les recettes
-  officielles du Monsieur Cuisine connect (environ 1 700 en français, avec les réglages machine de
-  chaque étape) par l'API publique du site, chaque nuit ou sur demande : aucun compte, aucun
-  serveur à gérer, plus besoin de l'appli d'origine. Requêtes espacées, et seules les recettes
-  nouvelles ou modifiées sont retéléchargées. On peut toujours importer à la place celles de
-  l'appli d'origine.
+- **Sans compte ni serveur à gérer** : l'API publique du site est interrogée chaque nuit ou sur
+  demande, avec les réglages machine de chaque étape ; seules les recettes nouvelles ou modifiées
+  sont retéléchargées, et celles de l'appli d'origine peuvent être importées à la place.
 - **Auteur, notes et avis** : chaque recette affiche qui l'a publiée et sa note sur le site, et la
   fiche charge les commentaires des utilisateurs (avec les réponses de Monsieur Cuisine).
 - **Recherche qui marche** : insensible aux accents, aux pluriels et aux fautes de frappe
@@ -116,7 +126,7 @@ Comptez 1 à 2 heures. Sans agent : [docs/INSTALLATION.fr.md](docs/INSTALLATION.
   seule, pesée intégrée, reprise après coupure. Les réglages qui se suivent sans geste à faire
   entre eux (rinçage, mixages en plusieurs vitesses…) partent ensemble d'un seul appui : la lame
   passe directement d'une vitesse et d'une température à l'autre, sans s'arrêter.
-- **Cuisson manuelle**, programmes **Pétrir / Vapeur / Rissoler**, **Turbo**, **balance**.
+- **Cuisson manuelle**, programmes **Pétrir / Vapeur / Rissoler / Riz / Œufs**, **Turbo**, **balance**.
 - **Hors ligne** : tout fonctionne sans réseau (plus de « serveur injoignable » au démarrage).
 - **Heure toujours juste** : le fuseau horaire est trouvé d'après la connexion Internet et l'heure
   vient du réseau (le robot n'a pas de pile d'horloge) ; réglable à la main dans Réglages › Date et heure.

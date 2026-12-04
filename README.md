@@ -100,14 +100,25 @@ Allow 1 to 2 hours. Without an agent: [docs/INSTALLATION.md](docs/INSTALLATION.m
 
 ## Features
 
+- **3,400 recipes instead of about 150.** The stock app was no longer updated; ToqueChef
+  downloads the site's official **and community** recipes (author, rating, reviews).
+- **Automatic programs with the right settings.** Pizza, Neapolitan, bread and batter doughs:
+  hydration, salt and yeast worked out from the flour (W 180 to 320) and the fermentation
+  (2 h to 48 h cold). Rice cooked by absorption, by variety. Eggs soft-boiled, medium or hard by
+  size. Sauté and steam by food and by how full the bowl is.
+- **Every program is a guide**: the gestures and the marks (load, weigh, cook, cool) before you
+  start, not just a button; and a program that ends too soon is extended in steps (+30 s, +1 min,
+  +2 min) without starting over.
+- **Recipes from other robots, adapted.** Monsieur Cuisine **Smart (MC3)** recipes are converted
+  for the Connect: a 40 °C step becomes 37 °C (45 °C for a thermophilic yoghurt), a fermentation
+  is clamped to 6–12 h, an off-table temperature to the nearest setting — and what the machine
+  cannot do becomes a gesture next to it, **announced on the recipe page before you start**.
 - **Light and green interface** designed for the robot's 7" screen and rotary knob, and smooth on
   its original tablet (MT6580, 1 GB RAM, Android 6): no Compose, no blur, icons drawn on Canvas,
   downsampled images, recycled views. The APK is 1.5 MB and the 3,400 recipes appear in under a second.
-- **Lidl recipes, straight from monsieur-cuisine.com.** ToqueChef downloads the official Monsieur
-  Cuisine connect recipes (about 1,700 in French, with each step's machine settings) from the
-  site's public API, nightly or on demand: no account, no server to run, no need for the stock app.
-  Requests are spaced out and only new or changed recipes are downloaded again. The recipes already
-  in the stock app can still be imported instead.
+- **No account, no server to run**: the site's public API is queried nightly or on demand, with
+  each step's machine settings; only new or changed recipes are downloaded again, and the stock
+  app's recipes can be imported instead.
 - **Author, ratings and reviews**: each recipe shows who published it and its rating on the site,
   and the recipe page loads the users' comments (with Monsieur Cuisine's replies).
 - **Search that works**: ignores accents, plurals and typos ("bechamle", "risoto").
@@ -116,7 +127,7 @@ Allow 1 to 2 hours. Without an agent: [docs/INSTALLATION.md](docs/INSTALLATION.m
   weighing, resume after a power cut. Settings that follow each other with nothing to do in
   between (rinsing, blending at several speeds…) start together with a single tap: the blade goes
   straight from one speed and temperature to the next without stopping.
-- **Manual cooking**, **Knead / Steam / Sauté** programs, **Turbo**, **scale**.
+- **Manual cooking**, **Knead / Steam / Sauté / Rice / Eggs** programs, **Turbo**, **scale**.
 - **Offline**: everything works without a network (no more "server unreachable" at startup).
 - **Always the right time**: the time zone comes from the Internet connection and the time from
   the network (the robot has no clock battery); can be set by hand in *Settings › Date and time*.
