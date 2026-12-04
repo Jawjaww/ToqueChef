@@ -51,9 +51,10 @@ Une planche **unique**, découpée ensuite automatiquement.
 | 4 | warning, home, whisk, egg, chevron, link, info, pot |
 | 5 | timer, blade, menu, chef_hat, wrench, libre, libre, libre |
 
-La planche de référence, avec chaque nom sous son icône, est `docs/icon-grid.png` ; elle est
-régénérée par `python3 tools/icons/grid.py`. Elle n'a pas sa place dans l'application : c'est un
-document de travail, pas un écran pour la personne qui cuisine.
+La planche de référence, avec chaque nom sous son icône, est produite par
+`python3 tools/icons/grid.py` dans `docs/icon-grid.png`. Elle n'est **pas versionnée** : c'est un
+document de travail régénéré à la demande, pas un écran pour la personne qui cuisine. De même
+`docs/icon-sheet.png` et `docs/icons/` sortent des outils et ne sont pas commités.
 
 ## Découpe
 

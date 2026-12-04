@@ -89,7 +89,6 @@ Photo plein écran derrière la carte de cuisson, 1024 × 600.
 
 | Fichier | Sujet | Source | Licence |
 |---|---|---|---|
-| `backgrounds/browning.webp` | Rissolage (fond) | Fournie par le propriétaire du projet | — |
 | `backgrounds/browning_1024x600.webp` | Rissolage (fond 1024 × 600) | Fournie par le propriétaire du projet | — |
 | `backgrounds/kneading_1024x600.webp` | Pétrir (fond) | Fournie par le propriétaire du projet | — |
 | `backgrounds/mixing_bowl_1024x600.webp` | Pétrir : bol et ingrédients (fond) | Fournie par le propriétaire du projet | — |

@@ -32,3 +32,8 @@ diagnostic-recettes.txt
 /backups/
 __pycache__/
 *.pyc
+
+# Planches d'icônes : artefacts de tools/icons, régénérés à la demande
+docs/icon-sheet.png
+docs/icon-grid.png
+docs/icons/
