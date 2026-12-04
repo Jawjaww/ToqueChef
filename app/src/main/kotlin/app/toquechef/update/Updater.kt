@@ -1,5 +1,7 @@
 package app.toquechef.update
 
+import app.toquechef.ExtraRoots
+
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -165,6 +167,12 @@ class Updater(private val context: Context) {
 
     private fun open(url: String, accept: String): HttpURLConnection {
         val c = URL(url).openConnection() as HttpURLConnection
+        if (c is javax.net.ssl.HttpsURLConnection) {
+            try {
+                c.sslSocketFactory = ExtraRoots.socketFactory(context)
+            } catch (_: Throwable) {
+            }
+        }
         c.connectTimeout = 15_000
         c.readTimeout = 30_000
         c.instanceFollowRedirects = true

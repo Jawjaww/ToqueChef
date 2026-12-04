@@ -14,6 +14,7 @@ import app.toquechef.recipes.Reviews
 import app.toquechef.recipes.SyncRunner
 import app.toquechef.ui.MainActivity
 import java.util.Locale
+import javax.net.ssl.HttpsURLConnection
 
 class ToqueChefApp : Application() {
     lateinit var prefs: Prefs
@@ -51,6 +52,13 @@ class ToqueChefApp : Application() {
             } catch (_: Throwable) {
                 previous?.uncaughtException(thread, error)
             }
+        }
+        // Racines récentes absentes d'Android 6 (voir ExtraRoots) : sans elles, le téléchargement
+        // d'une mise à jour depuis GitHub échoue sur « Trust anchor for certification path not found ».
+        try {
+            HttpsURLConnection.setDefaultSSLSocketFactory(ExtraRoots.socketFactory(this))
+        } catch (e: Throwable) {
+            log.crash("réseau", e)
         }
         log.write("interface", "démarrage")
         // Pas de synchronisation root automatique au lancement : sur ce robot, Magisk
