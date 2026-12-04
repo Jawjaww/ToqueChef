@@ -41,8 +41,9 @@ Allow 1 to 2 hours. Without an agent: [docs/INSTALLATION.md](docs/INSTALLATION.m
 
 ## Features
 
-- **Dark interface** designed for the robot's 7" screen and rotary knob, and smooth on its
-  original tablet (1 GB RAM, Android 6): no heavy libraries, downsampled images, recycled views.
+- **Light and green interface** designed for the robot's 7" screen and rotary knob, and smooth on
+  its original tablet (MT6580, 1 GB RAM, Android 6): no Compose, no blur, icons drawn on Canvas,
+  downsampled images, recycled views. The APK is 1.5 MB and the 3,400 recipes appear in under a second.
 - **Lidl recipes, straight from monsieur-cuisine.com.** ToqueChef downloads the official Monsieur
   Cuisine connect recipes (about 1,700 in French, with each step's machine settings) from the
   site's public API, nightly or on demand: no account, no server to run, no need for the stock app.

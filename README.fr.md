@@ -38,9 +38,10 @@ Comptez 1 à 2 heures. Sans agent : [docs/INSTALLATION.fr.md](docs/INSTALLATION.
 
 ## Ce que fait ToqueChef
 
-- **Interface sombre**, pensée pour l'écran 7" et le bouton rotatif du robot, fluide sur sa
-  tablette d'origine (1 Go de RAM, Android 6) : pas de bibliothèque lourde, images
-  sous-échantillonnées, vues recyclées.
+- **Interface claire et verte**, pensée pour l'écran 7" et le bouton rotatif du robot, fluide sur
+  sa tablette d'origine (MT6580, 1 Go de RAM, Android 6) : aucun Compose, aucun flou, icônes
+  dessinées au Canvas, images sous-échantillonnées, vues réutilisées. L'APK pèse 1,5 Mo et les
+  3 400 recettes s'affichent en moins d'une seconde.
 - **Recettes Lidl, directement depuis monsieur-cuisine.com**. ToqueChef télécharge les recettes
   officielles du Monsieur Cuisine connect (environ 1 700 en français, avec les réglages machine de
   chaque étape) par l'API publique du site, chaque nuit ou sur demande : aucun compte, aucun
@@ -164,6 +165,8 @@ synchronisation des recettes, retour à l'appli d'origine.
 
 ## Crédits
 
+- Base : [Wuki60/MrCuisineVibeConnect](https://github.com/Wuki60/MrCuisineVibeConnect) (MIT), dont
+  ce projet reprend l'historique jusqu'à la 0.5.1 ; le reste est propre à ToqueChef.
 - Protocole : [Monsieur Cuisine Developer SDK](https://github.com/antrea/monsieur-cuisine-developer-sdk) (MIT).
 - Accès au robot : [Monsieur-Cuisine-Connect-Hack](https://github.com/EliasKotlyar/Monsieur-Cuisine-Connect-Hack).
 
