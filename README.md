@@ -164,6 +164,8 @@ bowl, recipe sync, going back to the stock app.
 
 ## Credits
 
+- Base: [Wuki60/MrCuisineVibeConnect](https://github.com/Wuki60/MrCuisineVibeConnect) (MIT), whose
+  history up to 0.5.1 this project carries; the rest is ToqueChef's own.
 - Protocol: [Monsieur Cuisine Developer SDK](https://github.com/antrea/monsieur-cuisine-developer-sdk) (MIT).
 - Robot access: [Monsieur-Cuisine-Connect-Hack](https://github.com/EliasKotlyar/Monsieur-Cuisine-Connect-Hack).
 
