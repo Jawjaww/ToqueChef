@@ -71,7 +71,10 @@ class MainActivity : Activity() {
     private var unsubscribe: (() -> Unit)? = null
     private var unsubscribeEvents: (() -> Unit)? = null
     private var unsubscribeTimers: (() -> Unit)? = null
+    private var unsubscribeSync: (() -> Unit)? = null
     private var tone: ToneGenerator? = null
+    /** Le carillon de fin de recette, avec sa relance (voir [KitchenBell]). */
+    val bell: KitchenBell by lazy { KitchenBell(this) }
     private var toastView: TextView? = null
     var knobListener: ((KeyEvent) -> Unit)? = null
 
@@ -238,6 +241,7 @@ class MainActivity : Activity() {
         // Un minuteur de cuisine compte même quand la machine dort : la barre se rafraîchit à la
         // seconde, et l'écran courant peut en dépendre (bouton d'étape à la main).
         standby.start()
+        unsubscribeSync = app.sync.listen { current?.onSyncChanged() }
         unsubscribeTimers = app.timers.listen {
             machineBar.refreshTimer()
             applyMachineBarVisibility()
@@ -334,6 +338,7 @@ class MainActivity : Activity() {
         unsubscribe?.invoke()
         unsubscribeEvents?.invoke()
         unsubscribeTimers?.invoke()
+        unsubscribeSync?.invoke()
         standby.stop()
         topBar.stopClock()
         super.onStop()
@@ -341,6 +346,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         knobReset()
+        bell.stop()
         tone?.release()
         super.onDestroy()
     }
@@ -791,6 +797,7 @@ class MainActivity : Activity() {
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         standby.touch()
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) bell.stop()
         if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
             knobMode = false
             pressDownSeen = false
@@ -814,6 +821,7 @@ class MainActivity : Activity() {
     private fun onMachineEvent(e: MachineEvent) {
         current?.onEvent(e)
         when (e.type) {
+            EventType.JOB_STARTED -> bell.stop()
             EventType.JOB_FINISHED -> chime(2)
             EventType.FAULT -> { chime(3); toast(e.message, Ui.DANGER) }
             EventType.LID_OPENED -> if (snapshot.busy || snapshot.state != null) toast(tr("Couvercle ouvert : pause"), Ui.WARN)
@@ -821,6 +829,12 @@ class MainActivity : Activity() {
             EventType.TURBO_END -> toast(e.message, Ui.TEXT2)
             else -> Unit
         }
+    }
+
+    /** Fin de recette : la signature sonore, relancée tant que personne n'a acquitté. */
+    fun recipeDone() {
+        if (!prefs.sound) return
+        bell.recipeDone()
     }
 
     fun chime(times: Int = 1) {

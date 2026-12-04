@@ -91,6 +91,8 @@ class CookScreen(
     private var finishedStep = -1
     /** Étape machine arrêtée : elle propose « Relancer » et n'est pas cochée. */
     private var stoppedStep = -1
+    /** La signature sonore de fin de recette a déjà sonné pour cette recette. */
+    private var recipeSongPlayed = false
     /** Bouton du minuteur d'une étape à la main : son étiquette se met à jour chaque seconde. */
     private var timerButtonText: TextView? = null
     /** Dernier état de minuteur affiché, pour ne reconstruire les boutons qu'au changement. */
@@ -1004,7 +1006,8 @@ class CookScreen(
 
     private fun completeRecipe() {
         GuidedProgress.reset(a.prefs)
-        a.chime(1)
+        // La mélodie a peut-être déjà sonné à la fin du dernier programme : on ne la rejoue pas.
+        if (recipeSongPlayed) a.chime(1) else a.recipeDone()
         a.toast(tr("Bon appétit !"), Ui.SURFACE, Ui.OK)
         a.back()
     }
@@ -1160,6 +1163,12 @@ class CookScreen(
                     }
                     a.machine.clearFinished()
                     render()
+                    // Dernière étape machine d'une recette entièrement faite : c'est la fin du
+                    // plat, pas seulement celle d'un programme.
+                    if (!recipeSongPlayed && done.size == recipe.steps.size) {
+                        recipeSongPlayed = true
+                        a.recipeDone()
+                    }
                     val next = index + 1
                     if (!stopRequested && next < recipe.steps.size && recipe.steps[next].autoContinue) {
                         val pause = recipe.steps[index].pauseAfterMs.coerceAtLeast(0)
