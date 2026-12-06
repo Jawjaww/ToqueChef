@@ -81,7 +81,11 @@ class LidlSync(private val context: Context, private val prefs: Prefs, private v
         su("am force-stop $pkg")
     }
 
+    // Chemins de l'appli d'origine, lus via root : ce ne sont pas nos fichiers, donc pas de
+    // getFilesDir() possible. Volontairement en dur.
+    @Suppress("SdCardPath")
     private val dbPath: String get() = "/data/data/$pkg/databases/Recipes"
+    @Suppress("SdCardPath")
     private val imagesPath: String get() = "/data/data/$pkg/files/recipe_images"
 
     private fun dbStamp(): String = su("ls -l $dbPath ${dbPath}-journal ${dbPath}-wal 2>/dev/null").out.trim()

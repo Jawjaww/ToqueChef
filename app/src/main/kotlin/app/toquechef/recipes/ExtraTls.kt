@@ -22,6 +22,9 @@ import javax.net.ssl.X509TrustManager
  * la chaîne système est essayée d'abord, et le second magasin ne sert qu'en recours. La
  * vérification n'est jamais désactivée.
  */
+// Trust manager volontairement custom : le magasin système est essayé d'abord, le second ne sert
+// qu'en recours, la vérification n'est jamais désactivée (voir l'en-tête).
+@Suppress("CustomX509TrustManager")
 object ExtraTls {
     @Volatile
     private var cached: SSLSocketFactory? = null

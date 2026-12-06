@@ -61,9 +61,18 @@ android {
     sourceSets["main"].java.srcDirs("src/main/kotlin")
 
     lint {
-        abortOnError = false
-        checkReleaseBuilds = false
-        disable += setOf("ExpiredTargetSdkVersion", "OldTargetApi")
+        // Le lint tourne sur les builds release et bloque sur les erreurs : les avertissements
+        // restent visibles dans le rapport (app/build/reports), les erreurs sont des vrais bugs.
+        abortOnError = true
+        checkReleaseBuilds = true
+        // Chaque règle désactivée a sa raison écrite ; une règle qui gêne est désactivée ici,
+        // une par une, jamais le lint entier.
+        disable += setOf(
+            "ExpiredTargetSdkVersion", // target 28 : le robot est un Android 6, c'est la cible
+            "OldTargetApi",            // idem
+            "SetTextI18n",             // l'i18n passe par tr(), pas par les ressources Android : lint ne le voit pas
+            "ViewConstructor",         // les vues custom sont construites en code, jamais gonflées depuis du XML
+        )
     }
 }
 

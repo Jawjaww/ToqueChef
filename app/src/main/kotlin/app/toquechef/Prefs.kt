@@ -10,6 +10,8 @@ import app.toquechef.core.i18n.trKey
  * Réglages persistants, lisibles par les deux processus (interface et machine).
  * Écriture synchrone (commit) : le processus machine relit le fichier juste après.
  */
+// commit() partout, volontairement (voir l'en-tête) : ApplySharedPref préfère apply(), asynchrone.
+@Suppress("ApplySharedPref")
 class Prefs(context: Context) {
     @Suppress("DEPRECATION")
     private val p: SharedPreferences = context.getSharedPreferences("toquechef", Context.MODE_MULTI_PROCESS)

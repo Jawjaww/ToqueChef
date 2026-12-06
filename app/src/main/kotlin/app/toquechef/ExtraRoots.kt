@@ -25,6 +25,9 @@ import javax.net.ssl.X509TrustManager
  *
  * Le système reste consulté en premier ; les racines embarquées ne servent que s'il refuse.
  */
+// Trust manager volontairement custom : le magasin système est consulté en premier, les racines
+// embarquées ne servent qu'en recours, la vérification n'est jamais désactivée (voir l'en-tête).
+@Suppress("CustomX509TrustManager")
 object ExtraRoots {
     private const val DIR = "certs"
     @Volatile private var cached: SSLSocketFactory? = null
