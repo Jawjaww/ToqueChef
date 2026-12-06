@@ -234,6 +234,10 @@ class CookScreen(
             setShadowLayer(Ui.u(3).toFloat(), 0f, Ui.u(1).toFloat(), T.SHADOW)
         })
         prevButton.isClickable = true
+        // Zone tactile élargie : le texte seul était trop étroit pour le doigt. Le padding est
+        // invisible (pas de fond) et compense les marges du pied, donc le rendu ne bouge pas.
+        prevButton.setPadding(Ui.u(18), Ui.u(16), Ui.u(18), Ui.u(16))
+        prevButton.minimumHeight = Ui.u(54)
         Knobs.id(prevButton, "cook.previous")
         Knobs.rounded(prevButton, 14f)
         prevButton.setOnClickListener { previous() }
@@ -242,6 +246,8 @@ class CookScreen(
             isClickable = true
             setOnClickListener { stopRecipe() }
             setShadowLayer(Ui.u(3).toFloat(), 0f, Ui.u(1).toFloat(), T.SHADOW)
+            setPadding(Ui.u(18), Ui.u(16), Ui.u(18), Ui.u(16))
+            minimumHeight = Ui.u(54)
         }
         Knobs.id(stopButton, "cook.stop")
         Knobs.rounded(stopButton, 14f)
@@ -256,15 +262,17 @@ class CookScreen(
             leftMargin = Ui.u(14)
             rightMargin = Ui.u(14)
         })
-        // Remet le filet entre les deux liens.
+        // Remet le filet entre les deux liens. Marges réduites : le padding des boutons
+        // élargit déjà l'espace entre les libellés.
         footer.removeView(separator)
         footer.addView(separator, 1, LinearLayout.LayoutParams(Ui.u(1), Ui.u(24)).apply {
-            leftMargin = Ui.u(14)
-            rightMargin = Ui.u(14)
+            leftMargin = Ui.u(4)
+            rightMargin = Ui.u(4)
         })
         root.addView(footer, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.START or Gravity.BOTTOM).apply {
-            leftMargin = Ui.u(44)
-            bottomMargin = Ui.u(20)
+            // Marges compensées par le padding interne des boutons : position visuelle inchangée.
+            leftMargin = Ui.u(26)
+            bottomMargin = Ui.u(4)
         })
 
         // Même pied, à droite : sauter l'étape sans passer par la molette.
@@ -276,12 +284,15 @@ class CookScreen(
         nextMark.setShadow(Ui.u(3).toFloat(), 0f, Ui.u(1).toFloat(), T.SHADOW)
         skipButton.addView(nextMark, LinearLayout.LayoutParams(Ui.u(20), Ui.u(20)).apply { leftMargin = Ui.u(6) })
         skipButton.isClickable = true
+        // Même zone tactile élargie que les boutons de gauche.
+        skipButton.setPadding(Ui.u(18), Ui.u(16), Ui.u(18), Ui.u(16))
+        skipButton.minimumHeight = Ui.u(54)
         Knobs.id(skipButton, "cook.next")
         Knobs.rounded(skipButton, 14f)
         skipButton.setOnClickListener { confirmSkip() }
         root.addView(skipButton, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.END or Gravity.BOTTOM).apply {
-            rightMargin = Ui.u(44)
-            bottomMargin = Ui.u(20)
+            rightMargin = Ui.u(26)
+            bottomMargin = Ui.u(4)
         })
 
         val left = Ui.vertical(c)
