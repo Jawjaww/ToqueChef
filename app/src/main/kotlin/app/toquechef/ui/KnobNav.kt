@@ -210,7 +210,13 @@ class KnobNav(
         }
     }
 
-    /** Après un tap, le prochain cran repart de la commande réellement touchée. */
+    /**
+     * Après un tap, le prochain cran repart de la commande réellement touchée.
+     *
+     * Pour une cible réglable (un cadran), le tap l'arme aussi pour l'édition : sans ça le
+     * premier cran de la molette physique naviguerait vers une autre cible au lieu d'ajuster
+     * celle que le doigt a sélectionnée — le curseur tactile semblerait alors avoir disparu.
+     */
     fun onTouchAt(rawX: Float, rawY: Float) {
         val r = Rect()
         for (target in targets.asReversed()) {
@@ -219,6 +225,10 @@ class KnobNav(
             if (!view.getGlobalVisibleRect(r)) continue
             if (!r.contains(rawX.toInt(), rawY.toInt())) continue
             model.focus(target.id)
+            if (model.beginEditing()) {
+                target.adjustable?.knobBeginEdit()
+                ring.setEditing(true)
+            }
             notifyFocus()
             return
         }

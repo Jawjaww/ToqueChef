@@ -132,6 +132,20 @@ class KnobModel {
         return entries.getOrNull(index)?.enabled == true
     }
 
+    /**
+     * Démarre l'édition sur la cible courante si elle est réglable.
+     *
+     * Utilisé quand un doigt pose le curseur sur un cadran : la molette physique doit alors
+     * ajuster cette cible, pas naviguer depuis elle. Retourne false si aucune cible réglable
+     * n'est courante.
+     */
+    fun beginEditing(): Boolean {
+        val target = current ?: return false
+        if (!target.enabled || !target.adjustable) return false
+        editing = target.id
+        return true
+    }
+
     fun clearEditing() {
         editing = null
     }
