@@ -19,6 +19,10 @@ Humans: the same procedure by hand is in [docs/INSTALLATION.md](docs/INSTALLATIO
 from the verified [flexbox/MrCuisineVibeConnect](https://github.com/flexbox/MrCuisineVibeConnect/blob/main/AGENTS.md)
 chain.
 
+**Before changing code in this repository** (not just installing it): read
+[docs/CONVENTIONS.md](docs/CONVENTIONS.md) — it lists the deliberate delays (« on découpe quand on
+touche »), the known debts, the lint exceptions and the signing-key rule.
+
 ## Choose the computer
 
 | Computer | Script | Work folder | Download mode | Application |
