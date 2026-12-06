@@ -446,8 +446,9 @@ with plain `adb install`, the Magisk policy is not refreshed: run `tools/robot/r
 afterwards (one Shell grant in Magisk, then ToqueChef is allowed for its remaining root features).
 
 Use `-s <ip>:5555` whenever adb lists two devices (cable still in). The APK must be signed with the
-project key; otherwise `INSTALL_FAILED_UPDATE_INCOMPATIBLE`: rebuild correctly, or uninstall the
-old version with the person's agreement (its data is erased). If ToqueChef was disabled by
+official key (only the releases of this repository are); otherwise `INSTALL_FAILED_UPDATE_INCOMPATIBLE`:
+download the release APK, or uninstall the old version with the person's agreement (its data is
+erased). If ToqueChef was disabled by
 `restore-robot.sh`, run `adb shell pm enable app.toquechef` before starting it. *Settings › Updates*
 follows this repository's own releases (`Jawjaww/ToqueChef`), not the upstream app: it
 proposes nothing until a release is published here. ADB on port 5555 gives access to every

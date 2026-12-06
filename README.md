@@ -218,9 +218,15 @@ every language file.
 Release notes and the "already published" check only look at this repository's own releases; the
 tags inherited from the original app are never used.
 
-All builds are signed with the project key in `app/signature/` (public on purpose), so an APK built
-on any PC or by GitHub installs over the previous version. Only install APKs from this repository's
+The official signing key never lives in this repository: it is stored in the repository's GitHub
+secrets (`TOCHEF_KEYSTORE_B64`, `TOCHEF_STORE_PASSWORD`, `TOCHEF_KEY_PASSWORD`) and the "Publish a
+release" workflow restores it before building. A local build without the key produces an unsigned
+release; debug builds use Android's standard test key. Only install APKs from this repository's
 releases.
+
+> **December 2026 note:** the official key was renewed (the old one had been public). Robots running
+> an older version must uninstall once and reinstall from the releases; later updates install
+> normally over it.
 
 Without GitHub Actions: `gradlew assembleRelease`, then
 `powershell -ExecutionPolicy Bypass -File tools\publish-release.ps1 -Apk app\build\outputs\apk\release\app-release.apk`

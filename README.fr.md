@@ -218,9 +218,15 @@ fichier de langue.
 Les notes de version et le contrôle « déjà publiée » ne regardent que les versions de ce dépôt : les
 tags hérités de l'app d'origine ne sont jamais utilisés.
 
-Toutes les compilations sont signées avec la clé du projet (`app/signature/`, publique exprès) : un APK
-compilé sur n'importe quel PC ou par GitHub s'installe par-dessus la version précédente. N'installez que
+La clé officielle de signature n'est jamais dans le dépôt : elle vit dans les secrets GitHub
+(Actions › Secrets : `TOCHEF_KEYSTORE_B64`, `TOCHEF_STORE_PASSWORD`, `TOCHEF_KEY_PASSWORD`) et le
+workflow « Publish a release » la dépose avant de compiler. Un build local sans la clé produit une
+release non signée ; les builds debug utilisent la clé de test standard d'Android. N'installez que
 les APK publiés sur ce dépôt.
+
+> **Note de décembre 2026 :** la clé officielle a été renouvelée (l'ancienne avait été publique).
+> Les robots qui ont une version antérieure installée devront désinstaller une dernière fois et
+> réinstaller l'APK des releases ; les versions suivantes s'enchaînent normalement.
 
 Sans GitHub Actions : `gradlew assembleRelease`, puis
 `powershell -ExecutionPolicy Bypass -File tools\publish-release.ps1 -Apk app\build\outputs\apk\release\app-release.apk`

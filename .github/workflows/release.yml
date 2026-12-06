@@ -48,6 +48,20 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Restore signing key
+        if: steps.version.outputs.publish == 'true'
+        env:
+          KEYSTORE_B64: ${{ secrets.TOCHEF_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.TOCHEF_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.TOCHEF_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/toquechef.p12"
+          {
+            echo "TOQUE_KEYSTORE=$RUNNER_TEMP/toquechef.p12"
+            echo "TOQUE_STORE_PASSWORD=$STORE_PASSWORD"
+            echo "TOQUE_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
       - name: Tests and build
         if: steps.version.outputs.publish == 'true'
         run: ./gradlew --no-daemon :core:test :app:assembleRelease

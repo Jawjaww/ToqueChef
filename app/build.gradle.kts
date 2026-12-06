@@ -20,25 +20,32 @@ android {
     }
 
     signingConfigs {
-        // Clé du projet, publique exprès : toutes les compilations (PC, GitHub) portent la même
-        // signature, donc chaque mise à jour s'installe par-dessus la précédente.
-        create("toquechef") {
-            storeFile = file("signature/toquechef.p12")
-            storeType = "PKCS12"
-            storePassword = "toque-public"
-            keyAlias = "toque"
-            keyPassword = "toque-public"
+        // Clé officielle : jamais dans le dépôt, uniquement dans les secrets GitHub du dépôt
+        // (voir .github/workflows/release.yml, qui la dépose avant de compiler). Un build local
+        // sans la clé produit une release non signée ; les builds debug utilisent la clé de test
+        // standard d'Android : ils s'installent les uns sur les autres, jamais sur la version
+        // officielle.
+        if (System.getenv("TOQUE_KEYSTORE") != null) {
+            create("toquechef") {
+                storeFile = file(System.getenv("TOQUE_KEYSTORE"))
+                storeType = "PKCS12"
+                storePassword = System.getenv("TOQUE_STORE_PASSWORD")
+                keyAlias = "toque"
+                keyPassword = System.getenv("TOQUE_KEY_PASSWORD")
+            }
         }
     }
 
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("toquechef")
+            // Clé de test standard d'Android (celle par défaut), jamais la clé officielle.
         }
         release {
             // R8 : shrinking et obfuscation de la release installée sur le robot.
             isMinifyEnabled = true
-            signingConfig = signingConfigs.getByName("toquechef")
+            if (System.getenv("TOQUE_KEYSTORE") != null) {
+                signingConfig = signingConfigs.getByName("toquechef")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
