@@ -26,6 +26,8 @@ object T {
     val TEXT3 = Palette.TEXT3
     /** Gris de la face des molettes : repris pour les commandes, qui doivent s'y accorder. */
     val DIAL_FACE = 0xFFFFFFFF.toInt()
+    /** Halo blanc sous le trait « barré » d'une icône (vitesse 0) : le trait reste lisible sur fond sombre. */
+    val SLASH_HALO = 0xF0FFFFFF.toInt()
     /** Fond gris très clair, en dégradé vertical : plus neutre que l'ivoire d'origine. */
     val BG_TOP = 0xFFFFFFFF.toInt()
     val BG_BOTTOM = 0xFFF4F7F3.toInt()

@@ -321,10 +321,17 @@ class CookScreen(
         accessoryRow.addView(arrow, LinearLayout.LayoutParams(Ui.u(40), Ui.u(40)))
         accessoryPhoto = ImageView(c).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
         accessoryRow.addView(accessoryPhoto, LinearLayout.LayoutParams(Ui.u(180), Ui.u(180)))
-        accessoryLabel = Ui.text(c, "", 20f, Ui.TEXT2, Ui.MEDIUM)
+        accessoryLabel = Ui.text(c, "", 20f, Ui.TEXT2, Ui.MEDIUM).apply {
+            // Jamais plus de deux lignes : un libellé trop long ne doit plus jamais déborder
+            // du panneau (repli de sécurité, le découpage « · outil » valide déjà les noms courts).
+            gravity = Gravity.CENTER
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+        }
         accessoryRow.addView(accessoryLabel, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP))
         accessoryRow.visibility = View.GONE
-        root.addView(accessoryRow, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.END or Gravity.CENTER_VERTICAL).apply {
+        // Largeur FIXE : le panneau ne peut plus s'élargir et recouvrir la carte de gauche.
+        root.addView(accessoryRow, FrameLayout.LayoutParams(Ui.u(300), Ui.WRAP, Gravity.END or Gravity.CENTER_VERTICAL).apply {
             rightMargin = Ui.u(40)
         })
 
@@ -515,8 +522,10 @@ class CookScreen(
 
     /**
      * Contexte de l'étape : la suite de la consigne, avec le premier « dans le/la/les/l' »
-     * transformé en séparateur. « Placer 2 œufs… dans le panier » devient
-     * « 2 œufs… · Panier de cuisson ».
+     * transformé en séparateur « · outil » — UNIQUEMENT quand la suite est un nom court
+     * (« Panier de cuisson »). Une phrase complète (« Bol mixeur. Effeuiller les autres… »)
+     * n'est pas un outil : elle reste dans le texte, sinon le panneau d'outil se garnissait
+     * d'un paragraphe entier et débordait sur la carte.
      */
     /** Outil de l'étape : celui nommé en fin de consigne, ou la lame pour un Turbo. */
     private fun accessoryOf(step: Step, machine: StepMachine?): ToolHint? {
@@ -573,16 +582,26 @@ class CookScreen(
         val source = step.text.ifBlank { machine?.summary ?: "" }.trim()
         val words = source.split(Regex("\\s+")).filter { it.isNotEmpty() }
         if (words.size <= 1) return source
-        var rest = words.drop(1).joinToString(" ").trim()
-        rest = rest.replaceFirst(Regex(" dans (?:le|la|les|l['’])\\s*"), " · ")
-        rest = rest.trimEnd('.', ' ')
-        if (rest.isEmpty()) return machine?.summary ?: source
-        val parts = rest.split(" · ", limit = 2)
-        if (parts.size == 2) {
-            val tail = parts[1].replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
-            rest = parts[0] + " · " + tail
+        val body = words.drop(1).joinToString(" ").trim()
+        val match = Regex(" dans (?:le|la|les|l['’])\\s*").find(body)
+        if (match != null) {
+            val head = body.substring(0, match.range.first).trimEnd('.', ' ')
+            val tail = body.substring(match.range.last + 1).trim()
+            if (head.isNotEmpty() && isToolLabel(tail)) {
+                val pretty = tail.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
+                return "$head · $pretty"
+            }
         }
+        val rest = body.trimEnd('.', ' ')
+        if (rest.isEmpty()) return machine?.summary ?: source
         return rest
+    }
+
+    /** Un nom d'outil tient en peu de mots et ne contient aucune phrase coupée par un point. */
+    private fun isToolLabel(tail: String): Boolean {
+        val t = tail.trim()
+        if (t.isEmpty() || t.contains('.')) return false
+        return t.split(Regex("\\s+")).size <= 4
     }
 
     private fun machineAt(i: Int): StepMachine? = adjustments[i] ?: recipe.steps.getOrNull(i)?.machine

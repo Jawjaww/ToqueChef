@@ -6,6 +6,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.view.View
+import app.toquechef.ui.design.T
 
 /** Icônes vectorielles dessinées au trait (grille 24×24), sans fichier de ressources. */
 class Icon(private val context: Context, var kind: Kind, color: Int) : View(context) {
@@ -66,7 +67,7 @@ class Icon(private val context: Context, var kind: Kind, color: Int) : View(cont
     private val slashHalo = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
-        this.color = 0xF0FFFFFF.toInt()
+        this.color = T.SLASH_HALO
     }
     private val path = Path()
     private val rect = RectF()
