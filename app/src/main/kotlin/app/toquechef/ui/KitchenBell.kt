@@ -8,7 +8,7 @@ import android.os.Looper
 import app.toquechef.core.sound.KitchenSong
 
 /**
- * Le carillon de fin de recette, et sa relance.
+ * Le carillon de fin de cuisson — fin d'étape guidée ou plat terminé — et sa relance.
  *
  * Un `AudioTrack` en mode statique, rempli une fois par diffusion : pas de fichier, pas de
  * service, pas de fuite — il est libéré dès la dernière note. La relance suit
@@ -63,7 +63,7 @@ class KitchenBell(private val context: Context) {
             t.play()
             main.postDelayed({ release() }, durationMs + 120)
         } catch (_: RuntimeException) {
-            // Un haut-parleur absent ne doit pas faire tomber l'écran de fin de recette.
+            // Un haut-parleur absent ne doit pas faire tomber l'écran de cuisson.
         }
         val delay = KitchenSong.repeatDelayMs(play) ?: run { playing = false; return }
         play++

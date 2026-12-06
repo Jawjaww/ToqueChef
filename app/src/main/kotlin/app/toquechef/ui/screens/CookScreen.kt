@@ -91,8 +91,6 @@ class CookScreen(
     private var finishedStep = -1
     /** Étape machine arrêtée : elle propose « Relancer » et n'est pas cochée. */
     private var stoppedStep = -1
-    /** La signature sonore de fin de recette a déjà sonné pour cette recette. */
-    private var recipeSongPlayed = false
     /** Bouton du minuteur d'une étape à la main : son étiquette se met à jour chaque seconde. */
     private var timerButtonText: TextView? = null
     /** Dernier état de minuteur affiché, pour ne reconstruire les boutons qu'au changement. */
@@ -1036,8 +1034,9 @@ class CookScreen(
 
     private fun completeRecipe() {
         GuidedProgress.reset(a.prefs)
-        // La mélodie a peut-être déjà sonné à la fin du dernier programme : on ne la rejoue pas.
-        if (recipeSongPlayed) a.chime(1) else a.recipeDone()
+        // L'utilisateur vient d'appuyer lui-même sur « Terminer » : une note de confirmation
+        // suffit. Le carillon répété n'a plus de sens ici, il prévient un utilisateur absent.
+        a.chime(1)
         a.toast(tr("Bon appétit !"), Ui.SURFACE, Ui.OK)
         a.back()
     }
@@ -1193,14 +1192,15 @@ class CookScreen(
                     }
                     a.machine.clearFinished()
                     render()
-                    // Dernière étape machine d'une recette entièrement faite : c'est la fin du
-                    // plat, pas seulement celle d'un programme.
-                    if (!recipeSongPlayed && done.size == recipe.steps.size) {
-                        recipeSongPlayed = true
-                        a.recipeDone()
-                    }
                     val next = index + 1
-                    if (!stopRequested && next < recipe.steps.size && recipe.steps[next].autoContinue) {
+                    val autoNext =
+                        !stopRequested && next < recipe.steps.size && recipe.steps[next].autoContinue
+                    // L'utilisateur s'est peut-être éloigné pendant la cuisson : la mélodie est
+                    // relancée jusqu'à son retour (un appui l'arrête) — un plat terminé mérite
+                    // tout autant d'être annoncé. Sauf si l'étape suivante s'enchaîne toute seule :
+                    // la machine redémarrera d'elle-même, pas besoin de prévenir.
+                    if (!autoNext) a.stepDone()
+                    if (autoNext) {
                         val pause = recipe.steps[index].pauseAfterMs.coerceAtLeast(0)
                         val handler = android.os.Handler(android.os.Looper.getMainLooper())
                         handler.postDelayed({

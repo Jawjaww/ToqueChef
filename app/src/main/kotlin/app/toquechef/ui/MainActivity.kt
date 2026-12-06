@@ -44,6 +44,7 @@ import app.toquechef.recipes.LidlSync
 import app.toquechef.recipes.OnlineSync
 import app.toquechef.recipes.SyncService
 import app.toquechef.ui.design.T
+import app.toquechef.ui.screens.CookScreen
 import app.toquechef.ui.screens.HomeScreen
 import app.toquechef.ui.screens.SettingsScreen
 import java.text.SimpleDateFormat
@@ -73,7 +74,7 @@ class MainActivity : Activity() {
     private var unsubscribeTimers: (() -> Unit)? = null
     private var unsubscribeSync: (() -> Unit)? = null
     private var tone: ToneGenerator? = null
-    /** Le carillon de fin de recette, avec sa relance (voir [KitchenBell]). */
+    /** Le carillon de fin de cuisson, avec sa relance (voir [KitchenBell]). */
     val bell: KitchenBell by lazy { KitchenBell(this) }
     private var toastView: TextView? = null
     var knobListener: ((KeyEvent) -> Unit)? = null
@@ -730,6 +731,8 @@ class MainActivity : Activity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         // Un cran de molette ou une touche réveille aussi : le robot n'a pas que l'écran tactile.
         standby.touch()
+        // Toucher ou presser un bouton, c'est acquitter : le carillon d'étape rend l'arme.
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) bell.stop()
         // F5 est l'appui de la molette. Pendant une rotation active, un F5 parasite peut
         // partir : on l'ignore le temps de la fenêtre, mais le clic normal reste actif.
         if (event.keyCode == KeyEvent.KEYCODE_F5 && knobFlushScheduled) return true
@@ -828,7 +831,9 @@ class MainActivity : Activity() {
         current?.onEvent(e)
         when (e.type) {
             EventType.JOB_STARTED -> bell.stop()
-            EventType.JOB_FINISHED -> chime(2)
+            // Le carillon répété des étapes guidées est armé par l'écran de cuisson ; le petit
+            // accord générique ne sonnerait que par-dessus.
+            EventType.JOB_FINISHED -> if (current !is CookScreen) chime(2)
             EventType.FAULT -> { chime(3); toast(e.message, Ui.DANGER) }
             EventType.LID_OPENED -> if (snapshot.busy || snapshot.state != null) toast(tr("Couvercle ouvert : pause"), Ui.WARN)
             EventType.JOB_PAUSED -> if (e.message != PauseReason.USER.label) toast(e.message, Ui.WARN)
@@ -837,8 +842,12 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Fin de recette : la signature sonore, relancée tant que personne n'a acquitté. */
-    fun recipeDone() {
+    /**
+     * Fin d'une cuisson (étape guidée ou plat terminé) : la signature sonore, relancée tant que
+     * personne n'a acquitté. L'utilisateur a pu s'éloigner ; un appui, un cran ou un nouveau
+     * programme coupe tout.
+     */
+    fun stepDone() {
         if (!prefs.sound) return
         bell.recipeDone()
     }
