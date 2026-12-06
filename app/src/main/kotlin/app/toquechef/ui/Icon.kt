@@ -40,6 +40,18 @@ class Icon(private val context: Context, var kind: Kind, color: Int) : View(cont
             invalidate()
         }
 
+    /**
+     * Barre diagonale tracée par-dessus le pictogramme : l'état « arrêt / interdit » sans dessiner
+     * un second vecteur. Une seule ligne, tracée dans le [onDraw] existant : rien n'est alloué
+     * de plus ni pré-dessiné.
+     */
+    var slash: Boolean = false
+        set(v) {
+            if (field == v) return
+            field = v
+            invalidate()
+        }
+
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
@@ -49,6 +61,12 @@ class Icon(private val context: Context, var kind: Kind, color: Int) : View(cont
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
         this.color = color
+    }
+    // Halo du « barré » : tracé une seule fois, réutilisé à chaque redraw.
+    private val slashHalo = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        this.color = 0xF0FFFFFF.toInt()
     }
     private val path = Path()
     private val rect = RectF()
@@ -85,6 +103,7 @@ class Icon(private val context: Context, var kind: Kind, color: Int) : View(cont
             } else {
                 vector.draw(canvas)
             }
+            if (slash) drawSlash(canvas)
             return
         }
         val s = minOf(width, height) / 24f
@@ -308,6 +327,26 @@ class Icon(private val context: Context, var kind: Kind, color: Int) : View(cont
             }
         }
         canvas.restore()
+        if (slash) drawSlash(canvas)
+    }
+
+    /**
+     * Diagonale traversante, dans les coordonnées de la vue. La lame moderne est orientée « + » :
+     * la barre diagonale traverse le vide entre ses pales, sans fusion avec elles. Le halo blanc
+     * reste fin — juste de quoi détacher le trait du fond clair sans l'alourdir.
+     */
+    private fun drawSlash(canvas: Canvas) {
+        val s = minOf(width, height) / 24f
+        if (s <= 0f) return
+        val px = maxOf(1.4f, Math.round(1.5f * s).toFloat())
+        val p = path
+        p.reset()
+        p.moveTo(width * 0.16f, height * 0.84f)
+        p.lineTo(width * 0.84f, height * 0.16f)
+        slashHalo.strokeWidth = px * 1.6f
+        canvas.drawPath(p, slashHalo)
+        stroke.strokeWidth = px
+        canvas.drawPath(p, stroke)
     }
 
     /** Feuille de basilic : petite ellipse pleine, orientée. */

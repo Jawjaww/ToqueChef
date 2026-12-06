@@ -1,5 +1,6 @@
 package app.toquechef.ui.screens
 import app.toquechef.ui.Knobs
+import app.toquechef.ui.screens.ScaleScreen
 import app.toquechef.ui.KnobAdjustable
 
 import android.animation.Animator
@@ -36,8 +37,6 @@ import app.toquechef.ui.design.Dial
 import app.toquechef.ui.design.HoldRoundButton
 import app.toquechef.ui.design.PlayButton
 import app.toquechef.ui.design.MiniCircle
-import app.toquechef.ui.design.RoundButton
-import app.toquechef.ui.screens.ScaleScreen
 import app.toquechef.ui.design.ToggleRoundButton
 import app.toquechef.ui.design.T
 import kotlin.math.roundToInt
@@ -56,9 +55,10 @@ class ManualScreen(
     private val original: app.toquechef.core.recipes.StepMachine? = null,
 ) : Screen(a) {
     override val hideMachineBar: Boolean get() = false
-    override val title = if (onApply != null) tr("Ajuster l'étape") else JobKind.MANUAL.label
+    // Un seul libellé en haut : « Cuisson manuelle » + « Mode manuel » empilés faisait double emploi.
+    override val title = if (onApply != null) tr("Ajuster l'étape") else tr("Mode manuel")
     override val chrome: ChromeStyle
-        get() = ChromeStyle.Context(title, if (onApply != null) tr("Réglage de l'étape") else tr("Mode manuel"))
+        get() = ChromeStyle.Context(title, if (onApply != null) tr("Réglage de l'étape") else "")
     private var seconds = preset?.seconds?.takeIf { it > 0 } ?: 60
     private var displaySeconds = seconds
     private var timeAnim: ValueAnimator? = null
@@ -84,7 +84,6 @@ class ManualScreen(
     private lateinit var tempDial: Dial
     private lateinit var speedDial: Dial
     private lateinit var directionToggle: ToggleRoundButton
-    private lateinit var accessoryToggle: ToggleRoundButton
     private lateinit var startButton: PlayButton
     private lateinit var hint: TextView
     private lateinit var turbo: HoldRoundButton
@@ -117,7 +116,9 @@ class ManualScreen(
 
         // --- Coins hauts : poids à gauche, température à droite. Pastilles calées sur la marge
         // du contenu, et assez petites pour rester en dehors des couronnes de crans.
-        weightMini = MiniCircle(c, Icon.Kind.SCALE, showBar = true, size = BADGE.toInt())
+        // Poids à gauche : pastille-bouton — un appui ouvre l'écran de pesée.
+        weightMini = MiniCircle(c, Icon.Kind.SCALE, showBar = true, size = BADGE.toInt(), onClick = { a.push(ScaleScreen(a)) })
+        weightMini.contentDescription = tr("Peser")
         tempMini = MiniCircle(c, Icon.Kind.THERMO, size = BADGE.toInt())
 
         // --- Les trois cadrans, à taille et à position FIXES. La hauteur retenue est celle du cas
@@ -134,10 +135,6 @@ class ManualScreen(
             tr("Sens normal"), Icon.Kind.SYNC,
             flipOn = true,
         )
-        accessoryToggle = ToggleRoundButton(c, size = CONTROL.toInt()) {
-            setAccessory(if (accessory == Accessory.BLADE) Accessory.WHISK else Accessory.BLADE)
-        }
-        accessoryToggle.configure(tr("Fouet"), Icon.Kind.WHISK, tr("Lame"), Icon.Kind.BLADE)
         turbo = HoldRoundButton(c, tr("Turbo"), onDown = {
             turboPress.press(accessory)
         }, onUp = {
@@ -146,7 +143,6 @@ class ManualScreen(
         turboPress = TurboPress(a) { pressed -> turbo.setPressedVisual(pressed) }
         // Le maintien n'est pas validé sur le matériel : Turbo reste tactile.
         Knobs.ignore(turbo)
-        val weigh = RoundButton(c, Icon.Kind.SCALE, tr("Peser"), size = CONTROL.toInt()) { a.push(ScaleScreen(a)) }
 
         // --- Trois cadrans resserrés, centrés : ils n'ont plus besoin d'échancrures larges,
         // puisque les commandes sont positionnées indépendamment, dans la bande basse.
@@ -227,17 +223,18 @@ class ManualScreen(
             FrameLayout.LayoutParams(Ui.MATCH, Ui.u(DIAL), Gravity.TOP).apply { topMargin = Ui.u(DIAL_TOP) },
         )
 
-        // --- Les quatre commandes, toutes sur la MÊME ligne basse : deux à l'extérieur des cadrans
-        // extérieurs, deux dans les échancrures. Elles débordent donc légèrement sous les molettes,
-        // ce qui donne la symétrie haute/basse que la bande unique ne permettait pas.
+        // --- Deux commandes symétriques de part et d'autre de l'axe du bouton Lecture :
+        // sens de rotation à gauche, turbo à droite. Rien d'autre dans la bande basse : pas de
+        // vue supplémentaire à mesurer ni à redrawer (matériel à RAM limitée).
         // La largeur doit couvrir le disque ET sa pénombre (spread = 13), sinon l'ombre est rognée.
         val buttonWidth = CONTROL + 2 * 13
         val bandTop = DIAL_TOP + DIAL / 2 + BAND_DY
+        // L'écart latéral laisse la place au disque du bouton Lecture (diamètre 112) plus une
+        // marge aérée de chaque côté ; la même distance des deux côtés garantit la symétrie.
+        val sideGap = 56f + 14f
         val placed = listOf(
-            weigh to 0f,
-            directionToggle to ((c1 + c2) / 2f - buttonWidth / 2f),
-            turbo to ((c2 + c3) / 2f - buttonWidth / 2f),
-            accessoryToggle to (contentW - buttonWidth),
+            directionToggle to (contentW / 2f - sideGap - buttonWidth),
+            turbo to (contentW / 2f + sideGap),
         )
         for ((control, x) in placed) {
             dash.addView(
@@ -359,11 +356,6 @@ class ManualScreen(
                     speed = Limits.MAX_SPEED_HEATED
                     a.toast(tr("En chauffe, vitesse %d maximum", Limits.MAX_SPEED_HEATED))
                 }
-                // Sans chauffe, la lame tourne : la vitesse 0 n'a plus de sens.
-                if (tempLevel == 0 && speed == 0) {
-                    speed = 1
-                    a.toast(tr("Sans chauffe, vitesse 1 minimum"))
-                }
             }
             DIAL_SPEED -> {
                 var max = 10
@@ -371,10 +363,9 @@ class ManualScreen(
                 if (tempLevel > 0) { max = Limits.MAX_SPEED_HEATED; why = trKey("En chauffe, vitesse %d maximum") }
                 if (reverse && max > Limits.MAX_SPEED_REVERSE) { max = Limits.MAX_SPEED_REVERSE; why = trKey("En sens inverse, vitesse %d maximum") }
                 if (accessory.maxSpeed < max) { max = accessory.maxSpeed; why = trKey("Avec le fouet, vitesse %d maximum") }
-                // En chauffe seulement, le cran 0 est permis : la lame reste à l'arrêt.
-                val min = if (tempLevel > 0) 0 else 1
-                val next = (speed + dir).coerceIn(min, 10)
-                if (dir < 0 && speed == 1 && min == 1) a.toast(tr("Sans chauffe, vitesse 1 minimum"))
+                // Le cran 0 est toujours accessible : c'est l'état neutre/arrêt (icône « lame
+                // barrée »). Le « vitesse 1 minimum » n'est vérifié qu'au lancement — voir start().
+                val next = (speed + dir).coerceIn(0, 10)
                 if (next > max) {
                     a.toast(tr(why, max))
                     // Parti au-dessus du maximum (réglage de recette) : « − » ramène au maximum.
@@ -423,16 +414,6 @@ class ManualScreen(
         }
     }
 
-    private fun setAccessory(value: Accessory) {
-        if (live) return
-        accessory = value
-        if (speed > value.maxSpeed) {
-            speed = value.maxSpeed
-            a.toast(tr("%s : vitesse %d maximum", value.label, value.maxSpeed))
-        }
-        refresh()
-    }
-
     private fun spec(hot: Boolean = false) = Programs.manual(
         speed, tempLevel, if (reverse) Direction.COUNTER_CLOCKWISE else Direction.CLOCKWISE,
         seconds * 1000L, accessory, hot,
@@ -441,6 +422,13 @@ class ManualScreen(
     private fun start() {
         if (onApply != null) {
             applySettings()
+            return
+        }
+        // Vitesse 0 sans chauffe : état neutre permis au réglage, mais le moteur exige une lame
+        // qui tourne. Le message n'apparaît qu'ici — à l'appui sur Lecture — et non pendant la
+        // rotation de la molette.
+        if (speed == 0 && tempLevel == 0) {
+            a.toast(tr("Sans chauffe, vitesse 1 minimum"))
             return
         }
         val snapshot = a.snapshot
@@ -560,6 +548,28 @@ class ManualScreen(
     private fun measuredMarker(): Float? =
         if (hasSample) (actualTemp / 130f).coerceIn(0f, 1f) else null
 
+    /**
+     * Pictogramme de la molette de vitesse, piloté par le scénario :
+     * sécurité d'abord (couvercle ouvert ou défaut : le moteur ne peut pas tourner),
+     * puis le sens de rotation, puis la plage de l'accessoire.
+     * - 0 : lame barrée — les lames ne tournent pas ;
+     * - 1 à 4 : fouet — plage douce de mélange ;
+     * - 5 à 10 : lame — rotation rapide.
+     */
+    private fun speedIcon(): Pair<Icon.Kind, Boolean> {
+        val s = a.snapshot
+        if (s.lidOpen || s.hasFault) return Icon.Kind.WARNING to false
+        if (reverse && speed > 0) return Icon.Kind.REVERSE to false
+        if (speed == 0) return Icon.Kind.BLADE to true
+        if (speed <= 4) return Icon.Kind.WHISK to false
+        return Icon.Kind.BLADE to false
+    }
+
+    private fun applySpeedIcon() {
+        val (kind, slash) = speedIcon()
+        speedDial.setIcon(kind, slash)
+    }
+
     private fun speedLegend(): String = when (speed) {
         0 -> tr("Sans mélange")
         1 -> tr("Mijoter")
@@ -609,23 +619,26 @@ class ManualScreen(
         tempDial.set(tempValue(), "°C", tempLegend(), tempProgress(), measuredMarker())
         speedDial.set(speed.toString(), "", speedLegend(), speed / 10f,
             if (a.snapshot.speedLevel > 0) (a.snapshot.speedLevel / 10f).coerceIn(0f, 1f) else null)
+        applySpeedIcon()
 
         updateSelection()
         directionToggle.set(reverse)
         directionToggle.setButtonEnabled(speed > 0)
-        accessoryToggle.set(accessory == Accessory.WHISK)
-        accessoryToggle.setButtonEnabled(!live)
 
         val warnings = SafetyPolicy.checkJob(spec(), if (a.snapshot.hasSample) a.snapshot.actualTempC else null)
             .filter { it.code != SafetyPolicy.HOT_BLEND }
-        setHint(warnings.firstOrNull()?.message ?: idleHint())
+        // « Vitesse minimale » n'est pas un état à signaler en continu : le rappel n'apparaît
+        // qu'au moment de lancer (voir start()).
+        setHint(warnings.firstOrNull { it.code != "speed_min" }?.message ?: idleHint())
         if (onApply != null) {
             startButton.visibility = View.GONE
             applyButton?.let {
                 Ui.setButtonEnabled(it, warnings.isEmpty() && !a.snapshot.jobActive && !a.snapshot.turboActive && !a.snapshot.hasFault)
             }
         } else {
-            startButton.setEnabledState(warnings.isEmpty())
+            // « Vitesse 0 sans chauffe » n'est pas un défaut bloquant : le bouton reste actif
+            // pour que l'appui sur Lecture explique la règle au lieu de rester muet.
+            startButton.setEnabledState(warnings.all { it.code == "speed_min" })
         }
     }
 
@@ -636,6 +649,7 @@ class ManualScreen(
         tempDial.set(tempValue(), "°C", tempLegend(), tempProgress(), measuredMarker())
         speedDial.set(speed.toString(), "", speedLegend(), speed / 10f,
             if (s.speedLevel > 0) (s.speedLevel / 10f).coerceIn(0f, 1f) else null)
+        applySpeedIcon()
 
         // La température est lue dans chaque trame de la base : l'afficher ne demande rien à la
         // machine, qui échantillonne déjà sa sonde pour réguler.
@@ -665,7 +679,6 @@ class ManualScreen(
         timeDial.repeatEnabled = true
         tempDial.repeatEnabled = !live
         speedDial.repeatEnabled = !live
-        accessoryToggle.setButtonEnabled(!live)
         directionToggle.setButtonEnabled(speed > 0)
 
         if (live && !pendingEdit) {
@@ -701,7 +714,7 @@ class ManualScreen(
     private fun refreshHintOnly() {
         val warnings = SafetyPolicy.checkJob(spec(), if (a.snapshot.hasSample) a.snapshot.actualTempC else null)
             .filter { it.code != SafetyPolicy.HOT_BLEND }
-        setHint(warnings.firstOrNull()?.message ?: idleHint())
+        setHint(warnings.firstOrNull { it.code != "speed_min" }?.message ?: idleHint())
     }
 
     /** Rappel affiché quand rien ne s'oppose au démarrage. */

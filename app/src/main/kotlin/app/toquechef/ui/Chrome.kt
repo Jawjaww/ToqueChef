@@ -285,7 +285,9 @@ class TopBar(private val a: MainActivity) : LinearLayout(a) {
         addView(brandRow, LayoutParams(Ui.WRAP, Ui.MATCH))
 
         // Mode contexte : au centre, le nom de la recette ou du programme.
-        centerTitle = Ui.text(a, "", 24f, T.TEXT, Ui.BOLD).apply {
+        // Titre en gras 24 : trop lourd en haut d'un écran de réglage. Un medium 21 reste net
+        // sur le fond clair sans écraser la page.
+        centerTitle = Ui.text(a, "", 21f, T.TEXT, Ui.MEDIUM).apply {
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
             gravity = Gravity.CENTER
@@ -598,10 +600,12 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
     private val timerClock = Ui.text(a, "", 30f, T.BAR_TEXT, Ui.BOLD)
     private val chips = Ui.horizontal(a)
     // Sur la barre sombre, l'impulsion est bleue et la température orange, comme la maquette.
-    private val speedChip = Ui.chip(a, "", Icon.Kind.SPEED, T.BAR_TEXT, T.BAR_CHIP_BG, size = 20f)
-    private val tempChip = Ui.chip(a, "", Icon.Kind.THERMO, T.BAR_TEXT, T.BAR_CHIP_BG, size = 20f)
+    // Pas de pastille distincte : le texte et l'icône se fondent dans la barre, on gagne la largeur.
+    private val speedChip = Ui.chip(a, "", Icon.Kind.SPEED, T.BAR_TEXT, T.CLEAR, size = 20f)
+    private val tempChip = Ui.chip(a, "", Icon.Kind.THERMO, T.BAR_TEXT, T.CLEAR, size = 20f)
     // Même pictogramme que la page, retourné : le sens inverse se lit partout de la même façon.
-    private val dirChip = Ui.chip(a, tr("Inverse"), Icon.Kind.SYNC, T.BAR_TEXT, T.BAR_CHIP_BG, size = 20f, flip = true)
+    // Icône seule (sans le mot « Inverse ») pour tenir sur une ligne à côté du compteur.
+    private val dirChip = Ui.chip(a, "", Icon.Kind.SYNC, T.BAR_TEXT, T.CLEAR, size = 20f, flip = true)
     /** Minuteur de cuisine qui tourne pendant un programme : un chiffre, à côté de « Fin à ». */
     private val timerChip = Ui.chip(a, "", Icon.Kind.TIMER, T.BAR_TEXT, T.BAR_CHIP_BG, size = 20f)
     private val endFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
@@ -804,7 +808,7 @@ class MachineBar(private val a: MainActivity) : FrameLayout(a) {
         Ui.chipText(speedChip).text = when {
             pulsing -> tr("Impulsion")
             s.jobKind == "STEAM" -> tr("Vapeur")
-            else -> tr("Vitesse %d", s.jobSpeed)
+            else -> "×%d".format(s.jobSpeed)
         }
         tempChip.visibility = if (s.jobTempLevel > 0) View.VISIBLE else View.GONE
         Ui.chipText(tempChip).text = "${Mcc.celsiusForLevel(s.jobTempLevel)} °C"

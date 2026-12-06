@@ -439,15 +439,16 @@ class Dial(
 
     init {
         addView(face, LayoutParams(Ui.u(size), Ui.u(size), Gravity.CENTER))
-        // Un seul pictogramme, plus grand, posé dans la ZONE BASSE de la face et au-dessous des
-        // deux textes ; il ne tourne pas avec le repère. Le topMargin de FrameLayout décale le
-        // centre de sa valeur entière : 0,56 R = centre à 0,56 R sous le milieu de la face, ce qui
-        // le laisse juste en deçà de l'orbite du repère (0,78 R).
-        val iconSize = (size * DISC_RATIO * 0.33f).toInt()
+        // Un seul pictogramme, posé dans la ZONE BASSE de la face et au-dessous des deux textes ;
+        // il ne tourne pas avec le repère. 0,42 R de côté (au lieu de 0,33) : les nouveaux dessins
+        // « grabcut » sont plus fins et illisibles en tout petit. Le topMargin de FrameLayout
+        // décale le centre de sa valeur entière : 0,58 R garde l'icône juste au-dessus de l'orbite
+        // du repère (0,78 R) malgré sa taille accrue.
+        val iconSize = (size * DISC_RATIO * 0.42f).toInt()
         addView(
             icon,
             LayoutParams(Ui.u(iconSize), Ui.u(iconSize), Gravity.CENTER).apply {
-                topMargin = Ui.u((size * DISC_RATIO * 0.60f).toInt())
+                topMargin = Ui.u((size * DISC_RATIO * 0.58f).toInt())
             },
         )
         face.onRotateStep = { direction -> if (direction > 0) onPlus() else onMinus() }
@@ -463,6 +464,15 @@ class Dial(
         face.update(value, unit, legend, progress, marker)
         // Le bouton personnalisé reste lisible par TalkBack, et sa valeur est vérifiable.
         face.contentDescription = listOf(value, unit, legend).filter { it.isNotBlank() }.joinToString(" ")
+    }
+
+    /**
+     * Change le pictogramme du cadran sans recréer la vue : [Icon.set] ne redessine que si la
+     * valeur diffère, et les vecteurs sont mémorisés dans [Icon]. Aucun coût par trame de la base.
+     */
+    fun setIcon(kind: Icon.Kind, slash: Boolean = false) {
+        icon.set(kind)
+        icon.slash = slash
     }
 
     /**
@@ -719,10 +729,10 @@ class Dial(
             legendPaint.color = T.DIAL_TEXT
             legendPaint.typeface = regularTypeface
             legendPaint.textSize = Ui.uf(r * 0.13f)
-            // Légende compacte, juste sous la valeur : les deux textes passent au-dessus du
-            // pictogramme. Plus courte que l'orbite du repère, elle ne peut pas être traversée.
+            // Légende compacte, juste sous la valeur : collée au chiffre et dégagée du
+            // pictogramme (agrandi récemment), qui commence bien plus bas.
             val line = fit(legend, r * 1.16f, legendPaint)
-            canvas.drawText(line, cx, cy + r * 0.38f, legendPaint)
+            canvas.drawText(line, cx, cy + r * 0.31f, legendPaint)
         }
 
         private fun fit(text: String, maxWidth: Float, paint: Paint): String {
@@ -958,10 +968,17 @@ class MiniCircle(
     iconKind: Icon.Kind,
     private val showBar: Boolean = false,
     private val size: Int = 100,
+    /** Présent : la pastille devient une commande (chanfrein + état pressé) qui ouvre cet écran. */
+    onClick: (() -> Unit)? = null,
 ) : FrameLayout(context) {
-    // Ce sont des afficheurs, pas des commandes : même famille de gris que les molettes, mais
-    // sans chanfrein ni état pressé — sinon ils s'annoncent comme cliquables.
-    private val face = SoftCircle(context, spread = 5, alpha = 30, face = T.DIAL_FACE, plain = true)
+    // Sans action, c'est un afficheur : même famille de gris que les molettes, mais sans
+    // chanfrein ni état pressé — sinon il s'annoncerait comme cliquables à tort.
+    private val face = if (onClick == null) {
+        SoftCircle(context, spread = 5, alpha = 30, face = T.DIAL_FACE, plain = true)
+    } else {
+        // Design bouton, accordé à RoundButton : même face que les molettes, même pénombre.
+        SoftCircle(context, spread = 8, alpha = 32, face = T.DIAL_FACE)
+    }
     private val icon = Icon(context, iconKind, T.ACCENT)
     private val value = Ui.text(context, "—", T.Type.MICRO, T.DIAL_TEXT, Ui.MEDIUM)
     private val bar = View(context).apply { setBackgroundColor(T.ACCENT) }
@@ -979,12 +996,25 @@ class MiniCircle(
         column.addView(value, Ui.lp(Ui.u((size * 0.94f).toInt()), Ui.WRAP, t = 1))
         if (showBar) column.addView(bar, Ui.lp(Ui.u(barWidth), Ui.u(3), t = 2))
         face.addView(column, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.CENTER))
-        // Aucune interaction : ni clic, ni focus, donc aucun retour d'appui.
-        isClickable = false
-        isFocusable = false
-        face.isClickable = false
-        face.isFocusable = false
         addView(face, FrameLayout.LayoutParams(Ui.u(size), Ui.u(size)))
+        if (onClick != null) {
+            // Commande : clic, haptique et léger retrait à l'appui, comme les autres boutons ronds.
+            isClickable = true
+            isFocusable = false
+            Knobs.ringScale(face, 0.86f)
+            face.setOnClickListener {
+                if (isEnabled) {
+                    face.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                    onClick()
+                }
+            }
+        } else {
+            // Aucune interaction : ni clic, ni focus, donc aucun retour d'appui.
+            isClickable = false
+            isFocusable = false
+            face.isClickable = false
+            face.isFocusable = false
+        }
     }
 
     fun set(text: String, active: Boolean, tone: Int? = null) {

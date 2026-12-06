@@ -505,6 +505,8 @@ object Ui {
             val view = Icon(c, icon, color)
             view.flipX = flip
             row.addView(view, LinearLayout.LayoutParams(u(size * 1.2f), u(size * 1.2f)).apply { rightMargin = u(6) })
+            // Puce purement iconographique (pas de libellé) : on resserre pour ne rien pousser.
+            if (label.isEmpty()) row.setPadding(u(12), u(6), u(12), u(6))
         }
         row.addView(text(c, label, size, color, MEDIUM))
         return row
