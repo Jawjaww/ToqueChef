@@ -35,3 +35,6 @@ __pycache__/
 docs/icon-sheet.png
 docs/icon-grid.png
 docs/icons/
+
+# Sorties de build generees par IDE, jamais a versionner
+bin/
