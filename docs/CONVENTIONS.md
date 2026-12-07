@@ -20,7 +20,7 @@ Listé ici pour qu'il reste visible ; chaque ligne se raye quand elle est trait�
 
 | Dette | Où | Quand la traiter |
 |---|---|---|
-| Fichiers très gros (`CookScreen` ~1 460 l., `MainActivity` ~1 160 l., `Components` ~1 120 l.) | `app/.../ui` | Quand on touche le fichier concerné |
+| Fichiers très gros (`CookScreen` ~1 400 l., `MainActivity` ~1 160 l., `Components` ~1 120 l.) | `app/.../ui` | Quand on touche le fichier concerné |
 | `DrawAllocation` : allocations dans `onDraw` (7 avertissements lint) | `Components.kt`, `Icon.kt`, `KnobFocusOverlay.kt`, `NeonArrow.kt` | Quand on touche un de ces dessins, ou si une jank se manifeste |
 | `ClickableViewAccessibility` : `onTouch` sans `performClick` (9 avertissements) | vues cliquables custom | Basse priorité : tablette de cuisine, pas de lecteur d'écran |
 | `catch (Throwable)` larges | voir la règle ci-dessous | Audit uniquement si une zone pose problème |

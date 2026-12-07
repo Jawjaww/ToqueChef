@@ -1,4 +1,4 @@
-package app.toquechef.ui.design
+package app.toquechef.core.recipes
 
 import java.text.Normalizer
 
